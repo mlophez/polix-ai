@@ -25,73 +25,145 @@ agent live in the entry of `AnswerHook`), `diff` (`risk`), `githook` (`githook`,
 hidden `__refresh`), `state` (the log of a repository), `version` (`version`, `update`) and `workflow` (`polix.yaml`,
 `config fmt`, `graph`, `log`). How polix behaves is in `docs/polix.md`.
 
-`examples/code/` holds the reference module: a small fictional library, with the domains `book` and `author`,
-that follows the target architecture of the document "Software Architecture for IA", ahead of `internal/app/`. It
-sits outside `internal/`, beside the other examples, as a package of the same Go module. It is
-the model the AI imitates when it writes Go in polix (`ai/session.md`, injected at the start of every session, names
-it), and `examples/code/LAYOUT.md` gives its folders and its imports. It shows:
+## The reference module
 
-- The domain (`book/book.go`): the aggregate `Book`, always valid, with public fields read but never assigned
-  outside its package (GOARCH-28) nor built by a literal (GOARCH-51); `NewBook` creates it available and only the
-  logic calls it, `RehydrateBook` rebuilds a stored one and only the adapters call it, both checking the
-  invariants, the author id through `author.NewID`; the operation `Lend` returns a lent copy at the date it is given,
-  never read from the clock, or the domain error `ErrAlreadyLent`; the value objects `ID` and `Tag`; one domain
-  error per rule.
-- The repository (`book/repository.go`): `Repository`, an alias of the generic `store.Repository[ID, Book]` of
-  `internal/platform/store`, with only `Get`, `Save` and `Delete`; `store.Getter[ID, T]` has only `Get`. A domain
-  declares no interface of its own, so no `Find` can grow on it.
-- The adapters (`book/adapters/yaml/`, `book/adapters/sqlite/`): one folder per technology, each with the two halves
-  of the storage of `book`. The first half is its schema, exported once as the contract the queries read: `Table`
-  and `Row` on yaml, the DDL of `Schema` on SQLite, which takes a `*sql.DB` that `cmd/polix` opens once. The second
-  is `Repository`, with `RehydrateBook` on every read; on SQLite it writes each book in one transaction. On yaml only
-  `Repository` writes; it writes through `file.Write` of `internal/platform/file`
-  (GOARCH-52) and says in its doc that of two runs that write at once the last one wins.
-- A command (`book/features/lend/`, LendBook): the entry has injected the three kinds of dependency a use case
-  may have: its own `Store`, declared in its in file with only the repositories it uses, `Books` (a
-  `book.Repository`) and `Authors` (a `store.Getter` of author, so the compiler keeps it from saving another
-  domain); the Kit of `internal/platform/kit/` (`kit.Kit`, a struct of injectable functions every use case may
-  need: the clock `Now` and the logger `Log`); and its own Port (`Port`, a struct of injectable functions, one field
-  per capability, never a large interface, each named for what the business asks: `NotifyLoan`, whose function
-  the output gives with `NotifyLoan(w)`, which uses no repository). `Command` receives the `In` already built. The
-  entry does Get of the book and of its author, asks the Kit the date, calls the logic, then Save and
-  `Port.NotifyLoan`, logs through the Kit and translates the domain errors; when `Port.NotifyLoan` fails after the
-  Save, its error says the book is lent but was not notified. The logic is a pure function, `Lend(b, by, at)`, on
-  domain values only: no context, no repository, no Kit, no Port; it returns `ErrOtherAuthor` when `by` is not the
-  author of `b`. Its test runs the same command on a Store of each technology: only the wiring changes.
-- A second module (`examples/code/author/`): the aggregate `Author`, its `Repository`, and its
-  `adapters/yaml/` and `adapters/sqlite/`, whose repository the command of `book` reaches as a Getter and
-  whose storage the query of `book` joins; the aggregate `Book` keeps only the `author.ID`.
-- A query (`book/features/list/`, ListBook): the same shape as the command, `Command(in In)`, with an `In` that has
-  injected the Kit and its Port, and no Store. It lists through its Port, never through a repository, so a
-  repository never grows a `Find`; a query that shows one aggregate has a Store of `store.Getter` fields only, so the
-  compiler keeps it from writing, and never calls `Get` once per row. The entry parses the flags into `Criteria`
-  of domain values and passes them to
-  `Port.LoadBooks`, named for what the business asks. The output gives one PortAdapter per technology, each joining
-  `book` and `author` into the flat ReadModel `View`, without the aggregates nor the repositories: the boundaries of
-  the aggregates bind the writes, not the reads. `LoadBooksYAML(dir)` reads the `Table` of the yaml adapters and
-  filters, joins and orders in Go, with no copy of their format: a change of a `Row` breaks it at compile time.
-  `LoadBooksSQLite(db)` runs one `SELECT` with a `LEFT JOIN`, a `WHERE` and an `ORDER BY` against the tables of the
-  `Schema` of each SQLite adapter, and its test, which writes them with the repositories, guards the columns. The out
-  files are the only files of a use case that import an adapters package, and never use its `Repository`
-  (GOARCH-9). The logic is what the storage cannot do, the rendering `View.Line`.
-- The Store of each use case: a struct in its in file whose fields are only a `store.Repository` of the aggregate
-  of its noun or a `store.Getter` of any, and an `In` with only `Store`, `Kit` and `Port` (GOARCH-53). Only
-  repositories enter through it, and `cmd/polix` fills it with the adapters of one technology.
+`examples/code/` holds the reference module: a small fictional library, with the domains `book` (the catalog), `loan`
+(the circulation of each book) and `author`, that
+follows the target architecture of the document "Software Architecture for IA", ahead of `internal/app/`. It sits
+outside `internal/`, beside the other examples, as a package of the same Go module, laid out as the root. It is the
+model the AI imitates when it writes Go in polix (`ai/session.md`, injected at the start of every session, names it),
+and `examples/code/LAYOUT.md` gives its folders, its imports and how to grow it. It is never part of the product:
+nothing outside it imports it, `cmd/` included (GOARCH-50), and polix does not ship its commands.
 
-The architecture checks walk `examples/code/` as they walk `internal/app/`: the AST tests of
-`tests/architecture`, depguard and importas. A rule whose scope is `internal/**` names `examples/code/**` too, since
-the module lives outside `internal/`.
-The rules the target architecture contradicts leave it out of their scope in `ai/rules/architecture.yaml`, and their
-tests drop its violations; each says so at the end of its description ("The reference module examples/code/ is
-out of its scope"), so `rg 'out of its scope' ai/rules/architecture.yaml` lists them, and that file is the only list.
-Every other rule binds it.
-Three rules bind only it: GOARCH-51 (only `New<T>` and `Rehydrate<T>` build an aggregate, each from its place),
-GOARCH-52 (its adapters and outputs write through `file.Write`) and GOARCH-53 (the Store and the In of a use case
-hold only repositories, the Kit and the Port).
-Its adapters are one package per technology, `examples/code/<noun>/adapters/<technology>/`, which the tests
-treat as an adapters package (GOARCH-9, GOARCH-46) and importas names `<noun><technology>` (`bookyaml`).
-It is never part of the product: nothing outside it imports it, `cmd/` included (GOARCH-50), and polix does not ship
-its commands.
+In one line: vertical slices over a domain of DDD, with ports and adapters in each slice, a logic that only composes
+the domain, light CQRS and a composition root. Its idea is to share the bricks and isolate the assembly: a rule of the
+business is written once, in the domain; a use case only assembles bricks; and only the composition root knows how
+the use cases fit together.
+
+### Vocabulary
+
+The module speaks the vocabulary of hexagonal architecture and of vertical slices, and no other: the code, its
+comments and its documents use these words, and never those of Clean Architecture (interactor, presenter, gateway,
+controller) nor "shell" or "entry".
+
+- **Slice**: a use case, the folder `internal/app/<noun>/features/<verb>/`, with everything it needs. It never
+  imports another slice.
+- **Inbound port**: `In` and its method `Run`, what the use case offers. `Run` knows no channel: it takes values of
+  the domain and returns a value of the domain or a domain error.
+- **Inbound adapter**: `Command`, which adapts the CLI to `Run`: it parses the arguments into value objects and
+  translates the result and each domain error into what the CLI prints. Another channel (HTTP, an agent) would be
+  another inbound adapter of the same `Run`.
+- **Outbound ports**: what the use case needs from outside, declared in its in file: `Store`, its repositories
+  (`store.Repository` of its own aggregate, `store.Getter` of any other), and `Port`, a struct of functions named
+  for what the business asks (`LoadBooks`, `Opened`, `TellLoan`).
+- **Outbound adapters**: what implements them. The adapters packages `adapters/<technology>/` implement the
+  repositories of the `Store`; the functions of the out files implement the fields of the `Port` (`LoadBooksYAML`,
+  `TellLoan`), and the out files hold the format of the channel too (`line`).
+- **Logic**: the logic file, a composition of functions of the domain and nothing else (GOARCH-56).
+- **Read model**: the flat struct a query returns (`View`), never an aggregate.
+- **Composition root**: `cmd/library`, the one place that builds every adapter and wires every port.
+
+The names of the files follow the sides of the hexagon: `<verb>_in.go` is the inbound side (the inbound port, its
+inbound adapter and the outbound ports it declares), `<verb>_out.go` the outbound side (the outbound adapters of its
+`Port`), and `<verb>_logic.go` the logic between them.
+
+### The pieces
+
+- **The domain** (`internal/app/<noun>/`) holds the bricks of the business, all pure. Its aggregates are each the
+  boundary of the invariants that must hold at once (MODEL-2): `book.Book`, the catalog (author, tags), and
+  `loan.Loan`, the circulation of one book (open or closed), apart because no rule of the catalog reads whether a book
+  is lent and lending changes far more often. An aggregate is always valid, built only by `New<T>` and `Rehydrate<T>`
+  (GOARCH-51) and changed only through its operations (`Loan.Open`, `Loan.Close`), which return a valid copy or a
+  domain error; it carries its version, which the repository checks. Besides them: opaque value objects (`type ID
+  struct{ v string }`, built only by `NewID`, so `book.ID("x y")` does not compile); the policies, rules across
+  aggregates that return an error (`book.WrittenBy`); and the specifications, the filters of the queries
+  (`book.Filter`, `loan.Filter`, each with its `Match`).
+- **The bricks of the technology** (`internal/platform/`): `store` (the generic `Repository` and `Getter`,
+  `ErrConflict`, and `Update`, the skeleton load, decide, save of every command, which retries a conflict) and `kit`
+  (the clock and the logger).
+- **The slices** only assemble. A command changes one aggregate (MODEL-3): `open` (`lend` on the CLI) and `close`
+  (`return`) give their load, their logic and the Save of the loan to `store.Update`; once saved, `open` calls the
+  field of its `Port` named for what happened (`Opened`). A query (`list`) has no logic: it loads its read model
+  through its `Port` with the specifications of the domains it filters, against whose `Match` every technology is
+  tested. A use case that follows another (`notify`) has an ordinary `Run`, which takes the value of the domain the
+  first returned, and no logic either.
+- **The adapters packages** are one per technology and domain (`book/adapters/yaml/`, `loan/adapters/sqlite/`): the
+  schema the queries read (`Table` and `Row`, or the DDL of `Schema`) and the `Repository`, which saves the whole
+  aggregate in one write and checks the version.
+- **The composition root** (`cmd/library`) picks the technology, builds each adapter once, wires each slice and
+  chains them: it wires the `Run` of the slice that follows into the `Port` of the command it follows
+  (`loanopen.Port{Opened: notify.Run}`). There are no events nor outbox: what follows a command runs after its save,
+  synchronously, and its failure is a warning that never undoes it.
+
+### Modeled from the language
+
+The code is segmented by the language of the business and bounded by its invariants (`ai/rules/modeling.yaml`,
+MODEL-1 to MODEL-6, and the steps in `examples/code/LAYOUT.md`, "Modeling"): the nouns with a life of their own are the
+domains, the verbs a user asks the use cases, each "cannot" an operation or a policy with its domain error; the
+invariants that must hold at once draw each aggregate; and a command changes one aggregate. The technology is the part
+that does not speak the language, which is why it is kept apart.
+
+### Where each piece comes from
+
+- **Hexagonal architecture (Alistair Cockburn)**: the ports and the adapters, inbound and outbound, and the
+  composition root that plugs the adapters of one technology. Changing from yaml to SQLite touches no command.
+- **Vertical slices (Jimmy Bogard)**: the code is organized by use case, not by layer: each slice holds its ports,
+  its logic and its outbound adapters, and never calls another slice (GOARCH-9).
+- **The tactical design of DDD (Eric Evans)**: the always-valid aggregate, the value objects, one repository per
+  aggregate, the reference to another aggregate by its id (`Author author.ID`), the policies (domain services) and
+  the specifications (`book.Filter`). The version and `store.ErrConflict` are optimistic concurrency.
+- **Functional core, imperative shell (Gary Bernhardt)**, taken to its strictest form: the logic is pure and only
+  composes functions of the domain in the monad of the error, the Kleisli composition of functional programming
+  (`open = writtenBy >=> open`); everything that touches the outside is in the in and out files.
+- **CQRS, light**: a command goes through the aggregate and its repository; a query reads a flat read model straight
+  from the storage, without aggregates. Both sides share one storage: there is no separate read store.
+- **Composition root (Mark Seemann)**: one place wires the dependencies, `cmd/library`.
+
+It is not Clean Architecture (Robert C. Martin): it shares its rule that the dependencies point inwards, but neither
+its rings as packages nor its request and response models, as the deviations below say.
+
+### Deliberate deviations
+
+Each is a decision, with its cost; none is an accident to fix.
+
+- **The package is the slice, not the layer.** Hexagonal and Clean usually put each layer in its own package, so the
+  compiler keeps the logic from importing the technology. Here one package holds the inbound adapter (`Command`,
+  which imports cobra), the inbound port (`Run`), the logic and the outbound adapters. The rule of dependency is
+  checked per file instead, by depguard and the tests of `tests/architecture` (the logic never imports `os`,
+  `context` nor a format, GOARCH-41; it only composes the domain, GOARCH-56). Gain: fewer packages, and the AI reads
+  one folder to change one use case. Cost: the package of a slice compiles with cobra, and with database/sql when
+  its out files read SQL.
+- **Two kinds of outbound port.** `Store` holds the repositories, interfaces shared by the domain; `Port` holds
+  functions of one slice. Hexagonal has one concept of port. Gain: the types `store.Getter` and `store.Repository`
+  let the compiler tell a slice that only reads an aggregate from one that saves it, which a function of a `Port`
+  cannot. Cost: two mechanisms to learn for one concept.
+- **A query knows the storage schema of the modules it reads.** Its out file reads the `Table` and `Row` of the yaml
+  adapters, or writes SQL against the tables of their `Schema`, of its own module and of others. Gain: one query
+  filters, joins and orders in the database, and no repository grows a `Find`. Cost: a change of a column of `books`
+  breaks `list`. GOARCH-55 lists in its document which modules it reads, and its test runs on storage those modules'
+  adapters wrote, so the break fails a test, never a run.
+- **The values of the domain cross the inbound port.** `Run` takes and returns values of the domain (`book.ID`,
+  `book.Book`); there are no request nor response models, as Clean asks. Gain: no mapping code. Cost: an inbound
+  adapter knows the domain, and a second channel would see its types.
+- **The domain imports a technical library.** `book.Repository` is an alias of `store.Repository[ID, Book]`, so the
+  domain imports `platform/store`, a pure package of generic interfaces. Gain: no domain declares its own interface,
+  where a `Find` could grow. Cost: the domain is not free of dependencies, as the entities of Clean are.
+
+### How it is checked
+
+The architecture checks walk `examples/code/` as they walk the root: the AST tests of `tests/architecture`, depguard
+and importas; `examples/code/internal/app/` is checked as `internal/app/`, `examples/code/internal/platform/` as
+`internal/platform/` and `examples/code/cmd/` as `cmd/`. A rule whose scope is `internal/**` names `examples/code/**`
+too, since the module lives outside the `internal/` of the root. The rules the target architecture contradicts leave
+it out of their scope in `ai/rules/architecture.yaml`, and their tests drop its violations; each says so in its
+description ("The reference module examples/code/ is out of its scope"), so `rg 'out of its scope'
+ai/rules/architecture.yaml` lists them, and that file is the only list. Every other rule binds it. GOARCH-25 and
+GOARCH-27 admit its opaque value objects and their `String`. Six rules bind only it: GOARCH-51 (only `New<T>` and
+`Rehydrate<T>` build an aggregate, each from its place), GOARCH-52 (its adapters and out files write through
+`file.Write`), GOARCH-53 (the `Store` and the `In` of a slice hold only repositories, the Kit and the `Port`),
+GOARCH-54 (every field of the wiring is required), GOARCH-55 (the document of a slice names the modules whose data
+it reads) and GOARCH-56 (the logic only composes the domain).
+
 
 ## Layout
 
@@ -119,8 +191,9 @@ internal/app/                what polix does: only domain folders
     adapters/                optional: the code that reads the files of this noun and knows its domain, package
                              adapters, imported as <noun>adapters; <concept>.go and <concept>_*.go, one exported
                              struct per concept, and their tests; no folder below
-examples/code/           the reference module the AI imitates: the target architecture, bound by the rules
-                             that do not contradict it; nothing outside it imports it (GOARCH-50)
+examples/code/           the reference module the AI imitates: the target architecture, laid out as the root
+                             (internal/app/, internal/platform/, cmd/), bound by the rules that do not contradict
+                             it; nothing outside it imports it (GOARCH-50)
 internal/platform/           the technology polix runs on, without domain: only library folders, no folder below
                              them; never imports internal/app/
   agentconf/                 the files and CLI answers of Claude Code and Codex: hooks files rewritten in place,

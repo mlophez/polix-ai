@@ -16,11 +16,11 @@ import (
 // left out.
 func TestGOARCH51(t *testing.T) {
 	checkRule(t, checkAggregateBuilders,
-		"examples/code/demo/features/build/build_in.go:9: calls demo.NewDemo outside the logic of a use case",
-		"examples/code/demo/features/build/build_in.go:13: calls demo.RehydrateDemo outside the adapters of demo",
-		"examples/code/demo/features/build/build_in.go:14: builds demo.Demo with a literal outside its package")
-	checkAccepts(t, checkAggregateBuilders, "build_logic.go", "examples/code/demo/adapters/yaml/",
-		"examples/code/demo/demo.go")
+		"examples/code/internal/app/demo/features/build/build_in.go:9: calls demo.NewDemo outside the logic of a use case",
+		"examples/code/internal/app/demo/features/build/build_in.go:13: calls demo.RehydrateDemo outside the adapters of demo",
+		"examples/code/internal/app/demo/features/build/build_in.go:14: builds demo.Demo with a literal outside its package")
+	checkAccepts(t, checkAggregateBuilders, "build_logic.go", "examples/code/internal/app/demo/adapters/yaml/",
+		"examples/code/internal/app/demo/demo.go")
 }
 
 func checkAggregateBuilders(m *module) []string {

@@ -9,13 +9,17 @@ import (
 
 // GOARCH-25: an exported struct of internal/app/ has only exported fields: the structs that go from one part to
 // another (domain, Request, Response, Output, Adapter) are open to read. Unexported structs, details of one file,
-// are free, and so are the structs of an adapters package, which keep their cache and its mutex unexported.
+// are free, and so are the structs of an adapters package, which keep their cache and its mutex unexported, and the
+// opaque value objects of the reference module, whose one unexported value only their New<Type> builds.
 func TestGOARCH25(t *testing.T) {
-	checkRule(t, checkExportedFields, "internal/app/order/line.go:6: Line has the unexported field price")
-	checkAccepts(t, checkExportedFields, "internal/app/order/adapters/", "internal/app/stock/adapters/")
+	checkRule(t, checkExportedFields, "internal/app/order/line.go:6: Line has the unexported field price",
+		"examples/code/internal/app/demo/demo.go:17: Pair has the unexported field a")
+	checkAccepts(t, checkExportedFields, "internal/app/order/adapters/", "internal/app/stock/adapters/",
+		"Code has the unexported field")
 }
 
 func checkExportedFields(m *module) []string {
+	values := m.opaqueValues()
 	var out []string
 	for _, f := range m.sources() {
 		if f.place.level == levelAdapters {
@@ -28,7 +32,7 @@ func checkExportedFields(m *module) []string {
 			}
 			for _, t := range typeSpecs(g) {
 				st, ok := t.Type.(*ast.StructType)
-				if !ok || !t.Name.IsExported() {
+				if !ok || !t.Name.IsExported() || values[f.dir+"."+t.Name.Name] {
 					continue
 				}
 				for _, field := range st.Fields.List {

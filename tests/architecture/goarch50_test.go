@@ -10,9 +10,9 @@ import (
 // internal/ or cmd/, imports a package of examples/code/.
 func TestGOARCH50(t *testing.T) {
 	checkRule(t, checkExamplesApart,
-		"internal/app/cart/sample.go:4: imports the reference module examples/code/demo: nothing outside "+
+		"internal/app/cart/sample.go:4: imports the reference module examples/code/internal/app/demo: nothing outside "+
 			"examples/code/ imports it")
-	checkAccepts(t, checkExamplesApart, "examples/code/demo/demo.go")
+	checkAccepts(t, checkExamplesApart, "examples/code/internal/app/demo/demo.go")
 }
 
 func checkExamplesApart(m *module) []string {

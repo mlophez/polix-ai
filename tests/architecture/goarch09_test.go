@@ -32,10 +32,10 @@ func TestGOARCH9(t *testing.T) {
 		"internal/app/cart/io.go:4: the domain internal/app/cart imports the adapters package internal/app/order/adapters: "+
 			"only cmd/, tests/, the test files of internal/app/ and the out files of the reference module import an "+
 			"adapters package",
-		"examples/code/demo/features/build/build_in_schema.go:3: the use case examples/code/demo/features/build "+
-			"imports the adapters package examples/code/demo/adapters/yaml",
-		"examples/code/demo/features/build/build_out_schema.go:10: uses demoyaml.Repository of the adapters package "+
-			"examples/code/demo/adapters/yaml: an out file reads the schema of an adapter, never its Repository",
+		"examples/code/internal/app/demo/features/build/build_in_schema.go:3: the use case examples/code/internal/app/demo/features/build "+
+			"imports the adapters package examples/code/internal/app/demo/adapters/yaml",
+		"examples/code/internal/app/demo/features/build/build_out_schema.go:10: uses demoyaml.Repository of the adapters package "+
+			"examples/code/internal/app/demo/adapters/yaml: an out file reads the schema of an adapter, never its Repository",
 		"internal/app/order/features/ship/ship_out_files.go:4: the use case internal/app/order/features/ship imports the adapters "+
 			"package internal/app/order/adapters",
 		"internal/app/order/adapters/file_imports.go:5: the adapters package internal/app/order/adapters imports the use case "+

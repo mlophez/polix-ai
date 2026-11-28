@@ -24,8 +24,8 @@ func TestGOARCH1(t *testing.T) {
 	checkRule(t, checkLayout,
 		"internal/app/order/refund: a domain folder holds only its domain files, their tests, features/ and "+
 			"adapters/: use case folders go in features/, as internal/app/order/features/refund",
-		"examples/code/demo/extra: a domain folder holds only its domain files, their tests, features/ and "+
-			"adapters/: use case folders go in features/, as examples/code/demo/features/extra",
+		"examples/code/internal/app/demo/extra: a domain folder holds only its domain files, their tests, features/ and "+
+			"adapters/: use case folders go in features/, as examples/code/internal/app/demo/features/extra",
 		"internal/app/order/adapters/notes.go: an adapters file is named after no exported struct of its package",
 		"internal/app/order/adapters/convert: a folder below the adapters package internal/app/order/adapters",
 		"internal/app/order/features/shared.go: features/ holds only use case folders",
@@ -183,6 +183,8 @@ func admits(at place, dir string) string {
 		return dir + " holds only domain folders"
 	case levelPlatform:
 		return "internal/platform/ holds only library folders"
+	case levelReference:
+		return "examples/code/ holds only internal/, cmd/ and its documents"
 	case levelDomain:
 		return fmt.Sprintf("a domain file is named after its topic without the noun: %s.go or <topic>.go, never "+
 			"%s_<topic>.go", at.noun, at.noun)

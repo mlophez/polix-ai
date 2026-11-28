@@ -13,18 +13,22 @@ var setGet = regexp.MustCompile(`^(Set|Get)([A-Z]|$)`)
 
 // GOARCH-27: the methods of a domain struct have a value receiver, so a method that changes the value returns a
 // copy and the value is immutable; and they are no setters nor getters: no Set* nor Get*, no method that only
-// returns a field or a field of a field, no method that only copies its parameters into fields.
+// returns a field or a field of a field, no method that only copies its parameters into fields. String of an opaque
+// value object of the reference module is its text, not a getter: its value is unexported on purpose.
 func TestGOARCH27(t *testing.T) {
 	checkRule(t, checkDomainMethods,
 		"Line.SetSKU is named as a setter or a getter",
 		"Line.Rename is a setter: it only copies its parameters into fields",
 		"Line.Code is a getter: it only returns a field",
 		"Note.Code is a getter: it only returns a field",
-		"Line.Discount has a pointer receiver: a method that changes the value returns a copy")
+		"Line.Discount has a pointer receiver: a method that changes the value returns a copy",
+		"Code.Text is a getter: it only returns a field")
+	checkAccepts(t, checkDomainMethods, "Code.String")
 }
 
 func checkDomainMethods(m *module) []string {
 	structs := m.domainStructs()
+	values := m.opaqueValues()
 	var out []string
 	for _, f := range m.sources() {
 		for _, d := range f.ast.Decls {
@@ -44,7 +48,8 @@ func checkDomainMethods(m *module) []string {
 			if len(fn.Recv.List[0].Names) > 0 {
 				recv = fn.Recv.List[0].Names[0].Name
 			}
-			if recv != "" && fn.Body != nil && isGetter(fn, recv) {
+			text := values[f.dir+"."+receiver(fn)] && fn.Name.Name == "String"
+			if recv != "" && fn.Body != nil && !text && isGetter(fn, recv) {
 				out = append(out, fmt.Sprintf("%s: %s is a getter: it only returns a field", m.pos(f, fn), name))
 			}
 			if recv != "" && fn.Body != nil && isSetter(fn, recv) {

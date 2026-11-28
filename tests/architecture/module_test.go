@@ -96,17 +96,18 @@ type ref struct {
 const badRoot = "testdata/bad"
 
 const (
-	levelOutside  level = iota // out of the layout
-	levelInternal              // internal/: only app/ and platform/
-	levelApp                   // internal/app/ and examples/code/: only domain folders
-	levelPlatform              // internal/platform/: only library folders
-	levelDomain                // internal/app/<noun>/
-	levelFeatures              // internal/app/<noun>/features/: only use case folders
-	levelAdapters              // internal/app/<noun>/adapters/: the shared code that reads files of its noun
-	levelUseCase               // internal/app/<noun>/features/<verb>/
-	levelHelper                // internal/app/<noun>/features/<verb>/<helper>/
-	levelLibrary               // internal/platform/<lib>/
-	levelCmd                   // cmd/ and its folders
+	levelOutside   level = iota // out of the layout
+	levelInternal               // internal/: only app/ and platform/
+	levelApp                    // internal/app/ and examples/code/internal/app/: only domain folders
+	levelPlatform               // internal/platform/: only library folders
+	levelDomain                 // internal/app/<noun>/
+	levelFeatures               // internal/app/<noun>/features/: only use case folders
+	levelAdapters               // internal/app/<noun>/adapters/: the shared code that reads files of its noun
+	levelUseCase                // internal/app/<noun>/features/<verb>/
+	levelHelper                 // internal/app/<noun>/features/<verb>/<helper>/
+	levelLibrary                // internal/platform/<lib>/
+	levelCmd                    // cmd/ and its folders
+	levelReference              // examples/code/: the reference module, laid out as the root, internal/ and cmd/
 )
 
 const (
@@ -168,8 +169,13 @@ func checkRule(t *testing.T, check func(*module) []string, want ...string) {
 	})
 }
 
-// examplesRoot is the root of the reference module, which some rules leave out of their scope.
-const examplesRoot = "examples/code/"
+// The reference module, which some rules leave out of their scope, laid out as the root: examplesApp holds its domains
+// and examplesPlatform its libraries.
+const (
+	examplesRoot     = "examples/code/"
+	examplesApp      = examplesRoot + "internal/app/"
+	examplesPlatform = examplesRoot + "internal/platform/"
+)
 
 // inScope drops the violations of the reference module when the rule (GOARCH13 for GOARCH-13) leaves it out of its
 // scope in ai/rules/architecture.yaml: the module follows the target architecture, and the scope of each rule says
@@ -365,71 +371,107 @@ func modulePath(root string) string {
 	return ""
 }
 
-// placeOf tells where the folder dir, relative to the root, sits in the layout, from its depth (GOARCH-1).
+// placeOf tells where the folder dir, relative to the root, sits in the layout, from its depth (GOARCH-1). The
+// reference module examples/code/ is laid out as the root: its internal/ and cmd/ sit as those of the root do.
 func placeOf(dir string) place {
 	parts := strings.Split(dir, "/")
+	base := 0 // the index of the top folder of the layout: 2 in the reference module
+	if len(parts) > 1 && parts[0] == "examples" && parts[1] == "code" {
+		if len(parts) == 2 {
+			return place{level: levelReference}
+		}
+		base = 2
+	}
 	switch {
-	case parts[0] == "cmd":
+	case parts[base] == "cmd":
 		return place{level: levelCmd}
-	case parts[0] == "examples" && len(parts) > 1 && parts[1] == "code":
-		return placeOfApp(parts)
-	case parts[0] != "internal":
-		return place{why: "out of internal/, examples/code/ and cmd/"}
-	case len(parts) == 1:
+	case parts[base] != "internal":
+		return place{why: "out of internal/ and cmd/, of the root or of examples/code/"}
+	case len(parts) == base+1:
 		return place{level: levelInternal}
 	}
-	switch parts[1] {
+	switch parts[base+1] {
 	case "app":
-		return placeOfApp(parts)
+		return placeOfApp(parts, base)
 	case "platform":
-		switch len(parts) {
+		switch len(parts) - base {
 		case 2:
 			return place{level: levelPlatform}
 		case 3:
-			return place{level: levelLibrary, lib: parts[2]}
+			return place{level: levelLibrary, lib: parts[base+2]}
 		}
 		return place{why: fmt.Sprintf("a folder below the library %s, which holds no folder but testdata/",
-			strings.Join(parts[:3], "/"))}
+			strings.Join(parts[:base+3], "/"))}
 	}
 	return place{why: "internal/ holds only app/ and platform/"}
 }
 
-// placeOfApp tells where the folder of internal/app/, or of examples/code/, the reference module laid out as
-// internal/app/, whose path is parts sits in the layout: a domain internal/app/<noun>/, its folders features/ and
-// adapters/, a use case internal/app/<noun>/features/<verb>/ and its helper below it. In examples/code/ the
-// adapters are one package per technology, examples/code/<noun>/adapters/<technology>/, each an adapters package;
-// adapters/ itself holds only those folders. Any other folder of a domain is out of the layout.
-func placeOfApp(parts []string) place {
-	switch len(parts) {
+// opaqueValues returns the opaque value objects of the reference module, by folder and name: the exported structs
+// of its domains whose only field is one unexported value, which only their New<Type> builds, so the compiler keeps
+// any other code from building an invalid one (GOARCH-25, GOARCH-27).
+func (m *module) opaqueValues() map[string]bool {
+	out := map[string]bool{}
+	for _, f := range m.sources() {
+		if f.place.level != levelDomain || !strings.HasPrefix(f.dir+"/", examplesRoot) {
+			continue
+		}
+		for _, d := range f.ast.Decls {
+			g, ok := d.(*ast.GenDecl)
+			if !ok || g.Tok != token.TYPE {
+				continue
+			}
+			for _, t := range typeSpecs(g) {
+				if st, ok := t.Type.(*ast.StructType); ok && t.Name.IsExported() && opaque(st) {
+					out[f.dir+"."+t.Name.Name] = true
+				}
+			}
+		}
+	}
+	return out
+}
+
+// opaque reports whether the struct st has one field, of one unexported name.
+func opaque(st *ast.StructType) bool {
+	return len(st.Fields.List) == 1 && len(st.Fields.List[0].Names) == 1 && !st.Fields.List[0].Names[0].IsExported()
+}
+
+// placeOfApp tells where the folder of internal/app/, or of examples/code/internal/app/, whose path is parts and
+// whose top folder is parts[base], sits in the layout: a domain internal/app/<noun>/, its folders features/ and
+// adapters/, a use case internal/app/<noun>/features/<verb>/ and its helper below it. In the reference module the
+// adapters are one package per technology, examples/code/internal/app/<noun>/adapters/<technology>/, each an
+// adapters package; adapters/ itself holds only those folders. Any other folder of a domain is out of the layout.
+func placeOfApp(parts []string, base int) place {
+	rel := parts[base:]
+	switch len(rel) {
 	case 2:
 		return place{level: levelApp}
 	case 3:
-		return place{level: levelDomain, noun: parts[2]}
+		return place{level: levelDomain, noun: rel[2]}
 	}
-	noun := parts[2]
-	switch parts[3] {
+	noun := rel[2]
+	switch rel[3] {
 	case "adapters":
-		if len(parts) == 4 || (len(parts) == 5 && parts[0] == "examples") {
+		if len(rel) == 4 || (len(rel) == 5 && base > 0) {
 			return place{level: levelAdapters, noun: noun}
 		}
 		return place{why: fmt.Sprintf("a folder below the adapters package %s, which holds no folder but testdata/",
-			strings.Join(parts[:4], "/"))}
+			strings.Join(parts[:base+4], "/"))}
 	case "features":
 	default:
 		return place{why: fmt.Sprintf("a domain folder holds only its domain files, their tests, features/ and "+
-			"adapters/: use case folders go in features/, as %s/%s/features/%s", strings.Join(parts[:2], "/"), noun,
-			parts[3])}
+			"adapters/: use case folders go in features/, as %s/%s/features/%s", strings.Join(parts[:base+2], "/"),
+			noun, rel[3])}
 	}
-	switch len(parts) {
+	switch len(rel) {
 	case 4:
 		return place{level: levelFeatures, noun: noun}
 	case 5:
-		return place{level: levelUseCase, noun: noun, verb: parts[4]}
+		return place{level: levelUseCase, noun: noun, verb: rel[4]}
 	case 6:
-		return place{level: levelHelper, noun: noun, verb: parts[4], helper: parts[5]}
+		return place{level: levelHelper, noun: noun, verb: rel[4], helper: rel[5]}
 	}
 	return place{why: fmt.Sprintf("a folder below the helper %s, which holds no folder but testdata/",
-		strings.Join(parts[:6], "/"))}
+		strings.Join(parts[:base+6], "/"))}
 }
 
 // classify tells what the file name of a folder at is (GOARCH-1): a test at any level but features/; any Go file
@@ -512,7 +554,7 @@ func (m *module) pos(f *goFile, n ast.Node) string {
 	return fmt.Sprintf("%s:%d", f.rel, m.fset.Position(n.Pos()).Line)
 }
 
-// sources returns the files of internal/app/ and of examples/code/ that are not tests: domains, use cases, helpers
+// sources returns the files of internal/app/ and of examples/code/internal/app/ that are not tests: domains, use cases, helpers
 // and adapters packages.
 func (m *module) sources() []*goFile {
 	var out []*goFile
@@ -524,13 +566,13 @@ func (m *module) sources() []*goFile {
 	return out
 }
 
-// appRoot reports whether the folder dir is below one of the roots laid out as internal/app/: internal/app/ itself and
-// examples/code/, the reference module.
+// appRoot reports whether the folder dir is below internal/app/ or examples/code/internal/app/, that of the reference
+// module.
 func appRoot(dir string) bool {
-	return strings.HasPrefix(dir+"/", "internal/app/") || strings.HasPrefix(dir+"/", examplesRoot)
+	return strings.HasPrefix(dir+"/", "internal/app/") || strings.HasPrefix(dir+"/", examplesApp)
 }
 
-// packages groups the sources of internal/app/ and examples/code/ by folder.
+// packages groups the sources of internal/app/ and examples/code/internal/app/ by folder.
 func (m *module) packages() map[string][]*goFile {
 	out := map[string][]*goFile{}
 	for _, f := range m.sources() {
@@ -592,11 +634,11 @@ func (m *module) moduleDir(importPath string) string {
 		}
 		return rest
 	}
-	if _, rest, ok := strings.Cut(importPath, "/internal/"); ok {
-		return "internal/" + rest
-	}
 	if _, rest, ok := strings.Cut(importPath, "/"+examplesRoot); ok {
 		return examplesRoot + rest
+	}
+	if _, rest, ok := strings.Cut(importPath, "/internal/"); ok {
+		return "internal/" + rest
 	}
 	return ""
 }

@@ -1,0 +1,68 @@
+rules:
+  - id: MODEL-1
+    kind: naming
+    subject: ubiquitous language
+    description: >-
+      The code is segmented by the language of the business: a noun with an identity and a life of its own is a
+      domain and its aggregate, a verb a user asks is a use case (<Verb><Noun>), a "must" or "cannot" is an operation
+      or a policy with its domain error, a state is a status of an aggregate. The names of domains, aggregates, use
+      cases, operations, policies, errors and fields of a Port are words of the business, never of the technology. A
+      word with two meanings is two concepts; a word of the business with no place in the code is a missing concept,
+      modeled before any condition is written for it (lent, due and overdue are a loan, not ifs over a book).
+    scope: ["examples/code/internal/app/**"]
+    deterministic: false
+
+  - id: MODEL-2
+    kind: declaration
+    subject: aggregate boundary
+    description: >-
+      An aggregate is the boundary of the invariants that must hold at once, in the transaction of one command. Its
+      fields are those its invariants read, and no other: list each invariant with the fields it reads, and group the
+      fields that one invariant reads together. What changes for other reasons or at another rate is another
+      aggregate, even when the language says both in one sentence: the catalog of a book (author, tags) and its
+      circulation (lent or not) are book.Book and loan.Loan, so lending never conflicts with an edit of the tags.
+    scope: ["examples/code/internal/app/**"]
+    deterministic: false
+
+  - id: MODEL-3
+    kind: dependency
+    subject: one aggregate per command
+    description: >-
+      A command changes one aggregate, of its own domain: its Store holds one Repository, of that aggregate, and a
+      Getter of every other it reads (GOARCH-53 checks the types and the count; the review checks the reason). A command that needs
+      to change two has a wrong boundary: either one invariant reads both, and they are one aggregate, or the second
+      change follows the first, and it is another use case the composition root wires into the Port of the first.
+    scope: ["examples/code/internal/app/**"]
+    deterministic: false
+
+  - id: MODEL-4
+    kind: declaration
+    subject: rule across aggregates
+    description: >-
+      A rule that reads several aggregates and need not hold at once is a policy of the domain that owns the rule, a
+      pure function that returns an error, composed by the logic of each use case that needs it (book.WrittenBy). An
+      aggregate references another by its ID, never by embedding it. A rule across aggregates that must hold at once
+      is no policy: it is a sign that the boundary is wrong (MODEL-2).
+    scope: ["examples/code/internal/app/**"]
+    deterministic: false
+
+  - id: MODEL-5
+    kind: declaration
+    subject: aggregate of an entity
+    description: >-
+      An aggregate that exists for every entity of another (the Loan of each book) takes the identity of that entity,
+      and its repository gives its state before the first Save, at version 0, when nothing is stored: absence is a
+      state, never an error, and no use case creates it.
+    scope: ["examples/code/internal/app/**"]
+    deterministic: false
+
+  - id: MODEL-6
+    kind: layout
+    subject: model by use case
+    description: >-
+      The model starts from the use cases: one use case per thing a user, or another use case, asks. A command lives
+      in the domain of the aggregate it changes, a query in the domain of the noun it shows. Its Store and its Port
+      list exactly what it needs to decide, and that list says which aggregates it reads and which one it changes. What
+      must happen after it is another use case, wired by the composition root, never a call of its own.
+    scope: ["examples/code/internal/app/**"]
+    deterministic: false

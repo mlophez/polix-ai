@@ -13,9 +13,9 @@ import (
 // run stops meanwhile. The tests are left out.
 func TestGOARCH52(t *testing.T) {
 	checkRule(t, checkAtomicWrites,
-		"examples/code/demo/adapters/yaml/yaml.go:21: writes with os.WriteFile",
-		"examples/code/demo/features/build/build_out.go:6: writes with os.WriteFile")
-	checkAccepts(t, checkAtomicWrites, "internal/app/")
+		"examples/code/internal/app/demo/adapters/yaml/yaml.go:21: writes with os.WriteFile",
+		"examples/code/internal/app/demo/features/build/build_out.go:6: writes with os.WriteFile")
+	checkAccepts(t, checkAtomicWrites, "internal/app/cart/", "internal/app/order/", "internal/app/stock/")
 }
 
 func checkAtomicWrites(m *module) []string {

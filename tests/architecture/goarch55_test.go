@@ -17,10 +17,10 @@ import (
 // storage of whom is the code and never drifts from it.
 func TestGOARCH55(t *testing.T) {
 	checkRule(t, checkDataOfOtherDomains,
-		"examples/code/demo/features/miss/miss.md: ## Data of other domains does not name `other`, whose data miss "+
+		"examples/code/internal/app/demo/features/miss/miss.md: ## Data of other domains does not name `other`, whose data miss "+
 			"reads: the table others in miss_out.go",
-		"examples/code/demo/features/undoc: has no undoc.md, so nothing names the modules whose data undoc reads: other",
-		"examples/code/demo/features/wire/wire.md: ## Data of other domains names `other`, whose data wire never reads")
+		"examples/code/internal/app/demo/features/undoc: has no undoc.md, so nothing names the modules whose data undoc reads: other",
+		"examples/code/internal/app/demo/features/wire/wire.md: ## Data of other domains names `other`, whose data wire never reads")
 	checkAccepts(t, checkDataOfOtherDomains, "features/read/", "features/quiet")
 }
 

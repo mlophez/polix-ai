@@ -9,20 +9,23 @@ import (
 )
 
 // GOARCH-53: in the reference module the entry of a use case has injected only repositories, the Kit and its Port.
-// In, in the in files, declares only the fields Store (its type Store), Kit (kit.Kit of internal/platform/kit) and
-// Port (its type Port). Store, in the in files, declares only fields of type store.Repository or store.Getter of
-// internal/platform/store, through the alias of a domain or not, and a Repository only of the aggregate of its own
-// noun: it saves only the aggregate of its domain, and reads the others through a Getter.
+// In, in the in files, declares only the fields Store (its type Store), Kit (kit.Kit of
+// examples/code/internal/platform/kit) and Port (its type Port). Store, in the in files, declares only fields of type
+// store.Repository or store.Getter of examples/code/internal/platform/store, through the alias of a domain or not,
+// and one Repository at most, of the aggregate of its own noun: it saves only one aggregate, of its domain, and reads
+// the others through a Getter (MODEL-3).
 func TestGOARCH53(t *testing.T) {
 	checkRule(t, checkInjected,
-		"examples/code/demo/features/keep/keep_in.go:16: the field Counts of Store is a Repository of int: a "+
+		"examples/code/internal/app/demo/features/keep/keep_in.go:16: the field Counts of Store is a Repository of int: a "+
 			"use case has the Repository of the aggregate of its noun demo at most, and a store.Getter of any other",
-		"examples/code/demo/features/keep/keep_in.go:17: the field Out of Store is io.Writer: a Store holds only "+
+		"examples/code/internal/app/demo/features/keep/keep_in.go:17: the field Out of Store is io.Writer: a Store holds only "+
 			"store.Repository and store.Getter fields",
-		"examples/code/demo/features/keep/keep_in.go:29: the field Out of In is io.Writer: In holds only its "+
+		"examples/code/internal/app/demo/features/keep/keep_in.go:29: the field Out of In is io.Writer: In holds only its "+
 			"Store, the Kit (kit.Kit) and its Port",
-		"examples/code/demo/features/keep/keep_in.go:30: In embeds io.Reader",
-		"examples/code/demo/features/keep/keep_in.go:18: Store embeds io.Closer")
+		"examples/code/internal/app/demo/features/keep/keep_in.go:30: In embeds io.Reader",
+		"examples/code/internal/app/demo/features/keep/keep_in.go:18: Store embeds io.Closer",
+		"examples/code/internal/app/demo/features/twice/twice_in.go:12: the field Copies of Store is a second "+
+			"Repository: a command changes one aggregate, so its Store has one Repository at most")
 	checkAccepts(t, checkInjected, "keep_in.go:14:", "keep_in.go:15:", "keep_in.go:26:", "keep_in.go:27:",
 		"keep_in.go:28:")
 }
@@ -68,7 +71,7 @@ func (m *module) inFields(f *goFile, st *ast.StructType, info *types.Info) []str
 		key := m.namedKey(info.TypeOf(field.Type))
 		for _, name := range field.Names {
 			ok := (name.Name == "Store" && key == f.dir+".Store") || (name.Name == "Port" && key == f.dir+".Port") ||
-				(name.Name == "Kit" && key == "internal/platform/kit.Kit")
+				(name.Name == "Kit" && key == examplesPlatform+"kit.Kit")
 			if !ok {
 				out = append(out, fmt.Sprintf("%s: the field %s of In is %s: In holds only its Store, the Kit (kit.Kit) "+
 					"and its Port", m.pos(f, field), name.Name, typeName(info.TypeOf(field.Type))))
@@ -79,9 +82,10 @@ func (m *module) inFields(f *goFile, st *ast.StructType, info *types.Info) []str
 }
 
 // storeFields reports each field of the struct Store of the in file f that is not a store.Repository of the aggregate
-// of its noun nor a store.Getter.
+// of its noun nor a store.Getter, and each Repository after the first.
 func (m *module) storeFields(f *goFile, st *ast.StructType, info *types.Info) []string {
 	var out []string
+	repositories := 0
 	for _, field := range st.Fields.List {
 		t := info.TypeOf(field.Type)
 		if len(field.Names) == 0 {
@@ -91,11 +95,18 @@ func (m *module) storeFields(f *goFile, st *ast.StructType, info *types.Info) []
 		}
 		kind, aggregate := m.storeContract(t)
 		for _, name := range field.Names {
+			own := kind == "Repository" && aggregate == examplesApp+f.place.noun
+			if own {
+				repositories++
+			}
 			switch {
+			case own && repositories > 1:
+				out = append(out, fmt.Sprintf("%s: the field %s of Store is a second Repository: a command changes one "+
+					"aggregate, so its Store has one Repository at most (MODEL-3)", m.pos(f, field), name.Name))
 			case kind == "":
 				out = append(out, fmt.Sprintf("%s: the field %s of Store is %s: a Store holds only store.Repository "+
 					"and store.Getter fields", m.pos(f, field), name.Name, typeName(t)))
-			case kind == "Repository" && aggregate != examplesRoot+f.place.noun:
+			case kind == "Repository" && aggregate != examplesApp+f.place.noun:
 				out = append(out, fmt.Sprintf("%s: the field %s of Store is a Repository of %s: a use case has the "+
 					"Repository of the aggregate of its noun %s at most, and a store.Getter of any other", m.pos(f, field),
 					name.Name, typeName(storeArg(t)), f.place.noun))
@@ -105,11 +116,12 @@ func (m *module) storeFields(f *goFile, st *ast.StructType, info *types.Info) []
 	return out
 }
 
-// storeContract tells whether t, through aliases, is a Repository or a Getter of internal/platform/store, and the
-// folder of the package of the aggregate it stores; "" when it is neither.
+// storeContract tells whether t, through aliases, is a Repository or a Getter of
+// examples/code/internal/platform/store, and the folder of the package of the aggregate it stores; "" when it is
+// neither.
 func (m *module) storeContract(t types.Type) (string, string) {
 	named, ok := types.Unalias(t).(*types.Named)
-	if !ok || named.Obj().Pkg() == nil || m.moduleDir(named.Obj().Pkg().Path()) != "internal/platform/store" {
+	if !ok || named.Obj().Pkg() == nil || m.moduleDir(named.Obj().Pkg().Path()) != examplesPlatform+"store" {
 		return "", ""
 	}
 	name := named.Obj().Name()
