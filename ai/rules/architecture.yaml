@@ -14,7 +14,9 @@ rules:
     subject: internal folders
     description: >-
       The depth of a folder gives the kind of its code, and growth is new sibling folders, never deeper ones.
-      internal/ holds app/ and platform/. internal/app/ holds domain folders. A domain folder
+      internal/ holds app/ and platform/. internal/app/ holds domain folders, and so does examples/code/, the
+      reference module the AI imitates, outside internal/, laid out as internal/app/ and bound by the rules whose
+      scope names it (GOARCH-50 keeps it out of the product). A domain folder
       internal/app/<noun>/ holds Go files, the entity <noun>.go (GOARCH-2) and one <topic>.go per part of the
       domain, named after its topic without the noun (cache.go, not version_cache.go), their tests and the folders
       features/ and adapters/, and no other folder: use case folders go in features/. features/ holds use case
@@ -30,8 +32,8 @@ rules:
       library folders, and a library folder internal/platform/<lib>/ holds Go files and their tests, and no
       folder. A folder named testdata is admitted at any level and left out. A file or a folder that fits none
       fails, and so does a Markdown file that is not the document of a use case (GOARCH-14). That every package
-      clause equals the name of its folder is GOARCH-49.
-    scope: ["internal/**"]
+      clause equals the name of its folder is GOARCH-49. The reference module examples/code/ is out of its scope: it follows the target architecture of the document "Software Architecture for IA" (docs/architecture.md, "The reference module").
+    scope: ["internal/*", "internal/app/**", "internal/platform/**"]
     deterministic: true
     check: tests/architecture/goarch01_test.go
 
@@ -42,7 +44,7 @@ rules:
       Each domain package has its entity file <noun>.go, which declares the entity <Noun>, a struct
       (internal/app/rule/rule.go declares Rule); the rest of the domain is split into a <topic>.go per part, named
       after its topic (internal/app/rule/run.go). Use cases, helpers and libraries have no entity.
-    scope: ["internal/app/*/*.go"]
+    scope: ["internal/app/*/*.go", "examples/code/*/*.go"]
     deterministic: true
     check: tests/architecture/goarch02_test.go
 
@@ -58,7 +60,7 @@ rules:
       in files by GOARCH-12, 15, 20, 22, 32 and 37, the logic files by GOARCH-4, 23 and 41, the out files by GOARCH-5
       and 24. Command, Request, Response and Port stay in <verb>_in.go, Decide and Output in <verb>_logic.go and Adapter
       in <verb>_out.go (GOARCH-11); a sibling exports no name, but the methods of Adapter may be declared in any out
-      file.
+      file. The reference module examples/code/ is out of its scope: it follows the target architecture of the document "Software Architecture for IA" (docs/architecture.md, "The reference module").
     scope: ["internal/app/**/*.go"]
     deterministic: true
     check: tests/architecture/goarch03_test.go
@@ -75,7 +77,7 @@ rules:
       no name declared in <verb>_in.go nor <verb>_out.go: never the port, the request nor the adapter of its use case. A
       helper of its use case that the logic imports is as pure as the logic: its files pass the same checks and import
       only what the list GOARCH-41-logic of depguard in .golangci.yml allows, which the test reads.
-    scope: ["internal/app/**/*.go"]
+    scope: ["internal/app/**/*.go", "examples/code/**/*.go"]
     deterministic: true
     check: tests/architecture/goarch04_test.go
 
@@ -86,7 +88,7 @@ rules:
       The adapter implements the port of its own use case: Adapter of <verb>_out.go has every method of Port of
       <verb>_in.go, declared or promoted from an embedded field. The compiler checks it too, where the entry passes the
       adapter as the port.
-    scope: ["internal/app/*/features/*/*_in.go", "internal/app/*/features/*/*_out.go", "internal/app/*/features/*/*_out_*.go"]
+    scope: ["internal/app/*/features/*/*_in.go", "examples/code/*/features/*/*_in.go", "internal/app/*/features/*/*_out.go", "examples/code/*/features/*/*_out.go", "internal/app/*/features/*/*_out_*.go", "examples/code/*/features/*/*_out_*.go"]
     deterministic: true
     check: tests/architecture/goarch05_test.go
 
@@ -108,7 +110,7 @@ rules:
     description: >-
       The packages of internal/ have no import cycles. That internal/platform/ never imports internal/app/ is
       GOARCH-42.
-    scope: ["internal/**/*.go"]
+    scope: ["internal/**/*.go", "examples/code/**/*.go"]
     deterministic: true
     check: tests/architecture/goarch07_test.go
 
@@ -121,11 +123,14 @@ rules:
       only other domains of internal/app/, never a use case nor a helper. A helper is imported only by the files of its
       use case package, tests included: no other helper, use case, domain nor cmd/ imports it. Only cmd/ and tests/
       import a use case. Only cmd/, tests/ and the _test.go files of internal/app/ import an adapters package
-      (internal/app/<noun>/adapters, GOARCH-46), the last so the tests that run a command on real files read them as
-      polix does; an adapters package imports the domains and internal/platform/, never a use case nor another adapters
-      package. The test files count as their package otherwise. That internal/platform/ never imports internal/app/ is
+      (internal/app/<noun>/adapters, or examples/code/<noun>/adapters/<technology> in the reference module,
+      GOARCH-46), the last so the tests that run a command on real files read them as
+      polix does. In the reference module the out files of a use case (<verb>_out.go and its siblings) import an
+      adapters package too, to read the schema it exports (Table and Row), never its Repository, which the entry
+      reaches through the Store. An adapters package imports the domains and internal/platform/, never a use case nor
+      another adapters package. The test files count as their package otherwise. That internal/platform/ never imports internal/app/ is
       GOARCH-42.
-    scope: ["internal/app/**/*.go", "cmd/**/*.go"]
+    scope: ["internal/app/**/*.go", "examples/code/**/*.go", "cmd/**/*.go"]
     deterministic: true
     check: tests/architecture/goarch09_test.go
 
@@ -136,7 +141,7 @@ rules:
       Use cases are vertical, and what they share goes where the depth says: logic shared by several use cases,
       of one noun or of several, goes in the domain; a part of one use case that grows goes in a helper folder of
       that use case, never in another use case nor in a domain it alone uses.
-    scope: ["internal/app/**/*.go"]
+    scope: ["internal/app/**/*.go", "examples/code/**/*.go"]
     deterministic: false
 
   - id: GOARCH-11
@@ -146,7 +151,7 @@ rules:
       The names of a use case are fixed, the same in every use case package: <verb>_logic.go declares the logic Decide
       and its Output; <verb>_in.go declares the entry Command, Request, Response and Port; <verb>_out.go declares
       Adapter. Outside its package a use case reads with the alias <noun><verb> that importas enforces
-      (rulecheck.Command for internal/app/rule/features/check).
+      (rulecheck.Command for internal/app/rule/features/check). The reference module examples/code/ is out of its scope: it follows the target architecture of the document "Software Architecture for IA" (docs/architecture.md, "The reference module").
     scope: ["internal/app/*/features/*/*.go"]
     deterministic: true
     check: tests/architecture/goarch11_test.go
@@ -158,7 +163,7 @@ rules:
       A port is one interface, never a struct, declared where it is used: <verb>_in.go declares the interface Port.
       Besides it, the in files (<verb>_in.go and its siblings) declare at most one interface, unexported and named: the
       transport formats the entry reads (format, with one unexported type of the in files per format that
-      implements it). No other interface, named or anonymous.
+      implements it). No other interface, named or anonymous. The reference module examples/code/ is out of its scope: it follows the target architecture of the document "Software Architecture for IA" (docs/architecture.md, "The reference module").
     scope: ["internal/app/*/features/*/*_in.go", "internal/app/*/features/*/*_in_*.go"]
     deterministic: true
     check: tests/architecture/goarch12_test.go
@@ -169,7 +174,7 @@ rules:
     description: >-
       In every file the types (interfaces and structs) come first, right after the imports, before constants,
       variables and functions; methods go after all the types.
-    scope: ["internal/**/*.go", "cmd/**/*.go"]
+    scope: ["internal/**/*.go", "examples/code/**/*.go", "cmd/**/*.go"]
     deterministic: true
     check: tests/architecture/goarch13_test.go
 
@@ -180,7 +185,7 @@ rules:
       Each use case has its document <verb>.md in its folder (internal/app/rule/features/check/check.md), starting with
       # <Verb><Noun> built from its path (# CheckRule) and with the sections, each once and in this order:
       Trigger, Request, Logic, Response, Port, Errors and Flow. A heading inside a fenced code block is not a
-      section.
+      section. The reference module examples/code/ is out of its scope: it follows the target architecture of the document "Software Architecture for IA" (docs/architecture.md, "The reference module").
     scope: ["internal/app/**"]
     deterministic: true
     check: tests/architecture/goarch14_test.go
@@ -192,7 +197,7 @@ rules:
       The entry of a use case is the only exported function of its in files, named Command and declared in <verb>_in.go;
       the shell and the other helpers of the in files are unexported, and a sibling <verb>_in_<topic>.go exports no
       name. Command returns a *cobra.Command; any other result is a fault.
-    scope: ["internal/app/*/features/*/*_in.go", "internal/app/*/features/*/*_in_*.go"]
+    scope: ["internal/app/*/features/*/*_in.go", "examples/code/*/features/*/*_in.go", "internal/app/*/features/*/*_in_*.go", "examples/code/*/features/*/*_in_*.go"]
     deterministic: true
     check: tests/architecture/goarch15_test.go
 
@@ -203,7 +208,7 @@ rules:
       Every use case declares Request and Response in <verb>_in.go (GOARCH-11), and neither the types of its logic nor
       the exported types of the domain carry field tags, the shape of a transport, on named or embedded fields. An
       unexported type that decodes a format, such as the decoding types of an adapters package
-      (workflowYAML of internal/app/workflow/adapters), may.
+      (workflowYAML of internal/app/workflow/adapters), may. The reference module examples/code/ is out of its scope: it follows the target architecture of the document "Software Architecture for IA" (docs/architecture.md, "The reference module").
     scope: ["internal/app/**/*.go"]
     deterministic: true
     check: tests/architecture/goarch16_test.go
@@ -216,7 +221,7 @@ rules:
       to that noun, a verb, so the use case reads <Verb><Noun>; a helper after its role in its use case; a library
       after its technology. A command without an obvious noun gets one from what it acts on (setup for check,
       install and doctor; workflow for graph and log).
-    scope: ["internal/**/*.go"]
+    scope: ["internal/**/*.go", "examples/code/**/*.go"]
     deterministic: false
 
   - id: GOARCH-18
@@ -226,7 +231,7 @@ rules:
       The domain and the logic are pure beyond the imports GOARCH-41 lists: they take data and return data, and
       never touch disk, git, network, processes, clock nor environment, not even through a library. Concurrency
       and deadlines live in the adapter: the shell runs the steps of the output in sequence.
-    scope: ["internal/app/**/*.go"]
+    scope: ["internal/app/**/*.go", "examples/code/**/*.go"]
     deterministic: false
 
   - id: GOARCH-19
@@ -236,7 +241,7 @@ rules:
       internal/platform/ holds the technology polix runs on, without domain: a technology shared by several use
       cases lives there as a library that the adapters wrap, instead of each adapter repeating it, and so does the
       support the tests share (testenv).
-    scope: ["internal/**/*.go"]
+    scope: ["internal/**/*.go", "examples/code/**/*.go"]
     deterministic: false
 
   - id: GOARCH-20
@@ -253,7 +258,7 @@ rules:
       logic again with its result, from one call site in a loop, until the logic answers with no step; only such
       use cases take this shape. Its signature and its calls are GOARCH-32; what its conditions may mention is
       GOARCH-37.
-    scope: ["internal/app/*/features/*/*_in.go", "internal/app/*/features/*/*_in_*.go"]
+    scope: ["internal/app/*/features/*/*_in.go", "examples/code/*/features/*/*_in.go", "internal/app/*/features/*/*_in_*.go", "examples/code/*/features/*/*_in_*.go"]
     deterministic: false
 
   - id: GOARCH-21
@@ -262,7 +267,7 @@ rules:
     description: >-
       The document of a use case says what its code does, and a change of the behavior of the use case updates
       its document in the same commit. That it names the fields and the methods of the code is GOARCH-36.
-    scope: ["internal/app/**"]
+    scope: ["internal/app/**", "examples/code/**"]
     deterministic: false
 
   - id: GOARCH-22
@@ -273,7 +278,7 @@ rules:
       runs (a flag that needs another, allowed values); the shell turns the Request into the Response, built from
       the Output and what the port returned while carrying it out; and the entry serializes the Response to the
       console and sets the exit code. Only the Request and the Response carry the shape of the transport.
-    scope: ["internal/app/*/features/*/*_in.go", "internal/app/*/features/*/*_in_*.go", "internal/app/*/features/*/*_logic.go", "internal/app/*/features/*/*_logic_*.go"]
+    scope: ["internal/app/*/features/*/*_in.go", "examples/code/*/features/*/*_in.go", "internal/app/*/features/*/*_in_*.go", "examples/code/*/features/*/*_in_*.go", "internal/app/*/features/*/*_logic.go", "examples/code/*/features/*/*_logic.go", "internal/app/*/features/*/*_logic_*.go", "examples/code/*/features/*/*_logic_*.go"]
     deterministic: false
 
   - id: GOARCH-23
@@ -285,7 +290,7 @@ rules:
       the output, never an error. <verb>_logic.go exports only those two names, its siblings <verb>_logic_<topic>.go
       export none, and the in files use only them of the logic files. The names reserved to the use cases (Command,
       Request, Response, Port, Adapter, Decide, Output, and any *Output, *Request, *Response, *Port or *Adapter) are
-      never declared by a domain nor a helper, and are never a domain type, whatever their package.
+      never declared by a domain nor a helper, and are never a domain type, whatever their package. The reference module examples/code/ is out of its scope: it follows the target architecture of the document "Software Architecture for IA" (docs/architecture.md, "The reference module").
     scope: ["internal/app/**/*.go"]
     deterministic: true
     check: tests/architecture/goarch23_test.go
@@ -301,7 +306,7 @@ rules:
       adapter and passes it as the port) and no variable. The exported methods of the adapter are the methods of the
       port and no other; what they need goes in unexported methods of the adapter, in a decoding type, in a helper of
       the use case, or in internal/platform/ when it is shared (GOARCH-19). That an unexported type of the out files
-      decodes or encodes a format is left to the review.
+      decodes or encodes a format is left to the review. The reference module examples/code/ is out of its scope: it follows the target architecture of the document "Software Architecture for IA" (docs/architecture.md, "The reference module").
     scope: ["internal/app/*/features/*/*_out.go", "internal/app/*/features/*/*_out_*.go"]
     deterministic: true
     check: tests/architecture/goarch24_test.go
@@ -314,7 +319,7 @@ rules:
       (domain, Request, Response, Output, Adapter) are open to read. A struct that is a detail of one file, such
       as the shape of a yaml it decodes, stays unexported. The structs of an adapters package are left out: they keep
       their cache and its mutex unexported.
-    scope: ["internal/app/**/*.go"]
+    scope: ["internal/app/**/*.go", "examples/code/**/*.go"]
     deterministic: true
     check: tests/architecture/goarch25_test.go
 
@@ -323,7 +328,7 @@ rules:
     subject: domain struct
     description: >-
       Every exported struct of the domain has the method Valid() error, with a value receiver, which tells why a
-      value is not valid. Go declares it in the package of the struct, so in its domain package.
+      value is not valid. Go declares it in the package of the struct, so in its domain package. The reference module examples/code/ is out of its scope: it follows the target architecture of the document "Software Architecture for IA" (docs/architecture.md, "The reference module").
     scope: ["internal/app/*/*.go"]
     deterministic: true
     check: tests/architecture/goarch26_test.go
@@ -336,7 +341,7 @@ rules:
       value returns a copy. They are named after what the use cases do with the value, never setters nor getters:
       no Set* nor Get*, no method that only returns a field or a field of a field (the fields are public), no
       method that only copies its parameters into fields.
-    scope: ["internal/app/*/*.go"]
+    scope: ["internal/app/*/*.go", "examples/code/*/*.go"]
     deterministic: true
     check: tests/architecture/goarch27_test.go
 
@@ -348,7 +353,7 @@ rules:
       assigns to a field of a T (x.F = v, x.F += v, x.F++, x.F[i] = v), reached directly or promoted through
       embedding, not even the methods of another domain struct that holds a T. Its fields are set only in the
       literal that builds it. The tests are left out.
-    scope: ["internal/app/**/*.go"]
+    scope: ["internal/app/**/*.go", "examples/code/**/*.go"]
     deterministic: true
     check: tests/architecture/goarch28_test.go
 
@@ -360,7 +365,7 @@ rules:
       internal/app/), and validated: a literal with fields (T{...} or &T{...}), in a function or at the top level
       of a file, is bound to a variable on which the same function calls Valid() afterwards and uses its error,
       neither alone as a statement, deferred, in a goroutine nor assigned to _. The empty literal T{}, the zero
-      value returned with an error, and the tests are left out.
+      value returned with an error, and the tests are left out. The reference module examples/code/ is out of its scope: it follows the target architecture of the document "Software Architecture for IA" (docs/architecture.md, "The reference module").
     scope: ["internal/app/**/*.go"]
     deterministic: true
     check: tests/architecture/goarch29_test.go
@@ -373,7 +378,7 @@ rules:
       handled before the value is used; a method that changes a slice or a map of the value copies it first, so
       the copy it returns shares nothing the original can see; and each method is named after an intent of the
       use cases (Retire, Narrow), not after the field it touches.
-    scope: ["internal/app/*/*.go"]
+    scope: ["internal/app/*/*.go", "examples/code/*/*.go"]
     deterministic: false
 
   - id: GOARCH-32
@@ -385,7 +390,7 @@ rules:
       one call site, in a function declaration or in the value of a package variable. The methods of the port and
       of the adapter, declared or promoted, are called only from the functions and methods of the in files (<verb>_in.go
       and its siblings) other than the entry Command, such as the shell and the unexported functions that carry
-      out its steps, and from the methods of the adapter itself, which never call the logic.
+      out its steps, and from the methods of the adapter itself, which never call the logic. The reference module examples/code/ is out of its scope: it follows the target architecture of the document "Software Architecture for IA" (docs/architecture.md, "The reference module").
     scope: ["internal/app/*/features/*/*.go"]
     deterministic: true
     check: tests/architecture/goarch32_test.go
@@ -398,7 +403,7 @@ rules:
       parameters and its results are domain types of any noun or predeclared types (error among them), so the
       types of the infrastructure, of a library or of another use case never leave the adapter. A port embeds no
       interface: it lists its own methods.
-    scope: ["internal/app/*/features/*/*_in.go"]
+    scope: ["internal/app/*/features/*/*_in.go", "examples/code/*/features/*/*_in.go"]
     deterministic: true
     check: tests/architecture/goarch33_test.go
 
@@ -411,7 +416,7 @@ rules:
       shell run and does not mention Adapter. Port and Adapter count only as unqualified identifiers, so a field such as
       x.Port is no match. It may have <verb>_out_test.go, which tests the adapter against a temporary repository. That
       the logic is tested with domain values, without fakes, and the shell with a fake of the port is left to the review
-      (GOARCH-20).
+      (GOARCH-20). The reference module examples/code/ is out of its scope: it follows the target architecture of the document "Software Architecture for IA" (docs/architecture.md, "The reference module").
     scope: ["internal/app/*/features/*/*.go"]
     deterministic: true
     check: tests/architecture/goarch34_test.go
@@ -422,7 +427,7 @@ rules:
     description: >-
       Each test file is named after the file it tests: <stem>_test.go sits next to <stem>.go, so the test of a
       file is found by its name.
-    scope: ["internal/**/*_test.go"]
+    scope: ["internal/**/*_test.go", "examples/code/**/*_test.go"]
     deterministic: true
     check: tests/architecture/goarch35_test.go
 
@@ -434,7 +439,7 @@ rules:
       Response and of the structs of <verb>_in.go it holds in ## Response, and every method of Port in ## Port, so a
       field or a method added to the code without its documentation fails. A heading inside a fenced code block
       is not a section.
-    scope: ["internal/app/*/features/*/*.md", "internal/app/*/features/*/*_in.go"]
+    scope: ["internal/app/*/features/*/*.md", "examples/code/*/features/*/*.md", "internal/app/*/features/*/*_in.go", "examples/code/*/features/*/*_in.go"]
     deterministic: true
     check: tests/architecture/goarch36_test.go
 
@@ -447,7 +452,7 @@ rules:
       errors (err != nil, errors.Is, errors.As), fields or methods of values of the domain or of the output, and len of
       them, compared only with nil or a zero literal ("", 0, false) and combined with !, && and ||: no other literal, no
       arithmetic, no ordering (<, >) and no other call. The entry Command and the methods of the files are left out.
-    scope: ["internal/app/*/features/*/*_in.go", "internal/app/*/features/*/*_in_*.go"]
+    scope: ["internal/app/*/features/*/*_in.go", "examples/code/*/features/*/*_in.go", "internal/app/*/features/*/*_in_*.go", "examples/code/*/features/*/*_in_*.go"]
     deterministic: true
     check: tests/architecture/goarch37_test.go
 
@@ -457,7 +462,7 @@ rules:
     description: >-
       The tests are white box: every *_test.go of internal/ declares the package of its folder, never
       <name>_test, so the tests reach the shell, the fakes and the unexported names without exporting anything.
-    scope: ["internal/**/*_test.go"]
+    scope: ["internal/**/*_test.go", "examples/code/**/*_test.go"]
     deterministic: true
     check: tests/architecture/goarch38_test.go
 
@@ -467,7 +472,7 @@ rules:
     description: >-
       No dot import (import . "pkg") in internal/ nor cmd/: every name of another package is written with its
       qualifier, so the file says which package each name comes from.
-    scope: ["internal/**/*.go", "cmd/**/*.go"]
+    scope: ["internal/**/*.go", "examples/code/**/*.go", "cmd/**/*.go"]
     deterministic: true
     check: tests/architecture/goarch39_test.go
 
@@ -484,8 +489,8 @@ rules:
       a yaml library, whose translation belongs to the in and out files of a use case or to an adapters package
       (GOARCH-44). The logic never imports context either. An allowlist: a new library of internal/platform/ is
       forbidden to them until it is added on purpose. The lists GOARCH-41-domain and GOARCH-41-logic of depguard in
-      .golangci.yml hold it, and the test files are left out.
-    scope: ["internal/app/*/*.go", "internal/app/*/features/*/*_logic.go", "internal/app/*/features/*/*_logic_*.go", ".golangci.yml"]
+      .golangci.yml hold it, and the test files are left out. The logic files of the reference module examples/code/ are out of its scope: it follows the target architecture of the document "Software Architecture for IA" (docs/architecture.md, "The reference module").
+    scope: ["internal/app/*/*.go", "examples/code/*/*.go", "internal/app/*/features/*/*_logic.go", "internal/app/*/features/*/*_logic_*.go", ".golangci.yml"]
     deterministic: true
     check: tests/architecture/goarch41_test.go
 
@@ -523,7 +528,7 @@ rules:
       read the file (GOARCH-46); logic that several use cases share, or that a shell asks (GOARCH-20, GOARCH-37),
       becomes a method of the domain type it works on; logic of only one use case goes to its <verb>_logic.go or a
       <verb>_logic_<topic>.go. The domain keeps the validation of its values (Valid, Workflow.Problems), never the
-      decoding of a format.
+      decoding of a format. The reference module examples/code/ is out of its scope: it follows the target architecture of the document "Software Architecture for IA" (docs/architecture.md, "The reference module").
     scope: ["internal/app/*/*.go"]
     deterministic: true
     check: tests/architecture/goarch44_test.go
@@ -536,7 +541,7 @@ rules:
       does not fit is grouped into a value of the domain, built and validated by the shell (GOARCH-29) and named
       after what it is (version.Update, rule.Selection), never a bag of the parameters of one function; several
       flags become one such value, or the method of a domain value that tells them apart.
-    scope: ["internal/app/*/features/*/*_logic.go"]
+    scope: ["internal/app/*/features/*/*_logic.go", "examples/code/*/features/*/*_logic.go"]
     deterministic: true
     check: tests/architecture/goarch45_test.go
 
@@ -550,7 +555,7 @@ rules:
       the use cases by GOARCH-23 (Command, Request, Response, Port, Adapter, Decide, Output and any name ending in
       Output, Request, Response, Port or Adapter), as a type or as a method. The exported methods of an unexported type,
       such as UnmarshalYAML of a type that decodes a format, are admitted.
-    scope: ["internal/app/*/adapters/*.go"]
+    scope: ["internal/app/*/adapters/*.go", "examples/code/*/adapters/*/*.go"]
     deterministic: true
     check: tests/architecture/goarch46_test.go
 
@@ -561,7 +566,7 @@ rules:
       An adapters package only reads, decodes, caches and writes, and decides nothing: what to do with what it read,
       such as the validation of a value, the choice between two outcomes or the meaning of a missing file, belongs to
       the domain or to the use case, which the package calls or returns to.
-    scope: ["internal/app/*/adapters/*.go"]
+    scope: ["internal/app/*/adapters/*.go", "examples/code/*/adapters/*/*.go"]
     deterministic: false
 
   - id: GOARCH-48
@@ -582,6 +587,83 @@ rules:
     subject: package
     description: >-
       Every package clause of internal/ equals the name of its folder.
-    scope: ["internal/**/*.go"]
+    scope: ["internal/**/*.go", "examples/code/**/*.go"]
     deterministic: true
     check: tests/architecture/goarch01_test.go
+
+  - id: GOARCH-50
+    kind: dependency
+    subject: reference module
+    description: >-
+      examples/code/ is the reference module, a fictional domain laid out as internal/app/ that shows how the code
+      of polix is written; it is never part of the product. No file outside examples/code/, of internal/app/,
+      internal/platform/, cmd/ or tests/, imports a package of examples/code/; inside it the rules of internal/app/
+      decide its imports (GOARCH-9).
+    scope: ["internal/**/*.go", "examples/code/**/*.go", "cmd/**/*.go"]
+    deterministic: true
+    check: tests/architecture/goarch50_test.go
+
+  - id: GOARCH-51
+    kind: declaration
+    subject: aggregate
+    description: >-
+      An aggregate of the reference module, an exported struct T of a domain of examples/code/ whose package
+      declares RehydrateT, is always valid because only its constructors build it: outside its package no literal with
+      fields builds a T (the empty T{}, the zero value returned with an error, is admitted), RehydrateT is called only
+      by the adapters packages of its noun, and NewT only by the logic files of a use case. That no code outside its
+      methods assigns its fields is GOARCH-28. The tests are left out.
+    scope: ["examples/code/**/*.go"]
+    deterministic: true
+    check: tests/architecture/goarch51_test.go
+
+  - id: GOARCH-52
+    kind: data
+    subject: file write
+    description: >-
+      The adapters packages and the outputs of the reference module write a file through file.Write of
+      internal/platform/file, a temporary file and a rename, so a run that stops meanwhile leaves the old file or the
+      new one; never with os.WriteFile, which leaves half of it. The tests are left out.
+    scope: ["examples/code/*/adapters/*/*.go", "examples/code/*/features/*/*_out.go", "examples/code/*/features/*/*_out_*.go"]
+    deterministic: true
+    check: tests/architecture/goarch52_test.go
+
+  - id: GOARCH-53
+    kind: declaration
+    subject: use case entry
+    description: >-
+      In the reference module the entry of a use case has injected only repositories, the Kit and its Port. In, in
+      its in files, declares only the fields Store (its type Store), Kit (kit.Kit of internal/platform/kit) and Port
+      (its type Port), each only when it uses it. Store, in its in files, declares only fields of type store.Repository
+      or store.Getter of internal/platform/store, through the alias of a domain (book.Repository) or not, and a
+      Repository only of the aggregate of its own noun: a use case saves only the aggregate of its domain and reads
+      the others through a Getter, so neither a client nor another dependency enters through the Store.
+    scope: ["examples/code/*/features/*/*_in.go", "examples/code/*/features/*/*_in_*.go"]
+    deterministic: true
+    check: tests/architecture/goarch53_test.go
+
+  - id: GOARCH-54
+    kind: declaration
+    subject: use case wiring
+    description: >-
+      In the reference module every field of the wiring of a use case is required: a composite literal of its In,
+      its Store or its Port (declared in its in files), or of kit.Kit of internal/platform/kit, names every field of
+      its type and sets none to the identifier nil, wherever it is built (cmd/, the tests, the use case itself). A
+      field added to a Port and never wired then fails the check instead of a call to a nil function at run time.
+      Only the literals are checked: a value assigned field by field, or a variable that holds nil, is left to the
+      review.
+    scope: ["examples/code/**/*.go", "internal/platform/kit/*.go", "cmd/**/*.go"]
+    deterministic: true
+    check: tests/architecture/goarch54_test.go
+
+  - id: GOARCH-55
+    kind: docs
+    subject: use case document
+    description: >-
+      The document of a use case of the reference module names, between backquotes in ## Data of other domains,
+      every other module whose data the use case reads, and no module it does not read, so the map of who reads the
+      storage of whom is checked against the code. A use case reads a module when a field of its Store names a type of
+      it (a store.Getter of its aggregate), when an out file imports an adapters package of it (its Table and Row),
+      or when a string of an out file names a table that the DDL of an adapters package of it creates.
+    scope: ["examples/code/*/features/*/*.md", "examples/code/*/features/*/*_in.go", "examples/code/*/features/*/*_out.go", "examples/code/*/features/*/*_out_*.go"]
+    deterministic: true
+    check: tests/architecture/goarch55_test.go

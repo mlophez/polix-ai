@@ -12,7 +12,7 @@ which never depends on the product. Growing is adding sibling folders, never dee
 
 Each use case is an entry, a pure logic and an adapter (pure core, imperative shell), with the same short names in
 every use case package (`Command`, `Request`, `Response`, `Port`, `Adapter`, `Decide`, `Output`), read with their
-noun and verb outside it (`rulecheck.Command`). The rules are GOARCH-1 to GOARCH-49 of
+noun and verb outside it (`rulecheck.Command`). The rules are GOARCH-1 to GOARCH-55 of
 `ai/rules/architecture.yaml` (GOARCH-8, GOARCH-31 and GOARCH-40 are deleted, their ids free); the deterministic
 ones are decided by the AST tests of `tests/architecture/` (`go test ./tests/architecture`, one `TestGOARCH<N>` per
 rule), which read `internal/` and `cmd/`, and the fixed lists of imports by depguard, which those tests run (see
@@ -24,6 +24,74 @@ agent live in the entry of `AnswerHook`), `diff` (`risk`), `githook` (`githook`,
 `hook` (`hook`), `rule` (`rules check`, `rules fmt`), `setup` (`config check`, `install`, `uninstall`, `doctor`, the
 hidden `__refresh`), `state` (the log of a repository), `version` (`version`, `update`) and `workflow` (`polix.yaml`,
 `config fmt`, `graph`, `log`). How polix behaves is in `docs/polix.md`.
+
+`examples/code/` holds the reference module: a small fictional library, with the domains `book` and `author`,
+that follows the target architecture of the document "Software Architecture for IA", ahead of `internal/app/`. It
+sits outside `internal/`, beside the other examples, as a package of the same Go module. It is
+the model the AI imitates when it writes Go in polix (`ai/session.md`, injected at the start of every session, names
+it), and `examples/code/LAYOUT.md` gives its folders and its imports. It shows:
+
+- The domain (`book/book.go`): the aggregate `Book`, always valid, with public fields read but never assigned
+  outside its package (GOARCH-28) nor built by a literal (GOARCH-51); `NewBook` creates it available and only the
+  logic calls it, `RehydrateBook` rebuilds a stored one and only the adapters call it, both checking the
+  invariants, the author id through `author.NewID`; the operation `Lend` returns a lent copy at the date it is given,
+  never read from the clock, or the domain error `ErrAlreadyLent`; the value objects `ID` and `Tag`; one domain
+  error per rule.
+- The repository (`book/repository.go`): `Repository`, an alias of the generic `store.Repository[ID, Book]` of
+  `internal/platform/store`, with only `Get`, `Save` and `Delete`; `store.Getter[ID, T]` has only `Get`. A domain
+  declares no interface of its own, so no `Find` can grow on it.
+- The adapters (`book/adapters/yaml/`, `book/adapters/sqlite/`): one folder per technology, each with the two halves
+  of the storage of `book`. The first half is its schema, exported once as the contract the queries read: `Table`
+  and `Row` on yaml, the DDL of `Schema` on SQLite, which takes a `*sql.DB` that `cmd/polix` opens once. The second
+  is `Repository`, with `RehydrateBook` on every read; on SQLite it writes each book in one transaction. On yaml only
+  `Repository` writes; it writes through `file.Write` of `internal/platform/file`
+  (GOARCH-52) and says in its doc that of two runs that write at once the last one wins.
+- A command (`book/features/lend/`, LendBook): the entry has injected the three kinds of dependency a use case
+  may have: its own `Store`, declared in its in file with only the repositories it uses, `Books` (a
+  `book.Repository`) and `Authors` (a `store.Getter` of author, so the compiler keeps it from saving another
+  domain); the Kit of `internal/platform/kit/` (`kit.Kit`, a struct of injectable functions every use case may
+  need: the clock `Now` and the logger `Log`); and its own Port (`Port`, a struct of injectable functions, one field
+  per capability, never a large interface, each named for what the business asks: `NotifyLoan`, whose function
+  the output gives with `NotifyLoan(w)`, which uses no repository). `Command` receives the `In` already built. The
+  entry does Get of the book and of its author, asks the Kit the date, calls the logic, then Save and
+  `Port.NotifyLoan`, logs through the Kit and translates the domain errors; when `Port.NotifyLoan` fails after the
+  Save, its error says the book is lent but was not notified. The logic is a pure function, `Lend(b, by, at)`, on
+  domain values only: no context, no repository, no Kit, no Port; it returns `ErrOtherAuthor` when `by` is not the
+  author of `b`. Its test runs the same command on a Store of each technology: only the wiring changes.
+- A second module (`examples/code/author/`): the aggregate `Author`, its `Repository`, and its
+  `adapters/yaml/` and `adapters/sqlite/`, whose repository the command of `book` reaches as a Getter and
+  whose storage the query of `book` joins; the aggregate `Book` keeps only the `author.ID`.
+- A query (`book/features/list/`, ListBook): the same shape as the command, `Command(in In)`, with an `In` that has
+  injected the Kit and its Port, and no Store. It lists through its Port, never through a repository, so a
+  repository never grows a `Find`; a query that shows one aggregate has a Store of `store.Getter` fields only, so the
+  compiler keeps it from writing, and never calls `Get` once per row. The entry parses the flags into `Criteria`
+  of domain values and passes them to
+  `Port.LoadBooks`, named for what the business asks. The output gives one PortAdapter per technology, each joining
+  `book` and `author` into the flat ReadModel `View`, without the aggregates nor the repositories: the boundaries of
+  the aggregates bind the writes, not the reads. `LoadBooksYAML(dir)` reads the `Table` of the yaml adapters and
+  filters, joins and orders in Go, with no copy of their format: a change of a `Row` breaks it at compile time.
+  `LoadBooksSQLite(db)` runs one `SELECT` with a `LEFT JOIN`, a `WHERE` and an `ORDER BY` against the tables of the
+  `Schema` of each SQLite adapter, and its test, which writes them with the repositories, guards the columns. The out
+  files are the only files of a use case that import an adapters package, and never use its `Repository`
+  (GOARCH-9). The logic is what the storage cannot do, the rendering `View.Line`.
+- The Store of each use case: a struct in its in file whose fields are only a `store.Repository` of the aggregate
+  of its noun or a `store.Getter` of any, and an `In` with only `Store`, `Kit` and `Port` (GOARCH-53). Only
+  repositories enter through it, and `cmd/polix` fills it with the adapters of one technology.
+
+The architecture checks walk `examples/code/` as they walk `internal/app/`: the AST tests of
+`tests/architecture`, depguard and importas. A rule whose scope is `internal/**` names `examples/code/**` too, since
+the module lives outside `internal/`.
+The rules the target architecture contradicts leave it out of their scope in `ai/rules/architecture.yaml`, and their
+tests drop its violations; each says so at the end of its description ("The reference module examples/code/ is
+out of its scope"), so `rg 'out of its scope' ai/rules/architecture.yaml` lists them, and that file is the only list.
+Every other rule binds it.
+Three rules bind only it: GOARCH-51 (only `New<T>` and `Rehydrate<T>` build an aggregate, each from its place),
+GOARCH-52 (its adapters and outputs write through `file.Write`) and GOARCH-53 (the Store and the In of a use case
+hold only repositories, the Kit and the Port).
+Its adapters are one package per technology, `examples/code/<noun>/adapters/<technology>/`, which the tests
+treat as an adapters package (GOARCH-9, GOARCH-46) and importas names `<noun><technology>` (`bookyaml`).
+It is never part of the product: nothing outside it imports it, `cmd/` included (GOARCH-50), and polix does not ship
+its commands.
 
 ## Layout
 
@@ -51,6 +119,8 @@ internal/app/                what polix does: only domain folders
     adapters/                optional: the code that reads the files of this noun and knows its domain, package
                              adapters, imported as <noun>adapters; <concept>.go and <concept>_*.go, one exported
                              struct per concept, and their tests; no folder below
+examples/code/           the reference module the AI imitates: the target architecture, bound by the rules
+                             that do not contradict it; nothing outside it imports it (GOARCH-50)
 internal/platform/           the technology polix runs on, without domain: only library folders, no folder below
                              them; never imports internal/app/
   agentconf/                 the files and CLI answers of Claude Code and Codex: hooks files rewritten in place,
@@ -65,6 +135,8 @@ internal/platform/           the technology polix runs on, without domain: only 
   github/                    the releases of a repository: latest tag, checked download, replace of a binary
   glob/                      paths and command lines matched against patterns
   jsonl/                     files of one record per line: bounded reading and appending
+  kit/                       the Kit every use case may have injected: the clock and the logger, System for
+                             the machine and Fixed for the tests
   proc/                      running an argv with a deadline or live to writers, and the interpreter of a file on
                              Windows
   semver/                    versions of releases: parse and compare
@@ -118,6 +190,7 @@ The direction of every import follows from the depth (GOARCH-9, unless another r
   (GOARCH-43). A library of `internal/platform/` never imports another one: its caller passes the value it needs
   (GOARCH-48).
 - No import cycle anywhere (GOARCH-7).
+- Nothing outside `examples/code/` imports it (GOARCH-50); inside it, the imports follow these same rules.
 
 The test files count as their package.
 

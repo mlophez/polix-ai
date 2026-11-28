@@ -20,6 +20,8 @@ import (
 	"strings"
 	"sync"
 	"testing"
+
+	"gopkg.in/yaml.v3"
 )
 
 // level is the kind of code of a folder, from its depth (GOARCH-1).
@@ -96,7 +98,7 @@ const badRoot = "testdata/bad"
 const (
 	levelOutside  level = iota // out of the layout
 	levelInternal              // internal/: only app/ and platform/
-	levelApp                   // internal/app/: only domain folders
+	levelApp                   // internal/app/ and examples/code/: only domain folders
 	levelPlatform              // internal/platform/: only library folders
 	levelDomain                // internal/app/<noun>/
 	levelFeatures              // internal/app/<noun>/features/: only use case folders
@@ -148,8 +150,9 @@ func TestParses(t *testing.T) {
 // string of want must appear in some violation it finds.
 func checkRule(t *testing.T, check func(*module) []string, want ...string) {
 	t.Helper()
+	rule := strings.TrimPrefix(t.Name(), "Test")
 	t.Run("module", func(t *testing.T) {
-		got := check(mustLoad(t, *root))
+		got := inScope(t, rule, check(mustLoad(t, *root)))
 		sort.Strings(got)
 		for _, v := range got {
 			t.Error(v)
@@ -163,6 +166,78 @@ func checkRule(t *testing.T, check func(*module) []string, want ...string) {
 			}
 		}
 	})
+}
+
+// examplesRoot is the root of the reference module, which some rules leave out of their scope.
+const examplesRoot = "examples/code/"
+
+// inScope drops the violations of the reference module when the rule (GOARCH13 for GOARCH-13) leaves it out of its
+// scope in ai/rules/architecture.yaml: the module follows the target architecture, and the scope of each rule says
+// whether it applies to it. A rule that has no entry there keeps every violation.
+func inScope(t *testing.T, rule string, got []string) []string {
+	t.Helper()
+	scopes := ruleScopes(t)
+	scope, ok := scopes[rule]
+	if !ok || coversExamples(scope) {
+		return got
+	}
+	var out []string
+	for _, v := range got {
+		if !strings.HasPrefix(v, examplesRoot) {
+			out = append(out, v)
+		}
+	}
+	return out
+}
+
+// coversExamples reports whether a scope reaches the files of the reference module.
+func coversExamples(scope []string) bool {
+	for _, g := range scope {
+		if strings.HasPrefix(g, examplesRoot) || strings.HasPrefix(g, "examples/**") {
+			return true
+		}
+	}
+	return false
+}
+
+// scopesOnce caches the scopes of the rules of ai/rules/architecture.yaml, by id without separators.
+var (
+	scopesOnce sync.Once
+	scopes     map[string][]string
+	errScopes  error
+)
+
+// ruleScopes reads the scope of each rule of ai/rules/architecture.yaml of the module under check, by id without
+// separators (GOARCH13); none without the file.
+func ruleScopes(t *testing.T) map[string][]string {
+	t.Helper()
+	scopesOnce.Do(func() {
+		scopes = map[string][]string{}
+		data, err := os.ReadFile(filepath.Join(*root, "ai", "rules", "architecture.yaml"))
+		if errors.Is(err, fs.ErrNotExist) {
+			return
+		}
+		if err != nil {
+			errScopes = err
+			return
+		}
+		var doc struct {
+			Rules []struct {
+				ID    string   `yaml:"id"`
+				Scope []string `yaml:"scope"`
+			} `yaml:"rules"`
+		}
+		if errScopes = yaml.Unmarshal(data, &doc); errScopes != nil {
+			return
+		}
+		for _, r := range doc.Rules {
+			scopes[strings.ReplaceAll(r.ID, "-", "")] = r.Scope
+		}
+	})
+	if errScopes != nil {
+		t.Fatal(errScopes)
+	}
+	return scopes
 }
 
 // checkAccepts runs check on testdata/bad, where no violation may mention a string of good: the good cases that
@@ -221,11 +296,11 @@ func mustLoad(t *testing.T, root string) *module {
 	return m
 }
 
-// load parses every Go file of internal/ and cmd/ under root, and the Markdown files of internal/, and lists their
-// folders. Folders named testdata are left out. A file that does not parse is listed in broken and left out.
+// load parses every Go file of internal/, examples/code/ and cmd/ under root, and the Markdown files of internal/ and
+// examples/code/, and lists their folders. Folders named testdata are left out. A file that does not parse is listed in broken and left out.
 func load(root string) (*module, error) {
 	m := &module{fset: token.NewFileSet(), path: modulePath(root)}
-	for _, top := range []string{"internal", "cmd"} {
+	for _, top := range []string{"internal", "cmd", "examples/code"} {
 		base := filepath.Join(root, top)
 		if _, err := os.Stat(base); errors.Is(err, fs.ErrNotExist) {
 			continue
@@ -259,7 +334,7 @@ func load(root string) (*module, error) {
 				g.kind = classify(at, g.name)
 				m.files = append(m.files, g)
 			case ".md":
-				if top == "internal" {
+				if top != "cmd" {
 					data, err := os.ReadFile(p)
 					if err != nil {
 						return err
@@ -296,8 +371,10 @@ func placeOf(dir string) place {
 	switch {
 	case parts[0] == "cmd":
 		return place{level: levelCmd}
+	case parts[0] == "examples" && len(parts) > 1 && parts[1] == "code":
+		return placeOfApp(parts)
 	case parts[0] != "internal":
-		return place{why: "out of internal/ and cmd/"}
+		return place{why: "out of internal/, examples/code/ and cmd/"}
 	case len(parts) == 1:
 		return place{level: levelInternal}
 	}
@@ -317,9 +394,11 @@ func placeOf(dir string) place {
 	return place{why: "internal/ holds only app/ and platform/"}
 }
 
-// placeOfApp tells where the folder of internal/app/ whose path is parts sits in the layout: a domain
-// internal/app/<noun>/, its folders features/ and adapters/, a use case internal/app/<noun>/features/<verb>/ and its
-// helper below it. Any other folder of a domain is out of the layout.
+// placeOfApp tells where the folder of internal/app/, or of examples/code/, the reference module laid out as
+// internal/app/, whose path is parts sits in the layout: a domain internal/app/<noun>/, its folders features/ and
+// adapters/, a use case internal/app/<noun>/features/<verb>/ and its helper below it. In examples/code/ the
+// adapters are one package per technology, examples/code/<noun>/adapters/<technology>/, each an adapters package;
+// adapters/ itself holds only those folders. Any other folder of a domain is out of the layout.
 func placeOfApp(parts []string) place {
 	switch len(parts) {
 	case 2:
@@ -330,7 +409,7 @@ func placeOfApp(parts []string) place {
 	noun := parts[2]
 	switch parts[3] {
 	case "adapters":
-		if len(parts) == 4 {
+		if len(parts) == 4 || (len(parts) == 5 && parts[0] == "examples") {
 			return place{level: levelAdapters, noun: noun}
 		}
 		return place{why: fmt.Sprintf("a folder below the adapters package %s, which holds no folder but testdata/",
@@ -338,7 +417,8 @@ func placeOfApp(parts []string) place {
 	case "features":
 	default:
 		return place{why: fmt.Sprintf("a domain folder holds only its domain files, their tests, features/ and "+
-			"adapters/: use case folders go in features/, as internal/app/%s/features/%s", noun, parts[3])}
+			"adapters/: use case folders go in features/, as %s/%s/features/%s", strings.Join(parts[:2], "/"), noun,
+			parts[3])}
 	}
 	switch len(parts) {
 	case 4:
@@ -432,18 +512,25 @@ func (m *module) pos(f *goFile, n ast.Node) string {
 	return fmt.Sprintf("%s:%d", f.rel, m.fset.Position(n.Pos()).Line)
 }
 
-// sources returns the files of internal/app/ that are not tests: domains, use cases, helpers and adapters packages.
+// sources returns the files of internal/app/ and of examples/code/ that are not tests: domains, use cases, helpers
+// and adapters packages.
 func (m *module) sources() []*goFile {
 	var out []*goFile
 	for _, f := range m.files {
-		if strings.HasPrefix(f.dir+"/", "internal/app/") && f.kind != kindTest {
+		if appRoot(f.dir) && f.kind != kindTest {
 			out = append(out, f)
 		}
 	}
 	return out
 }
 
-// packages groups the sources of internal/app/ by folder.
+// appRoot reports whether the folder dir is below one of the roots laid out as internal/app/: internal/app/ itself and
+// examples/code/, the reference module.
+func appRoot(dir string) bool {
+	return strings.HasPrefix(dir+"/", "internal/app/") || strings.HasPrefix(dir+"/", examplesRoot)
+}
+
+// packages groups the sources of internal/app/ and examples/code/ by folder.
 func (m *module) packages() map[string][]*goFile {
 	out := map[string][]*goFile{}
 	for _, f := range m.sources() {
@@ -500,13 +587,16 @@ func (m *module) moduleDir(importPath string) string {
 	}
 	if m.path != "" {
 		rest, ok := strings.CutPrefix(importPath, m.path+"/")
-		if !ok || !strings.HasPrefix(rest, "internal/") {
+		if !ok || (!strings.HasPrefix(rest, "internal/") && !strings.HasPrefix(rest+"/", examplesRoot)) {
 			return ""
 		}
 		return rest
 	}
 	if _, rest, ok := strings.Cut(importPath, "/internal/"); ok {
 		return "internal/" + rest
+	}
+	if _, rest, ok := strings.Cut(importPath, "/"+examplesRoot); ok {
+		return examplesRoot + rest
 	}
 	return ""
 }

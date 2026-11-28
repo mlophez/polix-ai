@@ -46,17 +46,21 @@ linters:
   settings:
     importas:
       # A use case is imported as <noun><verb> (internal/app/rule/features/check as rulecheck) and an adapters
-      # package as <noun>adapters (internal/app/rule/adapters as ruleadapters): one pattern covers every use case and
-      # one every adapters package, and
+      # package as <noun>adapters (internal/app/rule/adapters as ruleadapters), in internal/app/ and in the reference
+      # module of examples/code/ alike: one pattern covers every use case and one every adapters package, and
       # an import without the alias fails. Only they have a pattern: with no-unaliased, one for the domains or the
       # libraries would demand an alias on every import of them (platformgit for internal/platform/git), so they
       # are imported without alias.
       no-unaliased: true
       alias:
-        - pkg: ^github\.com/mlophez/polix-ai/internal/app/(\w+)/features/(\w+)$
+        - pkg: ^github\.com/mlophez/polix-ai/(?:internal/app|examples/code)/(\w+)/features/(\w+)$
           alias: $1$2
-        - pkg: ^github\.com/mlophez/polix-ai/internal/app/(\w+)/adapters$
+        - pkg: ^github\.com/mlophez/polix-ai/(?:internal/app|examples/code)/(\w+)/adapters$
           alias: ${1}adapters
+        # The reference module has one adapters package per technology, imported as <noun><technology>
+        # (examples/code/book/adapters/yaml as bookyaml).
+        - pkg: ^github\.com/mlophez/polix-ai/examples/code/(\w+)/adapters/(\w+)$
+          alias: $1$2
     depguard:
       # The import lists of the architecture rules of ai/rules/architecture.yaml, each named after its rule so a
       # finding names it (golangci-lint prints the name in lower case); tests/architecture runs depguard alone to
@@ -68,15 +72,17 @@ linters:
       rules:
         # GOARCH-41: the domain imports the standard library but what touches the outside, the randomness and the
         # logs and the formats (encoding/json, encoding/xml; yaml is not in the list); internal/app/ (GOARCH-9
-        # decides which); the pure libraries of internal/platform/; the templates. A new library of internal/platform/ is denied until it is added here on purpose.
+        # and the reference module examples/code/; GOARCH-9 decides which); the pure libraries of internal/platform/; the templates. A new library of internal/platform/ is denied until it is added here on purpose.
         GOARCH-41-domain:
-          files: ["**/internal/app/*/*.go", "!$test"]
+          files: ["**/internal/app/*/*.go", "**/examples/code/*/*.go", "!$test"]
           allow: &goarch41-allow
             - $gostd
             - github.com/mlophez/polix-ai/internal/app
+            - github.com/mlophez/polix-ai/examples/code
             - github.com/mlophez/polix-ai/internal/platform/glob$
             - github.com/mlophez/polix-ai/internal/platform/semver$
             - github.com/mlophez/polix-ai/internal/platform/shell$
+            - github.com/mlophez/polix-ai/internal/platform/store$
             - github.com/mlophez/polix-ai/internal/platform/text$
             - github.com/mlophez/polix-ai/internal/platform/yamlfmt$
             - github.com/mlophez/polix-ai/templates$
@@ -107,7 +113,8 @@ linters:
         # GOARCH-41: the logic files of a use case, <verb>_logic.go and its siblings <verb>_logic_<topic>.go, import
         # what the domain does, and never context. GOARCH-4 reads this list to check the helpers that the logic imports.
         GOARCH-41-logic:
-          files: ["**/internal/app/*/features/*/*_logic.go", "**/internal/app/*/features/*/*_logic_*.go", "!$test"]
+          files: ["**/internal/app/*/features/*/*_logic.go", "**/internal/app/*/features/*/*_logic_*.go",
+                  "**/examples/code/*/features/*/*_logic.go", "**/examples/code/*/features/*/*_logic_*.go", "!$test"]
           allow: *goarch41-allow
           deny:
             - pkg: context$
@@ -134,6 +141,8 @@ linters:
           deny:
             - pkg: github.com/mlophez/polix-ai/internal/app
               desc: "GOARCH-42: internal/platform/ never imports internal/app/; pass the library the values it needs"
+            - pkg: github.com/mlophez/polix-ai/examples/code
+              desc: "GOARCH-42: internal/platform/ never imports examples/code/, the reference module"
         # GOARCH-43: the support of the tests stays in the tests.
         GOARCH-43:
           files: ["$all", "!$test"]

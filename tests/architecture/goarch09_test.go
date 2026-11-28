@@ -12,7 +12,9 @@ import (
 // own helpers; it never imports another use case. A domain imports only other domains, never a use case nor a helper. A
 // helper is imported only by the files of its use case package, tests included. Only cmd/ and tests/ import a use case.
 // Only cmd/, tests/ and the test files of internal/app/ import an adapters package, which imports neither a use case
-// nor another adapters package. The files of the tests count as their package; internal/platform/ is GOARCH-42.
+// nor another adapters package; in the reference module the out files of a use case import one too, to read the
+// schema it exports, never its Repository. The files of the tests count as their package; internal/platform/ is
+// GOARCH-42.
 func TestGOARCH9(t *testing.T) {
 	checkRule(t, checkDirection,
 		"internal/app/cart/rebate.go:5: the domain internal/app/cart imports the use case "+
@@ -28,7 +30,12 @@ func TestGOARCH9(t *testing.T) {
 		"internal/app/order/features/cancel/cancel_out_receipt_test.go:6: the use case internal/app/order/features/cancel imports the use "+
 			"case internal/app/order/features/place: only cmd/ and tests/ import a use case",
 		"internal/app/cart/io.go:4: the domain internal/app/cart imports the adapters package internal/app/order/adapters: "+
-			"only cmd/, tests/ and the test files of internal/app/ import an adapters package",
+			"only cmd/, tests/, the test files of internal/app/ and the out files of the reference module import an "+
+			"adapters package",
+		"examples/code/demo/features/build/build_in_schema.go:3: the use case examples/code/demo/features/build "+
+			"imports the adapters package examples/code/demo/adapters/yaml",
+		"examples/code/demo/features/build/build_out_schema.go:10: uses demoyaml.Repository of the adapters package "+
+			"examples/code/demo/adapters/yaml: an out file reads the schema of an adapter, never its Repository",
 		"internal/app/order/features/ship/ship_out_files.go:4: the use case internal/app/order/features/ship imports the adapters "+
 			"package internal/app/order/adapters",
 		"internal/app/order/adapters/file_imports.go:5: the adapters package internal/app/order/adapters imports the use case "+
@@ -36,7 +43,8 @@ func TestGOARCH9(t *testing.T) {
 		"internal/app/order/adapters/file_imports.go:6: the adapters package internal/app/order/adapters imports the adapters package "+
 			"internal/app/stock/adapters: an adapters package imports neither a use case nor another adapters package")
 	checkAccepts(t, checkDirection, "internal/app/order/features/cancel/cancel_out_receipt_test.go:7:", "cmd/app/files.go",
-		"internal/app/stock/features/count/count_out_files_test.go", "internal/app/stock/io_test.go")
+		"internal/app/stock/features/count/count_out_files_test.go", "internal/app/stock/io_test.go",
+		"build_out_schema.go:3:", "build_out_schema.go:6:")
 }
 
 func checkDirection(m *module) []string {
@@ -70,8 +78,10 @@ func checkDirection(m *module) []string {
 	return out
 }
 
-// adaptersImport reports the import s of the adapters package dir by f: only cmd/ and the test files of internal/app/
-// import one, and an adapters package, its tests included, imports no other adapters package.
+// adaptersImport reports the import s of the adapters package dir by f: only cmd/, the test files of internal/app/
+// and the out files of the reference module import one, and an adapters package, its tests included, imports no
+// other adapters package. An out file of the reference module reads the schema the adapter exports (Table, Row),
+// never its Repository: the entry reaches a repository through the Store.
 func adaptersImport(m *module, f *goFile, s *ast.ImportSpec, dir string) []string {
 	switch {
 	case f.place.level == levelAdapters:
@@ -79,9 +89,32 @@ func adaptersImport(m *module, f *goFile, s *ast.ImportSpec, dir string) []strin
 			"nor another adapters package", m.pos(f, s), who(f), dir)}
 	case f.place.level == levelCmd || f.kind == kindTest:
 		return nil
+	case f.kind == kindOut && strings.HasPrefix(f.dir+"/", examplesRoot):
+		return repositoryUses(m, f, s, dir)
 	}
-	return []string{fmt.Sprintf("%s: %s imports the adapters package %s: only cmd/, tests/ and the test files of "+
-		"internal/app/ import an adapters package", m.pos(f, s), who(f), dir)}
+	return []string{fmt.Sprintf("%s: %s imports the adapters package %s: only cmd/, tests/, the test files of "+
+		"internal/app/ and the out files of the reference module import an adapters package", m.pos(f, s), who(f), dir)}
+}
+
+// repositoryUses reports each use of Repository of the adapters package dir, imported by s, in the out file f.
+func repositoryUses(m *module, f *goFile, s *ast.ImportSpec, dir string) []string {
+	name := path.Base(dir)
+	if s.Name != nil {
+		name = s.Name.Name
+	}
+	var out []string
+	ast.Inspect(f.ast, func(n ast.Node) bool {
+		sel, ok := n.(*ast.SelectorExpr)
+		if !ok {
+			return true
+		}
+		if x, ok := sel.X.(*ast.Ident); ok && x.Name == name && sel.Sel.Name == "Repository" {
+			out = append(out, fmt.Sprintf("%s: uses %s.Repository of the adapters package %s: an out file reads the "+
+				"schema of an adapter, never its Repository", m.pos(f, sel), name, dir))
+		}
+		return true
+	})
+	return out
 }
 
 // who names the package of f by the kind of its folder: the domain internal/app/rule.

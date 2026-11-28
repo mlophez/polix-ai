@@ -10,7 +10,8 @@ import (
 )
 
 // GOARCH-1: the depth of a folder gives the kind of its code, and each level admits a closed set of children:
-// internal/ holds app/ and platform/; internal/app/ holds domain folders; a domain folder internal/app/<noun>/ holds
+// internal/ holds app/ and platform/; internal/app/ holds domain folders, and so does examples/code/,
+// the reference module, laid out as internal/app/; a domain folder internal/app/<noun>/ holds
 // Go files (the entity <noun>.go and a <topic>.go per part of the domain), their tests and the folders features/
 // and adapters/, and no other folder; features/ holds use case folders, at least one, and no Go file; a use case
 // folder internal/app/<noun>/features/<verb>/ holds <verb>_in.go, <verb>_logic.go, <verb>_out.go, their siblings
@@ -23,6 +24,8 @@ func TestGOARCH1(t *testing.T) {
 	checkRule(t, checkLayout,
 		"internal/app/order/refund: a domain folder holds only its domain files, their tests, features/ and "+
 			"adapters/: use case folders go in features/, as internal/app/order/features/refund",
+		"examples/code/demo/extra: a domain folder holds only its domain files, their tests, features/ and "+
+			"adapters/: use case folders go in features/, as examples/code/demo/features/extra",
 		"internal/app/order/adapters/notes.go: an adapters file is named after no exported struct of its package",
 		"internal/app/order/adapters/convert: a folder below the adapters package internal/app/order/adapters",
 		"internal/app/order/features/shared.go: features/ holds only use case folders",
@@ -177,14 +180,14 @@ func admits(at place, dir string) string {
 	case levelInternal:
 		return "internal/ holds only the folders app/ and platform/"
 	case levelApp:
-		return "internal/app/ holds only domain folders"
+		return dir + " holds only domain folders"
 	case levelPlatform:
 		return "internal/platform/ holds only library folders"
 	case levelDomain:
 		return fmt.Sprintf("a domain file is named after its topic without the noun: %s.go or <topic>.go, never "+
 			"%s_<topic>.go", at.noun, at.noun)
 	case levelFeatures:
-		return "features/ holds only use case folders, each in its own folder internal/app/<noun>/features/<verb>/"
+		return "features/ holds only use case folders, each in its own folder <noun>/features/<verb>/"
 	case levelUseCase:
 		return fmt.Sprintf("a use case folder holds only %[1]s_in.go, %[1]s_logic.go, %[1]s_out.go, their siblings "+
 			"%[1]s_in_<topic>.go, %[1]s_logic_<topic>.go and %[1]s_out_<topic>.go, %[1]s.md, their tests and "+
