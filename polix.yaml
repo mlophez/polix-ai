@@ -135,22 +135,22 @@ on:
     # left out: a command of theirs that only quotes a git commit (a probe of the reviewer) counts as a commit too.
     # A change built by /polix:build already went through polix:builder and polix:reviewer: the gate
     # stays released while HEAD has not moved since polix:builder ended, whatever changed after it, until the commit.
-    #- when:
-    #    actor: session
-    #    changed: ["*.go", "go.mod", "go.sum"]
-    #    not: { finished_since_commit: polix:builder }
-    #    any:
-    #      changed_lines: 150
-    #      changed_files: 5
-    #      risk_score: 25
-    #  unless: { finished: polix:reviewer }
-    #  action:
-    #    block: |
-    #      This diff is not reviewed ({changed_lines} lines in {changed_files} Go files, risk score {risk_score}).
-    #      1. Run the polix:reviewer sub-agent on the current diff.
-    #      2. Wait for it to end without editing files.
-    #      3. Fix important things.
-    #      4. then commit again.
+    - when:
+        actor: session
+        changed: ["*.go", "go.mod", "go.sum"]
+        not: { finished_since_commit: polix:builder }
+        any:
+          changed_lines: 150
+          changed_files: 5
+          risk_score: 25
+      unless: { finished: polix:reviewer }
+      action:
+        block: |
+          This diff is not reviewed ({changed_lines} lines in {changed_files} Go files, risk score {risk_score}).
+          1. Run the polix:reviewer sub-agent on the current diff.
+          2. Wait for it to end without editing files.
+          3. Fix important things.
+          4. then commit again.
 
     # Tell the user what goes into main, after every entry that may block the commit.
     - when: { actor: session }
