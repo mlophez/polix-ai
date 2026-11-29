@@ -1576,6 +1576,62 @@ func TestCommandEditsWatched(t *testing.T) {
 	}
 }
 
+// The reason of an item of protected_files follows the path in place of the default advice: on an edit, on a command
+// through a folder that holds the glob, and when a command changed the file and polix put it back. The first item in
+// file order that matches gives it, also when it has no reason.
+func TestProtectedFileReasons(t *testing.T) {
+	r := newRepo(t, "main")
+	r.write("AGENTS.md", "reglas\n")
+	r.write("internal/platform/glob/glob.go", "package glob\n")
+	r.write("polix.yaml", "version: 1\nguardrails:\n  protected_files:\n    - internal/platform/README.md\n"+
+		"    - { path: \"internal/platform/**\", reason: \"Ask your human.\" }\n"+
+		"    - { path: AGENTS.md, reason: \"Only the team changes it.\" }\n")
+	r.git("add", "--all")
+	r.git("commit", "--quiet", "-m", "polix")
+	code, _, stderr := r.edit("internal/platform/glob/glob.go", "")
+	if code != 2 ||
+		!strings.Contains(stderr, "internal/platform/glob/glob.go is protected in polix.yaml: Ask your human.") {
+		t.Fatalf("edit: %d %q", code, stderr)
+	}
+	code, _, stderr = r.edit("internal/platform/README.md", "")
+	if code != 2 || !strings.Contains(stderr, "internal/platform/README.md is protected in polix.yaml: only a person "+
+		"changes it.") {
+		t.Fatalf("the first item gives the reason: %d %q", code, stderr)
+	}
+	code, _, stderr = r.bash("rm -rf internal", false)
+	if code != 2 || !strings.Contains(stderr, "internal holds internal/platform/README.md, protected in polix.yaml") {
+		t.Fatalf("folder: %d %q", code, stderr)
+	}
+	code, _, stderr = r.bash("echo x > AGENTS.md", false)
+	if code != 2 || !strings.Contains(stderr, "AGENTS.md is protected in polix.yaml: Only the team changes it.") {
+		t.Fatalf("command: %d %q", code, stderr)
+	}
+	bash := func(event string) (int, string, string) {
+		return r.hook("claude", map[string]any{"hook_event_name": event, "tool_name": "Bash", "tool_use_id": "toolu_1",
+			"tool_input": map[string]any{"command": "python3 gen.py"}, "tool_response": map[string]any{"stdout": "ok"}})
+	}
+	code, _, stderr = bash("PreToolUse")
+	expect(t, "pre_command", code, 0, stderr)
+	r.write("AGENTS.md", "otra cosa\n")
+	code, _, stderr = bash("PostToolUse")
+	if code != 2 || !strings.Contains(stderr, "AGENTS.md is protected in polix.yaml: a command changed it and polix "+
+		"put it back. Only the team changes it.") {
+		t.Fatalf("restore: %d %q", code, stderr)
+	}
+}
+
+// A folder that holds a glob with a reason gives that reason.
+func TestProtectedReasonHeld(t *testing.T) {
+	r := newRepo(t, "main")
+	r.write("polix.yaml", "version: 1\nguardrails:\n  protected_files:\n"+
+		"    - { path: \"internal/platform/**\", reason: \"Ask your human.\" }\n")
+	code, _, stderr := r.bash("rm -rf internal", false)
+	if code != 2 || !strings.Contains(stderr, "internal holds internal/platform/**, protected in polix.yaml: Ask your "+
+		"human.") {
+		t.Fatalf("folder: %d %q", code, stderr)
+	}
+}
+
 // With path the rules come from rules below that folder, not from ai/rules/, and the context names it.
 func TestRulesOfRulesPath(t *testing.T) {
 	r := newRepo(t, "main")

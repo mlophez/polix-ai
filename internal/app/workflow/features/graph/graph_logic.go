@@ -83,7 +83,7 @@ func guardrails(wf workflow.Workflow) []string {
 		labels = append(labels, text(label+"<br/>from "+f.From))
 	}
 	if len(wf.ProtectedFiles) > 0 {
-		labels = append(labels, text(workflow.ShortcutProtectedFiles+": "+strings.Join(wf.ProtectedFiles, ", ")))
+		labels = append(labels, text(workflow.ShortcutProtectedFiles+": "+strings.Join(wf.ProtectedGlobs(), ", ")))
 	}
 	return append(labels, written...)
 }

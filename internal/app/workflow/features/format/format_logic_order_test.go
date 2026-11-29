@@ -144,6 +144,35 @@ on:
 	}
 }
 
+// The map items of protected_files follow the order path, reason, and the list stays together: a block map or a
+// commented item gets no blank line around it.
+func TestFormatProtectedFiles(t *testing.T) {
+	src := `version: 1
+guardrails:
+  protected_files:
+    - AGENTS.md
+    - { reason: "Ask.", path: "a/**" }
+    # The rules.
+    - reason: Only the team.
+      path: ai/rules/**
+    - CLAUDE.md
+`
+	want := `version: 1
+guardrails:
+  protected_files:
+    - AGENTS.md
+    - { path: "a/**", reason: "Ask." }
+    # The rules.
+    - path: ai/rules/**
+      reason: Only the team.
+    - CLAUDE.md
+`
+	got, err := formatData([]byte(src))
+	if err != nil || string(got) != want {
+		t.Fatalf("got: %v\n%s\nwant:\n%s", err, got, want)
+	}
+}
+
 // AC2: requirements, written after on, goes right before guardrails, its programs and its comment kept in order.
 func TestFormatOrderRequirements(t *testing.T) {
 	src := `version: 1

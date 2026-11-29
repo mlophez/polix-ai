@@ -61,8 +61,9 @@ vocabulary of the domain:
 - One blank line separates two entries of an event of `on` or of `githooks`, and two items of every shortcut of
   `guardrails` that takes a list of maps (`forbidden_commands` and the lifecycle shortcuts), above the comments of the
   later one, unless both are written on one line each, without comments above or below them (a comment at the end of the
-  line is allowed), as `- pattern: "git clean -f*"`. The lists of texts (`protected_files`, `requirements`) and the
-  lists inside an entry stay together, and the blank lines of the source are kept.
+  line is allowed), as `- pattern: "git clean -f*"`. The lists of texts (`protected_files`, whose map items
+  follow the order `path`, `reason`, and `requirements`) and the lists inside an entry stay together, and the blank
+  lines of the source are kept.
 - The items of a list never move, nor the keys a user names: the variables of `vars`, the globs of `risk.weights`
   and of `rules.run`, whose order decides which one matches first.
 - A leading document start marker (`---`) stays, with the comments above it.

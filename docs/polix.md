@@ -340,11 +340,15 @@ after the protection of the state, before the skip of the edits outside the repo
 `on`, for every actor, the main session included, without exceptions; the first one that denies ends the
 evaluation of the event:
 
-- `guardrails.protected_files` lists path globs that no actor writes: it denies an edit of a matching path (never
+- `guardrails.protected_files` lists path globs that no actor writes, each a glob or a map of `path` and `reason`
+  (see [Guardrails](#guardrails)): it denies an edit of a matching path (never
   one outside the repository) and, on `pre_command` and `pre_commit`, a command that writes files and names one.
   Reading is allowed. The reason names the path, `<path> is protected in polix.yaml: only a person changes it.`, or
   the protected glob a folder or a wildcard holds, `ai holds ai/rules/**, protected in polix.yaml: only a person
   changes it.` for `rm -rf ai`, and the log records a `deny` decision of the action `guardrails.protected_files`.
+  When several items match a path, the first in file order gives the reason; the `reason` of an item replaces
+  `only a person changes it.` after the path or the glob: `internal/platform/x.go is protected in polix.yaml: Ask
+  your human.`
   A glob without `/` matches the name in any folder, so `polix.yaml` also keeps `examples/polix.yaml`; write
   `/polix.yaml` to protect only the file of the root. It covers the files git ignores, so `.env` is covered too,
   and it binds the skills as well: protecting `polix.yaml` or `ai/rules/` keeps the skills `workflow` and
@@ -430,6 +434,7 @@ nothing more.
 3. Each path of `guardrails.protected_files` the command changed is put back as the snapshot holds it, content and
    mode, or removed when the snapshot did not hold it, without touching the index of the person. The command is
    refused once per path with `<path> is protected in polix.yaml: a command changed it and polix put it back.`,
+   followed by the `reason` of its item when it has one (also when it could not be put back),
    logged as a `deny` decision of `guardrails.protected_files`: Claude Code shows it to the agent once the tool ran.
    When a file cannot be put back, its refusal names the path and the error, and the user is warned to put that file
    back by hand; the others are still put back.
@@ -605,7 +610,8 @@ sets `requires` to a release that knows it. `polix graph` does not draw it, sinc
 ### Guardrails
 
 `guardrails` holds the built-in good practices, `builtin`, and the basics as eight shortcuts, each with exactly one
-form: `protected_files` and `protected_branches` take a list of strings, and the others a list of maps. They come in
+form but one: `protected_branches` takes a list of strings, `protected_files` a list whose items are each a string
+or a map, and the others a list of maps. They come in
 three groups, which `polix config fmt` writes in this order:
 
 - `builtin`, what polix applies by itself unless the repository turns it off (see
@@ -622,7 +628,12 @@ three groups, which `polix config fmt` writes in this order:
 (`workflow.Workflow.ProtectedFiles` and `ForbiddenCommands`) and the hook applies before every entry, also on the
 files git ignores, to every actor and without exceptions (see [Protections](#protections)):
 
-- `protected_files: [<glob>, ...]`: no actor edits a matching path nor runs a command that writes one.
+- `protected_files`, a list of path globs, each written as a string (`- AGENTS.md`) or as a map of `path` and an
+  optional `reason` (`- { path: "internal/platform/**", reason: "Ask your human." }`): no actor edits a matching
+  path nor runs a command that writes one. The reason of the denial names the path and then the `reason` of the
+  first matching item, or `only a person changes it.`; an empty `reason` is none. A map needs a `path`
+  (`guardrails.protected_files: an item needs a path`), takes no other key and only text values.
+  A polix older than it rejects a map item, so a file that uses one sets `requires` to a release that knows it.
 - `forbidden_commands`, a list of items with `pattern` and `reason`: no actor runs a line in which a command matches a
   pattern; the reason is the `reason` of the first matching item, or `This command is forbidden by polix.yaml: a person
   must run it.`, followed by the line.
@@ -678,20 +689,20 @@ entry.
   `{risk_score}`) may. An item makes every session start install the hooks of git, as an entry of `githooks`
   does.
 
-In each event the entries of `builtin`, `protected_branches`, `exec_on_start`, `format_on_edit`, `format_on_save` and
-`check_on_stop` come first, then the entries written in `on`, each group in the order of the file, the notify of
+In each event the entries of `builtin`, `protected_branches`, `exec_on_start`, `format_on_edit`, `format_on_save`
+and `check_on_stop` come first, then the entries written in `on`, each group in the order of the file, the notify of
 `check_on_stop` aside; on `githooks.pre_commit`, those of `check_polix_files`, `check_on_save` and the items of
-`check_on_stop` with `also_on_save` come before the entries written there. Each expanded
-entry takes the line of its item, or of `builtin`, so the messages of `polix config check`, the keys of the repeat rules and the loop guard tell them apart, and the
-path of its shortcut (`workflow.Entry.From`), which `polix graph` names; `polix graph` draws the items of
-`forbidden_commands` the presets of `builtin` add, each `from guardrails.builtin.<key>`, then `protected_files` and
-the written `forbidden_commands` in a subgraph `guardrails` before the events, and the entries of `githooks` in a subgraph
-`githooks.<event>` after them. `polix config check` reports a value in another
-form than its own (a single string where a list goes, a string where a map goes) with the expected form, an
-unknown key inside `guardrails` or inside an item, an empty glob, pattern or branch, an item without `pattern` or
-`run`, and the problems of the entries they expand into, each at the line of its item. A polix older than the
-shortcuts rejects `guardrails` as an unknown key, so a file that uses them sets `requires`.
-[reference.md](reference.md#guardrails) describes each one with its expansion.
+`check_on_stop` with `also_on_save` come before the entries written there. Each expanded entry takes the line of its
+item, or of `builtin`, so the messages of `polix config check`, the keys of the repeat rules and the loop guard tell
+them apart, and the path of its shortcut (`workflow.Entry.From`), which `polix graph` names; `polix graph` draws the
+items of `forbidden_commands` the presets of `builtin` add, each `from guardrails.builtin.<key>`, then
+`protected_files` and the written `forbidden_commands` in a subgraph `guardrails` before the events, and the entries
+of `githooks` in a subgraph `githooks.<event>` after them. `polix config check` reports a value in another form than
+its own (a single string where a list goes, a string where a map goes) with the expected form, an unknown key inside
+`guardrails` or inside an item, an empty glob, pattern or branch, an item without `path`, `pattern` or `run`, and
+the problems of the entries they expand into, each at the line of its item. A polix older than the shortcuts rejects
+`guardrails` as an unknown key, so a file that uses them sets `requires`. [reference.md](reference.md#guardrails)
+describes each one with its expansion.
 
 #### Built-in good practices
 

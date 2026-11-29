@@ -52,9 +52,12 @@ func (r *pass) protectEdit() (agent.Answer, bool) {
 			return r.deny(builtinProtection, 0, reasonStateEdit)
 		}
 	}
-	if !ev.Outside && ev.Path != "" && anyPathFold(r.guardrails().ProtectedFiles, ev.Path, fold) {
-		return r.deny(protectedFilesShortcut, 0, fmt.Sprintf("%s is protected in %s: only a person changes it.",
-			ev.Path, workflow.File))
+	if ev.Outside || ev.Path == "" {
+		return agent.Answer{}, false
+	}
+	if f, ok := protectedBy(r.guardrails().ProtectedFiles, ev.Path, fold); ok {
+		return r.deny(protectedFilesShortcut, 0, fmt.Sprintf("%s is protected in %s: %s", ev.Path, workflow.File,
+			protectedAdvice(f)))
 	}
 	return agent.Answer{}, false
 }

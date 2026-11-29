@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -166,7 +167,7 @@ func TestShortcutsExpand(t *testing.T) {
 			t.Errorf("%s:\n%s\nwant:\n%s", ev, strings.Join(got, "\n"), strings.Join(entries, "\n"))
 		}
 	}
-	if !slices.Equal(w.ProtectedFiles, []string{".env", "ai/rules/**"}) {
+	if !slices.Equal(w.ProtectedGlobs(), []string{".env", "ai/rules/**"}) {
 		t.Errorf("protected files: %q", w.ProtectedFiles)
 	}
 	forbidden := []workflow.ForbiddenCommand{{Pattern: "rm -rf /*", Line: 7},
@@ -647,8 +648,8 @@ func TestShortcutsProblems(t *testing.T) {
 // error of yaml.
 func TestShortcutsForms(t *testing.T) {
 	cases := map[string]string{
-		"version: 1\nguardrails:\n  protected_files: .env\n":                      `polix.yaml: line 3: guardrails.protected_files takes a list of path globs, as [".env", "secrets/**"]`,
-		"version: 1\nguardrails:\n  protected_files: [[a]]\n":                     `polix.yaml: line 3: guardrails.protected_files takes a list of path globs, as [".env", "secrets/**"]`,
+		"version: 1\nguardrails:\n  protected_files: .env\n":                      `polix.yaml: line 3: guardrails.protected_files takes a list of path globs or maps of path and reason, as [".env", { path: "secrets/**", reason: "..." }]`,
+		"version: 1\nguardrails:\n  protected_files: [[a]]\n":                     `polix.yaml: line 3: guardrails.protected_files takes a list of path globs or maps of path and reason, as [".env", { path: "secrets/**", reason: "..." }]`,
 		"version: 1\nguardrails:\n  protected_branches: main\n":                   `polix.yaml: line 3: guardrails.protected_branches takes a list of branch names, as [main, "release/*"]`,
 		"version: 1\nguardrails:\n  forbidden_commands:\n    - \"rm -rf /*\"\n":   `polix.yaml: line 4: an item of guardrails.forbidden_commands must be a map, as { pattern: "git push --force*", reason: "..." }`,
 		"version: 1\nguardrails:\n  forbidden_commands: { pattern: x }\n":         `polix.yaml: line 3: guardrails.forbidden_commands takes a list of maps, each as { pattern: "git push --force*", reason: "..." }`,
@@ -699,7 +700,7 @@ func TestShortcutsDecodeAsWritten(t *testing.T) {
 		t.Fatal(err)
 	}
 	g, err := y.Guardrails.guardrails()
-	if err == nil || len(g.ProtectedFiles) != 2 || g.ProtectedFiles[1] != (workflow.GuardrailItem{Line: 3}) {
+	if err == nil || len(g.ProtectedFiles) != 2 || !reflect.DeepEqual(g.ProtectedFiles[1], workflow.GuardrailItem{Line: 3}) {
 		t.Fatalf("protected files: %+v %v", g.ProtectedFiles, err)
 	}
 	if f := g.ForbiddenCommands; len(f) != 1 || f[0].Pattern != "a" || f[0].Line != 5 ||

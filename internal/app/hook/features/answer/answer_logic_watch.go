@@ -137,7 +137,7 @@ func (r *pass) commandChanges(snapshot string) (paths, removed []string) {
 // protected splits paths into those of guardrails.protected_files and the others, each in their order.
 func (r *pass) protected(paths []string) (protected, others []string) {
 	for _, p := range paths {
-		if anyPathFold(r.guardrails().ProtectedFiles, p, r.ev.Fold()) {
+		if _, ok := protectedBy(r.guardrails().ProtectedFiles, p, r.ev.Fold()); ok {
 			protected = append(protected, p)
 		} else {
 			others = append(others, p)
@@ -205,6 +205,9 @@ func (r *pass) restore(source string, paths, removed []string) agent.Answer {
 			r.warnings = append(r.warnings, fmt.Sprintf(
 				"polix could not put back %s, protected in %s, after a command changed it (%v): put it back by hand",
 				p, workflow.File, err))
+		}
+		if f, _ := protectedBy(r.guardrails().ProtectedFiles, p, r.ev.Fold()); f.Reason != "" {
+			reason += " " + f.Reason
 		}
 		denied, _ := r.deny(protectedFilesShortcut, 0, reason)
 		ans = ans.Merge(denied)

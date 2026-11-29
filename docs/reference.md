@@ -347,7 +347,7 @@ What polix applies by itself, unless the repository turns it off:
 
 The protections, what no actor may do:
 
-- [`protected_files`](#protected_files): a list of path globs;
+- [`protected_files`](#protected_files): a list of path globs, each a string or a map with `path` and `reason`;
 - [`protected_branches`](#protected_branches): a list of branch names;
 - [`forbidden_commands`](#forbidden_commands): a list of maps with `pattern` and `reason`.
 
@@ -408,8 +408,8 @@ When a shortcut falls short, write the entries it expands into in `on` or `githo
   `protected_branches`, or a string where a list of maps or a map goes in the others;
 - an unknown key inside `guardrails`, with the list of its keys, and an unknown key of an item, with its keys;
   `run_on_stop`, the old name of `check_on_stop`, with the hint `use check_on_stop`;
-- an empty glob, pattern or branch name, an item without `pattern` or `run`, a `pattern`, `reason` or `message`
-  that is not a text, a `run` that is not a command, and the problems of the entry an item expands into (an
+- an empty glob, pattern or branch name, an item without `path`, `pattern` or `run`, a `path`, `pattern`, `reason`
+  or `message` that is not a text, a `run` that is not a command, and the problems of the entry an item expands into (an
   unknown placeholder in `run`, say).
 
 ### builtin
@@ -454,7 +454,9 @@ guardrails:
 
 ### protected_files
 
-- Type: a list of path globs.
+- Type: a list of path globs, each a string (`- AGENTS.md`) or a map of `path` and an optional `reason`
+  (`- { path: "internal/platform/**", reason: "Ask your human." }`). An empty `reason` is none. A polix older than
+  it rejects a map item, so a file that uses one sets `requires` to a release that knows it.
 - Paths no actor writes, the main session included. An edit of a matching path is denied, and so is a command that
   writes files and names one (the heuristic of [`writes`](#writes)), on `pre_command` and `pre_commit`. Reading is
   allowed. It also covers the files git ignores, such as `.env`, but never an edit outside the repository.
@@ -463,7 +465,8 @@ guardrails:
 - Built in, even without this key: nobody writes the state of polix (`<git-dir>/polix/`).
 - Messages: `<path> is protected in polix.yaml: only a person changes it.`, and, for a command on a folder or a
   wildcard that holds a protected path, `<folder> holds <glob>, protected in polix.yaml: only a person changes it.`
-  (`ai holds ai/rules/**, ...` for `rm -rf ai`).
+  (`ai holds ai/rules/**, ...` for `rm -rf ai`). The `reason` of the first matching item, in file order, replaces
+  `only a person changes it.`, and follows the refusal of a protected file a command changed and polix put back.
 - No exceptions: to let an actor or a branch through, take the glob out and write a `block` in `on` with `path`,
   `writes` and an `unless`; the entry also fires on the files git ignores, unless its `unless` leaves them out with `path`.
 

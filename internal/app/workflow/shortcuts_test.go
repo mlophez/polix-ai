@@ -166,13 +166,16 @@ func TestAlsoOnSaveExpand(t *testing.T) {
 // problems, in file order.
 func TestGuardrailsProtections(t *testing.T) {
 	g := Guardrails{
-		ProtectedFiles: []GuardrailItem{{Text: ".env", Line: 3}, {Text: " ", Line: 4}, {Text: "ai/rules/**", Line: 5}},
+		ProtectedFiles: []GuardrailItem{{Text: ".env", Line: 3}, {Text: " ", Line: 4},
+			{Text: "ai/rules/**", Line: 5, Reason: "Only the team changes the rules."},
+			{Line: 6, Problems: []string{"guardrails.protected_files: an item needs a path"}}},
 		ForbiddenCommands: []GuardrailForbidden{{Pattern: "rm -rf /*", Line: 7},
 			{Pattern: "a", Line: 8, Problems: []string{"guardrails.forbidden_commands: reason must be a text"}},
 			{Pattern: "git push --force*", Reason: "Force pushes rewrite the history of others.", Line: 9}},
 	}
-	if got := g.Protected(); !slices.Equal(got, []string{".env", "ai/rules/**"}) {
-		t.Errorf("protected files: %q", got)
+	wantFiles := []ProtectedFile{{Glob: ".env"}, {Glob: "ai/rules/**", Reason: "Only the team changes the rules."}}
+	if got := g.Protected(); !slices.Equal(got, wantFiles) {
+		t.Errorf("protected files: %+v", got)
 	}
 	want := []ForbiddenCommand{{Pattern: "rm -rf /*", Line: 7},
 		{Pattern: "git push --force*", Reason: "Force pushes rewrite the history of others.", Line: 9}}

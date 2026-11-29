@@ -182,7 +182,8 @@ The rules it follows, as before this use case:
    when git ignores it but never on an edit outside the repository, by an edit, a redirection or a program that writes
    the files it names (`rm`, `mv`, `cp`, `sed -i`...), its folders and wildcards included (`lineWrites`): the reason
    names the path (`<path> is protected in polix.yaml: only a person changes it.`) or the protected glob a folder or a
-   wildcard holds (`<folder> holds <glob>, protected in polix.yaml: ...`), and it is logged as
+   wildcard holds (`<folder> holds <glob>, protected in polix.yaml: ...`), the `reason` of the first matching item
+   (`protectedBy`, `heldBy`) in place of `only a person changes it.` when it has one, and it is logged as
    `guardrails.protected_files`. Reading a protected path passes. Nor does any actor run a command of
    `guardrails.forbidden_commands` (`workflow.Workflow.ForbiddenCommands`, the first, among the items the presets of
    `guardrails.builtin` add and then those written in file order, whose pattern matches any command of the line,
@@ -443,7 +444,9 @@ The rules it follows, as before this use case:
       gets its own outcome, the paths the command removed last: on a file system that folds case, a path the command
       renamed only in case is removed before its own name is written back. The restores start one new epoch, and the
       command is refused once per path, `<path> is protected in polix.yaml: a command changed it and polix put it
-      back.`, each logged as a `deny` of `guardrails.protected_files`. The restore is not bounded.
+      back.` or `... could not put it back (<cause>).`, followed by the `reason` of its first matching item when it
+      has one, each logged as a `deny` of
+      `guardrails.protected_files`. The restore is not bounded.
     - The other paths the current content still holds, a removed one left out, up to `maxCommandEdits` (25), become
       `Output.Follow` (`derive`): a `pre_edit` and then a `post_edit` per path, with `agent.Event.ByCommand`, the
       session, the actor, its agent id, the agent and the cwd of the `post_command` and the path located inside the

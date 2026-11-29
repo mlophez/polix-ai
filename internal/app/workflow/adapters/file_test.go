@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"reflect"
 	"runtime"
 	"strings"
 	"testing"
@@ -56,7 +57,7 @@ func TestFileReadWorkflow(t *testing.T) {
 	}
 	wf, g, exists, err := (&File{}).read(filepath.Join(root, workflow.File), "dev")
 	if !exists || err != nil || wf.Version != 1 || len(wf.ProtectedFiles) != 1 || len(g.ProtectedFiles) != 1 ||
-		g.ProtectedFiles[0] != (workflow.GuardrailItem{Text: ".env", Line: 3}) {
+		!reflect.DeepEqual(g.ProtectedFiles[0], workflow.GuardrailItem{Text: ".env", Line: 3}) {
 		t.Fatalf("got %+v %+v %v %v", wf, g, exists, err)
 	}
 }
@@ -134,7 +135,7 @@ guardrails:
   protected_files: [.env, "ai/rules/**"]
 `, "dev")
 	if err != nil || strings.Join(w.Base, ",") != "dev,main" || w.StopRetries != 5 ||
-		strings.Join(w.ProtectedFiles, " ") != ".env ai/rules/**" {
+		strings.Join(w.ProtectedGlobs(), " ") != ".env ai/rules/**" {
 		t.Fatalf("new names: %v %+v", err, w)
 	}
 	for src, want := range map[string]string{

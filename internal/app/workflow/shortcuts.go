@@ -26,10 +26,14 @@ type Guardrails struct {
 }
 
 // GuardrailItem is an item of a shortcut that takes a list of strings: a path glob of protected_files or a branch
-// name of protected_branches.
+// name of protected_branches. An item of protected_files may also be a map of path and reason, the message of its
+// denials instead of the default advice; Problems holds what is wrong with the values of that map, reported at its
+// line. An item of protected_branches has neither.
 type GuardrailItem struct {
-	Text string
-	Line int // the line of the item in the file
+	Text     string
+	Line     int    // the line of the item in the file
+	Reason   string // the reason of an item of protected_files; empty for the default one
+	Problems []string
 }
 
 // GuardrailForbidden is an item of forbidden_commands: the pattern of a command and its reason, optional. Problems
@@ -84,11 +88,13 @@ var GuardrailsKeys = []string{ShortcutBuiltin, ShortcutProtectedFiles, ShortcutP
 	ShortcutForbiddenCommands, ShortcutExecOnStart, ShortcutFormatOnEdit, ShortcutFormatOnSave, ShortcutCheckOnStop,
 	ShortcutCheckOnSave}
 
-// ForbiddenKeys, ExecOnStartKeys, FormatOnEditKeys, FormatOnSaveKeys, CheckOnStopKeys and CheckOnSaveKeys are the
-// keys of an item of forbidden_commands, exec_on_start, format_on_edit, format_on_save, check_on_stop and
-// check_on_save. git runs the hooks without knowing the subagents of a session, so check_on_save has no wait_agents,
-// nor also_on_save, which only an item of check_on_stop needs.
+// ProtectedKeys are the keys of an item of protected_files written as a map. ForbiddenKeys, ExecOnStartKeys,
+// FormatOnEditKeys, FormatOnSaveKeys, CheckOnStopKeys and CheckOnSaveKeys are the keys of an item of
+// forbidden_commands, exec_on_start, format_on_edit, format_on_save, check_on_stop and check_on_save. git runs the
+// hooks without knowing the subagents of a session, so check_on_save has no wait_agents, nor also_on_save, which only
+// an item of check_on_stop needs.
 var (
+	ProtectedKeys    = []string{"path", "reason"}
 	ForbiddenKeys    = []string{"pattern", "reason"}
 	ExecOnStartKeys  = []string{"run", "message"}
 	FormatOnEditKeys = []string{"run", "path", "message"}
@@ -115,8 +121,11 @@ func (g Guardrails) Valid() error {
 	return errors.Join(errs...)
 }
 
-// Valid tells why the item is not valid: it is empty.
+// Valid tells why the item is not valid: the problems of its values, or it is empty.
 func (it GuardrailItem) Valid() error {
+	if len(it.Problems) > 0 {
+		return InvalidError(it.Problems)
+	}
 	if strings.TrimSpace(it.Text) == "" {
 		return errors.New("an item of guardrails cannot be empty")
 	}
@@ -182,14 +191,19 @@ func (g Guardrails) Expand(on map[string][]Entry, rules string) map[string][]Ent
 	return out
 }
 
-// Protected returns the globs of protected_files that are not empty, in file order; nil without them. The empty ones
-// are problems of the shortcut, which Problems reports.
-func (g Guardrails) Protected() []string {
-	var out []string
+// Protected returns the items of protected_files that are valid, in file order; nil without them. The others are
+// problems of the shortcut, which Problems reports.
+func (g Guardrails) Protected() []ProtectedFile {
+	var out []ProtectedFile
 	for _, it := range g.ProtectedFiles {
-		if it.Valid() == nil {
-			out = append(out, it.Text)
+		if it.Valid() != nil {
+			continue
 		}
+		f := ProtectedFile{Glob: it.Text, Reason: it.Reason}
+		if f.Valid() != nil {
+			continue
+		}
+		out = append(out, f)
 	}
 	return out
 }
@@ -217,7 +231,10 @@ func (g Guardrails) Problems(w Workflow) []string {
 	v := &validator{w: &w}
 	g.Builtin.problems(v)
 	for _, it := range g.ProtectedFiles {
-		if it.Valid() != nil {
+		for _, p := range it.Problems {
+			v.add(it.Line, "%s", p)
+		}
+		if len(it.Problems) == 0 && it.Valid() != nil {
 			v.add(it.Line, "guardrails.%s: a path glob cannot be empty", ShortcutProtectedFiles)
 		}
 	}

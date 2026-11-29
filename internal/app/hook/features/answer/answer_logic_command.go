@@ -82,16 +82,17 @@ func (r *pass) protectCommand() (agent.Answer, bool) {
 			return r.deny(builtinProtection, 0, reasonStateCommand)
 		}
 	}
-	p, held, ok := r.writes(wf.ProtectedFiles)
+	p, held, ok := r.writes(wf.ProtectedGlobs())
 	switch {
 	case r.waiting():
 		return agent.Answer{}, false
 	case ok && held != "":
-		return r.deny(protectedFilesShortcut, 0, fmt.Sprintf("%s holds %s, protected in %s: only a person changes it.",
-			p, held, workflow.File))
+		return r.deny(protectedFilesShortcut, 0, fmt.Sprintf("%s holds %s, protected in %s: %s", p, held,
+			workflow.File, protectedAdvice(heldBy(wf.ProtectedFiles, held))))
 	case ok:
-		return r.deny(protectedFilesShortcut, 0, fmt.Sprintf("%s is protected in %s: only a person changes it.", p,
-			workflow.File))
+		f, _ := protectedBy(wf.ProtectedFiles, p, r.ev.Fold())
+		return r.deny(protectedFilesShortcut, 0, fmt.Sprintf("%s is protected in %s: %s", p, workflow.File,
+			protectedAdvice(f)))
 	}
 	if f, ok := forbidden(wf.ForbiddenCommands, ev.Command, r.ev.Windows()); ok {
 		reason := f.Reason
@@ -105,6 +106,17 @@ func (r *pass) protectCommand() (agent.Answer, bool) {
 		return r.deny(from, f.Line, reason+"\n"+ev.Command)
 	}
 	return agent.Answer{}, false
+}
+
+// heldBy returns the first of the protected files whose glob is held, the glob a folder or a wildcard of a command
+// holds; the zero item, with the default advice, when none is.
+func heldBy(list []workflow.ProtectedFile, held string) workflow.ProtectedFile {
+	for _, f := range list {
+		if f.Glob == held {
+			return f
+		}
+	}
+	return workflow.ProtectedFile{}
 }
 
 // unusableCommand answers a command line about to run with a workflow that cannot be used: the commands of polix

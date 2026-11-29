@@ -26,8 +26,8 @@ func formatData(data []byte) ([]byte, error) {
 }
 
 // spaced tells whether the items of the sequence at path are separated by one blank line: the entries of each event
-// of on and of githooks, and the items of the shortcuts of guardrails that take a list of maps. The lists of texts
-// stay together.
+// of on and of githooks, and the items of the shortcuts of guardrails that take a list of maps. The lists of texts,
+// protected_files with its map items among them, stay together.
 func spaced(path []string) bool {
 	if len(path) != 2 {
 		return false
@@ -36,7 +36,7 @@ func spaced(path []string) bool {
 	case "on", "githooks":
 		return true
 	case "guardrails":
-		return orderShortcut(path[1]) != nil
+		return path[1] != workflow.ShortcutProtectedFiles && orderShortcut(path[1]) != nil
 	}
 	return false
 }
@@ -93,6 +93,8 @@ func orderGuardrails(path []string) []string {
 // maps; nil for the others.
 func orderShortcut(key string) []string {
 	switch key {
+	case workflow.ShortcutProtectedFiles:
+		return workflow.ProtectedKeys
 	case workflow.ShortcutForbiddenCommands:
 		return workflow.ForbiddenKeys
 	case workflow.ShortcutExecOnStart:

@@ -28,8 +28,10 @@ type guardrailsYAML struct {
 // itemYAML is an item of a shortcut that takes a list of strings, with the fields of workflow.GuardrailItem in its
 // order, so it converts to one.
 type itemYAML struct {
-	Text string
-	Line int
+	Text     string
+	Line     int
+	Reason   string
+	Problems []string
 }
 
 // forbiddenYAML is an item of forbidden_commands, with the fields of workflow.GuardrailForbidden in its order, so it
@@ -92,7 +94,7 @@ func (y *guardrailsYAML) shortcut(k *yaml.Node, val nodeYAML) error {
 	case workflow.ShortcutBuiltin:
 		y.builtin, err = val.builtin(k.Line)
 	case workflow.ShortcutProtectedFiles:
-		y.protectedFiles, err = val.items(k.Value, `path globs, as [".env", "secrets/**"]`)
+		y.protectedFiles, err = val.protected()
 	case workflow.ShortcutProtectedBranches:
 		y.protectedBranches, err = val.items(k.Value, `branch names, as [main, "release/*"]`)
 	case workflow.ShortcutForbiddenCommands:

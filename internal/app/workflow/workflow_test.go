@@ -218,7 +218,7 @@ func TestForbiddenCommandValid(t *testing.T) {
 	if err := (ForbiddenCommand{Pattern: " ", Line: 4}).Valid(); err == nil {
 		t.Fatal("an empty pattern is valid")
 	}
-	w := Workflow{Version: 1, ProtectedFiles: []string{""}, ForbiddenCommands: []ForbiddenCommand{{Line: 4}}}
+	w := Workflow{Version: 1, ProtectedFiles: []ProtectedFile{{}}, ForbiddenCommands: []ForbiddenCommand{{Line: 4}}}
 	want := "polix.yaml: guardrails.protected_files: a path glob cannot be empty\n" +
 		"polix.yaml:4: guardrails.forbidden_commands: an item needs a pattern"
 	if got := strings.Join(w.Problems(), "\n"); got != want {

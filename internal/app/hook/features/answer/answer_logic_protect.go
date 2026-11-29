@@ -183,6 +183,26 @@ func anyPathFold(patterns []string, p string, fold bool) bool {
 	return glob.AnyPath(lower, strings.ToLower(p))
 }
 
+// protectedBy returns the first of the protected files, in file order, whose glob matches the path p, ignoring case
+// when fold is set; false when none does.
+func protectedBy(list []workflow.ProtectedFile, p string, fold bool) (workflow.ProtectedFile, bool) {
+	for _, f := range list {
+		if anyPathFold([]string{f.Glob}, p, fold) {
+			return f, true
+		}
+	}
+	return workflow.ProtectedFile{}, false
+}
+
+// protectedAdvice returns what follows the protected path in a denial: the reason of its item, or the default advice
+// that only a person changes it.
+func protectedAdvice(f workflow.ProtectedFile) string {
+	if f.Reason != "" {
+		return f.Reason
+	}
+	return "only a person changes it."
+}
+
 // forbidden returns the first of the forbidden commands, in file order, whose pattern matches one of the commands of
 // the line, wherever it comes in it (see matchingCommands); false when none does. windows says whether the system is
 // Windows.

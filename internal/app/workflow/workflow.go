@@ -48,9 +48,9 @@ type Workflow struct {
 	// checks them, with git (Programs), on the first prompt of a session and `polix doctor` warns about each missing
 	// one; neither blocks.
 	Requirements []string
-	// ProtectedFiles are the path globs no agent writes, the main session included (guardrails.protected_files):
-	// a protection the hook applies before the entries of on, also to the files git ignores.
-	ProtectedFiles []string
+	// ProtectedFiles are the path globs no agent writes, the main session included (guardrails.protected_files), in
+	// file order: a protection the hook applies before the entries of on, also to the files git ignores.
+	ProtectedFiles []ProtectedFile
 	// ForbiddenCommands are the commands no agent runs, wherever they come in a line
 	// (guardrails.forbidden_commands): a protection the hook applies before the entries of on, the items the presets
 	// of guardrails.builtin add first and then those written, in file order.
@@ -169,8 +169,8 @@ func (v *validator) settings(w Workflow) {
 		}
 	}
 	v.requirements(w.Requirements)
-	for _, g := range w.ProtectedFiles {
-		if strings.TrimSpace(g) == "" {
+	for _, f := range w.ProtectedFiles {
+		if f.Valid() != nil {
 			v.add(0, "guardrails.%s: a path glob cannot be empty", ShortcutProtectedFiles)
 		}
 	}

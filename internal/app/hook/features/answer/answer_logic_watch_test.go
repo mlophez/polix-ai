@@ -452,9 +452,11 @@ func TestWatchStashMoved(t *testing.T) {
 
 // Each protected path is put back by a step of its own, those the command removed last, so a path renamed only in
 // case is removed before its own name is written back; a path that cannot be put back is refused with its own error
-// and named alone in the warning, while the other one is refused as put back.
+// and named alone in the warning, while the other one is refused as put back; each refusal ends with the reason of
+// its item, if any.
 func TestWatchRestoreEachPath(t *testing.T) {
-	yaml := "version: 1\nguardrails:\n  protected_files: [AGENTS.md, CLAUDE.md, claude.md]\n"
+	yaml := "version: 1\nguardrails:\n  protected_files:\n    - { path: AGENTS.md, reason: Ask your human. }\n" +
+		"    - CLAUDE.md\n    - claude.md\n"
 	ev := command(t, yaml, workflow.PostCommand, "python3 x.py", "toolu_1")
 	f := facts{branch: "main", head: "c1", hashes: []string{"new"},
 		trees: []string{"AGENTS.md", "CLAUDE.md", "claude.md"}, removed: []string{"CLAUDE.md"},
@@ -469,7 +471,8 @@ func TestWatchRestoreEachPath(t *testing.T) {
 		t.Fatalf("restores %q", order)
 	}
 	want := []string{
-		"AGENTS.md is protected in polix.yaml: a command changed it and polix could not put it back (permission denied).",
+		"AGENTS.md is protected in polix.yaml: a command changed it and polix could not put it back (permission denied). " +
+			"Ask your human.",
 		"claude.md is protected in polix.yaml: a command changed it and polix put it back.",
 		"CLAUDE.md is protected in polix.yaml: a command changed it and polix put it back.",
 	}
