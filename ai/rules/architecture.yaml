@@ -17,7 +17,7 @@ rules:
       internal/ holds app/ and platform/. examples/code/, the reference module the AI imitates, is laid out as the
       root: its internal/app/ holds domain folders, its internal/platform/ library folders and its cmd/ its
       composition root, bound by the rules whose scope names it (GOARCH-50 keeps it out of the product). A domain folder
-      internal/app/<noun>/ holds Go files, the entity <noun>.go (GOARCH-2) and one <topic>.go per part of the
+      internal/app/<noun>/ holds Go files, its document <noun>.md (GOARCH-57), the entity <noun>.go (GOARCH-2) and one <topic>.go per part of the
       domain, named after its topic without the noun (cache.go, not version_cache.go), their tests and the folders
       features/ and adapters/, and no other folder: use case folders go in features/. features/ holds use case
       folders, at least one, and no Go file, so a noun without commands has no features/; a use case folder is a
@@ -31,7 +31,7 @@ rules:
       the package (GOARCH-46), and no folder. internal/platform/ holds
       library folders, and a library folder internal/platform/<lib>/ holds Go files and their tests, and no
       folder. A folder named testdata is admitted at any level and left out. A file or a folder that fits none
-      fails, and so does a Markdown file that is not the document of a use case (GOARCH-14). That every package
+      fails, and so does a Markdown file that is not the document of a use case (GOARCH-14) nor of a domain (GOARCH-57). That every package
       clause equals the name of its folder is GOARCH-49. The reference module examples/code/ is out of its scope: it follows the target architecture of the document "Software Architecture for IA" (docs/architecture.md, "The reference module").
     scope: ["internal/*", "internal/app/**", "internal/platform/**"]
     deterministic: true
@@ -228,8 +228,8 @@ rules:
     kind: purity
     subject: domain and logic
     description: >-
-      The domain and the logic are pure beyond the imports GOARCH-41 lists: they take data and return data, and
-      never touch disk, git, network, processes, clock nor environment, not even through a library. Concurrency
+      Beyond what GOARCH-4 and GOARCH-41 check, the domain and the logic never touch disk, git, network, processes
+      nor environment, not even through a library. Concurrency
       and deadlines live in the adapter: the shell runs the steps of the output in sequence.
     scope: ["internal/app/**/*.go", "examples/code/**/*.go"]
     deterministic: false
@@ -339,7 +339,8 @@ rules:
     subject: domain struct
     description: >-
       The domain is immutable: the methods of a domain struct have a value receiver, so a method that changes the
-      value returns a copy. They are named after what the use cases do with the value, never setters nor getters:
+      value returns a copy. They are named after what the use cases do with the value (Retire, Narrow), never
+      after the field they touch, setters nor getters:
       no Set* nor Get*, no method that only returns a field or a field of a field (the fields are public), no
       method that only copies its parameters into fields. String of an opaque value object of the reference module
       examples/code/ (GOARCH-25) is its text, not a getter.
@@ -377,9 +378,8 @@ rules:
     subject: domain struct
     description: >-
       Beyond what GOARCH-26 to GOARCH-29 check: Valid covers every invariant of the value and its result is
-      handled before the value is used; a method that changes a slice or a map of the value copies it first, so
-      the copy it returns shares nothing the original can see; and each method is named after an intent of the
-      use cases (Retire, Narrow), not after the field it touches.
+      handled before the value is used; and a method that changes a slice or a map of the value copies it first, so
+      the copy it returns shares nothing the original can see.
     scope: ["internal/app/*/*.go", "examples/code/internal/app/*/*.go"]
     deterministic: false
 
@@ -689,3 +689,29 @@ rules:
     scope: ["examples/code/internal/app/*/features/*/*_logic.go", "examples/code/internal/app/*/features/*/*_logic_*.go"]
     deterministic: true
     check: tests/architecture/goarch56_test.go
+
+  - id: GOARCH-57
+    kind: docs
+    subject: aggregate document
+    description: >-
+      Each domain folder, internal/app/<noun>/ and examples/code/internal/app/<noun>/, has its document <noun>.md
+      (internal/app/agent/agent.md), starting with # <Noun> and with the sections, each once and in this order:
+      Concept (what it is in the language of the business, and what it is not), Language (the glossary of its
+      words), Invariants (each invariant with the fields it reads, MODEL-2), Operations (each method that returns a
+      valid copy, with its errors), Policies (the rules across aggregates, MODEL-4) and References (the aggregates it
+      holds by ID, MODEL-7). A section that does not apply holds None; never drop it. A heading inside a fenced code
+      block is not a section. The document applies the rules of ai/rules/modeling.yaml to its aggregate; never copy
+      those rules into it.
+    scope: ["internal/app/*/*", "examples/code/internal/app/*/*"]
+    deterministic: true
+    check: tests/architecture/goarch57_test.go
+
+  - id: GOARCH-58
+    kind: docs
+    subject: aggregate document
+    description: >-
+      The document <noun>.md of a domain says what its code does, and a change of an invariant, an operation, a
+      policy or a reference of the aggregate updates it in the same commit. Never leave a section that names a
+      method, a field or an error the code no longer has.
+    scope: ["internal/app/*/*", "examples/code/internal/app/*/*"]
+    deterministic: false

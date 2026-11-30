@@ -3,12 +3,9 @@ rules:
     kind: naming
     subject: ubiquitous language
     description: >-
-      The code is segmented by the language of the business: a noun with an identity and a life of its own is a
-      domain and its aggregate, a verb a user asks is a use case (<Verb><Noun>), a "must" or "cannot" is an operation
-      or a policy with its domain error, a state is a status of an aggregate. The names of domains, aggregates, use
-      cases, operations, policies, errors and fields of a Port are words of the business, never of the technology. A
-      word with two meanings is two concepts; a word of the business with no place in the code is a missing concept,
-      modeled before any condition is written for it (lent, due and overdue are a loan, not ifs over a book).
+      The names of domains, aggregates, use cases, operations, policies, errors and fields of a Port are words of
+      the business, never of the technology. A word with two meanings is two concepts with two names. How the
+      language becomes code is MODEL-8.
     scope: ["examples/code/internal/app/**"]
     deterministic: false
 
@@ -40,9 +37,8 @@ rules:
     subject: rule across aggregates
     description: >-
       A rule that reads several aggregates and need not hold at once is a policy of the domain that owns the rule, a
-      pure function that returns an error, composed by the logic of each use case that needs it (book.WrittenBy). An
-      aggregate references another by its ID, never by embedding it. A rule across aggregates that must hold at once
-      is no policy: it is a sign that the boundary is wrong (MODEL-2).
+      pure function that returns an error, composed by the logic of each use case that needs it (book.WrittenBy). A
+      rule across aggregates that must hold at once is no policy: it is a sign that the boundary is wrong (MODEL-2).
     scope: ["examples/code/internal/app/**"]
     deterministic: false
 
@@ -64,5 +60,26 @@ rules:
       in the domain of the aggregate it changes, a query in the domain of the noun it shows. Its Store and its Port
       list exactly what it needs to decide, and that list says which aggregates it reads and which one it changes. What
       must happen after it is another use case, wired by the composition root, never a call of its own.
+    scope: ["examples/code/internal/app/**"]
+    deterministic: false
+
+  - id: MODEL-7
+    kind: dependency
+    subject: aggregate reference
+    description: >-
+      An aggregate that refers to another holds its ID (loan.Loan holds a book.ID), never the other aggregate nor a
+      copy of its fields. Never embed another aggregate; load it through a Getter when a policy needs it (MODEL-4).
+    scope: ["examples/code/internal/app/**"]
+    deterministic: false
+
+  - id: MODEL-8
+    kind: layout
+    subject: model from the language
+    description: >-
+      The code is segmented by the language of the business: a noun with an identity and a life of its own is a
+      domain and its aggregate, a verb a user asks is a use case (<Verb><Noun>), a "must" or "cannot" is an operation
+      or a policy with its domain error, a state is a status of an aggregate. A word of the business with no place in
+      the code is a missing concept, modeled before any condition is written for it (lent, due and overdue are a
+      loan, not ifs over a book).
     scope: ["examples/code/internal/app/**"]
     deterministic: false

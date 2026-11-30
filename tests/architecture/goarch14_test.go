@@ -33,29 +33,37 @@ func checkDocument(m *module) []string {
 			out = append(out, fmt.Sprintf("%s: use case %s has no document %s.md", uc.dir, uc.name(), uc.verb))
 			continue
 		}
-		lines := strings.Split(d.text, "\n")
-		if title := "# " + uc.name(); len(lines) == 0 || strings.TrimSpace(lines[0]) != title {
-			out = append(out, fmt.Sprintf("%s: does not start with %s", d.rel, title))
+		out = append(out, checkSections(d, "# "+uc.name(), docSections)...)
+	}
+	return out
+}
+
+// checkSections reports a document d that does not start with title or lacks one of the ## sections, each once and
+// in order; a heading inside a fenced code block is not a section.
+func checkSections(d *mdFile, title string, sections []string) []string {
+	var out []string
+	lines := strings.Split(d.text, "\n")
+	if len(lines) == 0 || strings.TrimSpace(lines[0]) != title {
+		out = append(out, fmt.Sprintf("%s: does not start with %s", d.rel, title))
+	}
+	at := map[string]int{}
+	for i, h := range headings(d.text) {
+		if _, dup := at[h]; dup {
+			out = append(out, fmt.Sprintf("%s: section ## %s appears twice", d.rel, h))
+			continue
 		}
-		at := map[string]int{}
-		for i, h := range headings(d.text) {
-			if _, dup := at[h]; dup {
-				out = append(out, fmt.Sprintf("%s: section ## %s appears twice", d.rel, h))
-				continue
-			}
-			at[h] = i
-		}
-		last := -1
-		for _, s := range docSections {
-			i, ok := at[s]
-			switch {
-			case !ok:
-				out = append(out, fmt.Sprintf("%s: no section ## %s", d.rel, s))
-			case i < last:
-				out = append(out, fmt.Sprintf("%s: section ## %s out of order", d.rel, s))
-			default:
-				last = i
-			}
+		at[h] = i
+	}
+	last := -1
+	for _, s := range sections {
+		i, ok := at[s]
+		switch {
+		case !ok:
+			out = append(out, fmt.Sprintf("%s: no section ## %s", d.rel, s))
+		case i < last:
+			out = append(out, fmt.Sprintf("%s: section ## %s out of order", d.rel, s))
+		default:
+			last = i
 		}
 	}
 	return out

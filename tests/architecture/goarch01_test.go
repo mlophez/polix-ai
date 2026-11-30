@@ -12,7 +12,7 @@ import (
 // GOARCH-1: the depth of a folder gives the kind of its code, and each level admits a closed set of children:
 // internal/ holds app/ and platform/; internal/app/ holds domain folders, and so does examples/code/,
 // the reference module, laid out as internal/app/; a domain folder internal/app/<noun>/ holds
-// Go files (the entity <noun>.go and a <topic>.go per part of the domain), their tests and the folders features/
+// its document <noun>.md, Go files (the entity <noun>.go and a <topic>.go per part of the domain), their tests and the folders features/
 // and adapters/, and no other folder; features/ holds use case folders, at least one, and no Go file; a use case
 // folder internal/app/<noun>/features/<verb>/ holds <verb>_in.go, <verb>_logic.go, <verb>_out.go, their siblings
 // <verb>_in_<topic>.go, <verb>_logic_<topic>.go and <verb>_out_<topic>.go, <verb>.md, their tests and helper
@@ -31,7 +31,7 @@ func TestGOARCH1(t *testing.T) {
 		"internal/app/order/features/shared.go: features/ holds only use case folders",
 		"internal/app/order/features/shared_test.go: features/ holds only use case folders",
 		"internal/app/cart/features: features/ holds no use case",
-		"internal/app/order/notes.md: not the document of a use case",
+		"internal/app/order/notes.md: not the document of a use case nor of a domain",
 		"internal/app/order/order_extra.go: a domain file is named after its topic without the noun",
 		"internal/app/order/features/ship/notes.go: a use case folder holds only ship_in.go, ship_logic.go, "+
 			"ship_out.go",
@@ -42,7 +42,7 @@ func TestGOARCH1(t *testing.T) {
 	checkAccepts(t, checkLayout, "internal/app/stock/features/take/", "internal/app/stock/features/count/count_in_scan.go",
 		"internal/app/stock/features/count/count_logic_audit.go", "internal/app/order/features/cancel/cancel_out_receipt.go",
 		"internal/app/order/adapters/file.go", "internal/app/order/adapters/file_faults.go", "internal/app/stock/adapters/log.go",
-		"internal/app/order/helpers.go")
+		"internal/app/order/helpers.go", "internal/app/order/order.md", "internal/app/stock/stock.md")
 	t.Run("siblings", func(t *testing.T) {
 		uc := placeOf("internal/app/rule/features/check")
 		for name, want := range map[string]kind{
@@ -105,9 +105,11 @@ func checkLayout(m *module) []string {
 	out = append(out, checkAdaptersNames(m)...)
 	out = append(out, checkFeaturesNotEmpty(m)...)
 	for _, d := range m.docs {
-		if d.place.level != levelUseCase || d.name != d.place.verb+".md" {
-			out = append(out, d.rel+": not the document of a use case: only a use case folder holds one, "+
-				"<verb>.md (GOARCH-14)")
+		useCase := d.place.level == levelUseCase && d.name == d.place.verb+".md"
+		domain := d.place.level == levelDomain && d.name == d.place.noun+".md"
+		if !useCase && !domain {
+			out = append(out, d.rel+": not the document of a use case nor of a domain: a use case folder holds "+
+				"<verb>.md (GOARCH-14) and a domain folder <noun>.md (GOARCH-57)")
 		}
 	}
 	return out
