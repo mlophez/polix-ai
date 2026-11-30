@@ -20,10 +20,11 @@ rule), which read `internal/` and `cmd/`, and the fixed lists of imports by depg
 GO-4 and GO-5 of `ai/rules/go.yaml` (see [Limits of size and complexity](#limits-of-size-and-complexity)).
 
 The domains are `agent` (Claude Code and Codex, the neutral event of a hook call and its answer; the formats of each
-agent live in the entry of `AnswerHook`), `diff` (`risk`), `githook` (`githook`, the gates git runs on every commit),
-`hook` (`hook`), `rule` (`rules check`, `rules fmt`), `setup` (`config check`, `install`, `uninstall`, `doctor`, the
-hidden `__refresh`), `state` (the log of a repository), `version` (`version`, `update`) and `workflow` (`polix.yaml`,
-`config fmt`, `graph`, `log`). How polix behaves is in `docs/polix.md`.
+agent live in the entry of `AnswerHook`), `diff` (the size of a change), `githook` (`githook`, the gates git runs on
+every commit), `hook` (`hook`), `risk` (`risk`, the risk score of a diff), `rule` (`rules check`, `rules fmt`), `setup`
+(`config check`, `install`, `uninstall`, `doctor`, the hidden `__refresh`), `state` (the log of a repository), `version`
+(`version`, `update`) and `workflow` (`polix.yaml`, `config fmt`, `graph`, `log`). How polix behaves is in
+`docs/polix.md`.
 
 ## The reference module
 
@@ -230,9 +231,10 @@ technology a new `<lib>/`, and a use case too big a new `<helper>/`; no use case
 the adapters packages are:
 
 - `agent`: none; `hook` and `AnswerHook` use its domain.
-- `diff`: `features/measure/` (`MeasureDiff`, `polix risk`).
+- `diff`: none; `risk`, `hook`, `AnswerHook` and `MeasureRisk` use its domain.
 - `githook`: `features/answer/` (`AnswerGithook`, the hidden `polix githook`).
 - `hook`: `features/answer/` (`AnswerHook`, `polix hook`).
+- `risk`: `features/measure/` (`MeasureRisk`, `polix risk`).
 - `rule`: `features/check/` (`CheckRule`, `polix rules check`) and `features/format/` (`FormatRule`, `polix rules fmt`);
   `adapters/` (`ruleadapters.Folder`, the loader of the rule files).
 - `setup`: `features/check/` (`CheckSetup`, `polix config check`), `features/diagnose/` (`DiagnoseSetup`, `polix

@@ -1,4 +1,4 @@
-// Package measure is the use case MeasureDiff, the command `polix risk`: it prints the size and the risk score of
+// Package measure is the use case MeasureRisk, the command `polix risk`: it prints the size and the risk score of
 // the change, file by file, so a person calibrates the thresholds of the conditions and the weights of risk.weights.
 package measure
 
@@ -12,13 +12,14 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/mlophez/polix-ai/internal/app/diff"
+	"github.com/mlophez/polix-ai/internal/app/risk"
 	"github.com/mlophez/polix-ai/internal/app/workflow"
 	"github.com/mlophez/polix-ai/internal/platform/build"
 	"github.com/mlophez/polix-ai/internal/platform/cli"
 	"github.com/mlophez/polix-ai/internal/platform/git"
 )
 
-// Request is what the caller asks of the use case MeasureDiff: the command fills it from its flags.
+// Request is what the caller asks of the use case MeasureRisk: the command fills it from its flags.
 type Request struct {
 	Dir     string   // any folder of the repository
 	Changed []string // the globs the measure is narrowed to, as the condition changed takes them; none for all
@@ -26,7 +27,7 @@ type Request struct {
 	Version string   // version of the running polix, which polix.yaml may require
 }
 
-// Response is what the use case MeasureDiff gives back: the command prints it.
+// Response is what the use case MeasureRisk gives back: the command prints it.
 type Response struct {
 	Commit string // the short hash and the subject of the commit measured; empty for the uncommitted changes
 	Lines  int    // changed_lines
@@ -45,7 +46,7 @@ type Row struct {
 	Score   float64 // its contribution to the risk score, before rounding
 }
 
-// Port is what the shell of MeasureDiff needs from the outside; Adapter implements it.
+// Port is what the shell of MeasureRisk needs from the outside; Adapter implements it.
 type Port interface {
 	// LoadWorkflow returns the workflow of polix.yaml for the polix of version running, the default one without the
 	// file; a file that cannot be read, does not parse or is not valid is an error.
@@ -57,7 +58,7 @@ type Port interface {
 	CommitDiff(ctx context.Context, rev string) (diff.Diff, string, error)
 }
 
-// Command is the command `polix risk`, the entry of the use case MeasureDiff. It reads polix.yaml through
+// Command is the command `polix risk`, the entry of the use case MeasureRisk. It reads polix.yaml through
 // loadWorkflow, the loader of polix.yaml (internal/app/workflow/adapters), which cmd/polix builds once.
 func Command(loadWorkflow workflow.Load) *cobra.Command {
 	req := Request{Version: build.Current()}
@@ -98,6 +99,10 @@ func run(ctx context.Context, port Port, req Request) (Response, error) {
 	if err != nil {
 		return Response{}, err
 	}
+	rk := risk.Risk{Weights: wf.Weights}
+	if err := rk.Valid(); err != nil {
+		return Response{}, err
+	}
 	var d diff.Diff
 	summary := ""
 	if req.Commit != "" {
@@ -108,7 +113,7 @@ func run(ctx context.Context, port Port, req Request) (Response, error) {
 	if err != nil {
 		return Response{}, err
 	}
-	out := Decide(d, wf.Weights, req.Changed)
+	out := Decide(d, rk, req.Changed)
 	res := Response{Commit: summary, Lines: out.Lines, Files: out.Files, Risk: out.Risk}
 	for i, ct := range out.Contributions {
 		ch := out.Changes[i]

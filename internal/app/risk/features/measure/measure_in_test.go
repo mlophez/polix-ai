@@ -15,7 +15,7 @@ import (
 	"github.com/mlophez/polix-ai/internal/platform/testenv"
 )
 
-// fakePort answers the port of MeasureDiff from memory and records the calls.
+// fakePort answers the port of MeasureRisk from memory and records the calls.
 type fakePort struct {
 	weights   []workflow.Weight
 	loadErr   error
@@ -116,6 +116,10 @@ func TestShellErrors(t *testing.T) {
 		if _, err := run(context.Background(), port, Request{}); !errors.Is(err, boom) {
 			t.Errorf("%s: %v", name, err)
 		}
+	}
+	invalid := &fakePort{weights: []workflow.Weight{{Glob: "", Factor: 1}}}
+	if _, err := run(context.Background(), invalid, Request{}); err == nil || len(invalid.calls) != 0 {
+		t.Errorf("invalid weights: %v, calls %q", err, invalid.calls)
 	}
 	if _, err := run(context.Background(), &fakePort{commitErr: boom}, Request{Commit: "x"}); !errors.Is(err, boom) {
 		t.Errorf("commit: %v", err)

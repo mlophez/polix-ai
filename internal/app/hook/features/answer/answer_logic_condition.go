@@ -8,6 +8,7 @@ import (
 
 	"github.com/mlophez/polix-ai/internal/app/agent"
 	"github.com/mlophez/polix-ai/internal/app/diff"
+	"github.com/mlophez/polix-ai/internal/app/risk"
 	"github.com/mlophez/polix-ai/internal/app/state"
 	"github.com/mlophez/polix-ai/internal/app/workflow"
 	"github.com/mlophez/polix-ai/internal/platform/glob"
@@ -332,7 +333,8 @@ func branchMatches(expr, branch string) bool {
 }
 
 // measureHolds reports whether the measure condition k holds on d: its lines, its files or its risk score with the
-// weights, at least m.AtLeast.
+// weights, at least m.AtLeast. Weights that are not valid hold the risk score, without a warning: polix.yaml
+// rejects them when it loads, so it fails closed on a case the loader never lets through.
 func measureHolds(k string, m workflow.Measure, d diff.Diff, weights []workflow.Weight) bool {
 	switch k {
 	case "changed_lines":
@@ -340,7 +342,11 @@ func measureHolds(k string, m workflow.Measure, d diff.Diff, weights []workflow.
 	case "changed_files":
 		return d.Count() >= m.AtLeast
 	case "risk_score":
-		return d.Risk(weights) >= m.AtLeast
+		rk := risk.Risk{Weights: weights}
+		if err := rk.Valid(); err != nil {
+			return true
+		}
+		return rk.Score(d) >= m.AtLeast
 	}
 	return false
 }

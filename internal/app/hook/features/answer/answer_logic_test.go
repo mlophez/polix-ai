@@ -1650,6 +1650,18 @@ on:
 	}
 }
 
+// Invalid weights hold risk_score, failing closed, and leave the other measures as they are.
+func TestMeasureHoldsInvalidWeights(t *testing.T) {
+	d := diff.Diff{Changes: []diff.Change{{Path: "a.go", Added: 1}}}
+	invalid := []workflow.Weight{{Glob: "", Factor: 1}}
+	if !measureHolds("risk_score", workflow.Measure{AtLeast: 1000}, d, invalid) {
+		t.Fatal("risk_score with invalid weights does not hold")
+	}
+	if measureHolds("changed_lines", workflow.Measure{AtLeast: 1000}, d, invalid) {
+		t.Fatal("changed_lines holds")
+	}
+}
+
 // any holds when one of its conditions holds; a measure inside it takes the changed of the enclosing map unless
 // its own map has one.
 func TestAny(t *testing.T) {

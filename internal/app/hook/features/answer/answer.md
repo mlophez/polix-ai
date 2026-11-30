@@ -376,7 +376,8 @@ The rules it follows, as before this use case:
     cannot hash the content (<cause>): nothing observed is recorded, finished does not hold, and run and the blocks
     with once act every time`.
 12. The measures `changed_lines`, `changed_files` and `risk_score` compare the lines, the files or the risk score
-    (`diff.Diff.Lines`, `Count` and `Risk` with `risk.weights`) of the diff against their number. They measure
+    (`diff.Diff.Lines`, `diff.Diff.Count` and `risk.Risk.Score`, built from `risk.weights`) of the diff against
+    their number. A `risk.Risk` that is not valid (`risk.Risk.Valid`) holds `risk_score`, without a warning. They measure
     the files of the nearest `changed`: the one of their own map, else the one of the enclosing map (`any` and
     `not` nest maps), else the whole diff. `any` holds when one of the conditions of its map holds. The diff is read
     once per call (`hook.Facts.Diff`, `hook.Facts.HasDiff`), only when a condition or a string needs it. When it
@@ -389,7 +390,7 @@ The rules it follows, as before this use case:
     changed_files and risk_score hold`.
 13. The placeholders `{changed_lines}`, `{changed_files}` and `{risk_score}` of every string of an entry expand to
     the measures over the `changed` of its `when`, else the whole diff, or to `?` when it cannot be measured
-    (`measureValues`). On `post_commit`, `{commit}` and `{subject}` expand to the short hash and the subject of the
+    (`measureValues`); `{risk_score}` alone expands to `?` when its `risk.Risk` is not valid. On `post_commit`, `{commit}` and `{subject}` expand to the short hash and the subject of the
     commit just made, to an empty text when it cannot be read; they are read only when a string holds one of them.
     `{skill}` expands to the name of the skill of the event, prefix of its plugin included. The validator rejects
     each of them on the other events (`workflow.placeholderEvents`). `{root}`, the root `Open` returns, and

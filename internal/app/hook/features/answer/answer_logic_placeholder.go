@@ -8,6 +8,7 @@ import (
 	"github.com/mlophez/polix-ai/internal/app/agent"
 	"github.com/mlophez/polix-ai/internal/app/diff"
 	"github.com/mlophez/polix-ai/internal/app/hook"
+	"github.com/mlophez/polix-ai/internal/app/risk"
 	"github.com/mlophez/polix-ai/internal/app/workflow"
 )
 
@@ -103,15 +104,20 @@ func expandPlaceholders(s string, ev agent.Event, root, branch string, vars, mea
 }
 
 // measureValues returns the values of the measure placeholders of d, with the weights of the risk score: integers,
-// or "?" for each when the diff could not be measured.
+// or "?" for each when the diff could not be measured, and "?" for the risk score when the weights are not valid.
 func measureValues(d diff.Diff, weights []workflow.Weight, measured bool) map[string]string {
 	if !measured {
 		return map[string]string{"changed_lines": "?", "changed_files": "?", "risk_score": "?"}
 	}
+	score := "?"
+	rk := risk.Risk{Weights: weights}
+	if err := rk.Valid(); err == nil {
+		score = strconv.Itoa(rk.Score(d))
+	}
 	return map[string]string{
 		"changed_lines": strconv.Itoa(d.Lines()),
 		"changed_files": strconv.Itoa(d.Count()),
-		"risk_score":    strconv.Itoa(d.Risk(weights)),
+		"risk_score":    score,
 	}
 }
 

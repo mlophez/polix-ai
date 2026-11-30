@@ -95,6 +95,10 @@ func TestExpandMeasures(t *testing.T) {
 	if got := expandPlaceholders(s, agent.Event{}, "", "", nil, measureValues(d, nil, false), hook.Commit{}); got != "? ? ?" {
 		t.Fatalf("unknown: %q", got)
 	}
+	invalid := measureValues(d, []workflow.Weight{{Glob: "", Factor: 1}}, true)
+	if got := expandPlaceholders(s, agent.Event{}, "", "", nil, invalid, hook.Commit{}); got != "3 2 ?" {
+		t.Fatalf("invalid weights: %q", got)
+	}
 	if !usesMeasures("riesgo {risk_score}") || usesMeasures("{branch}") {
 		t.Fatal("usesMeasures")
 	}

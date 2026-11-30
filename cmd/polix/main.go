@@ -8,9 +8,9 @@ import (
 
 	"github.com/spf13/cobra"
 
-	diffmeasure "github.com/mlophez/polix-ai/internal/app/diff/features/measure"
 	githookanswer "github.com/mlophez/polix-ai/internal/app/githook/features/answer"
 	hookanswer "github.com/mlophez/polix-ai/internal/app/hook/features/answer"
+	riskmeasure "github.com/mlophez/polix-ai/internal/app/risk/features/measure"
 	ruleadapters "github.com/mlophez/polix-ai/internal/app/rule/adapters"
 	rulecheck "github.com/mlophez/polix-ai/internal/app/rule/features/check"
 	ruleformat "github.com/mlophez/polix-ai/internal/app/rule/features/format"
@@ -61,7 +61,7 @@ func main() {
 	}
 	root.AddCommand(setuprefresh.Command())
 	for _, c := range []*cobra.Command{workflowgraph.Command(loadWorkflow), workflowlog.Command(loadState),
-		diffmeasure.Command(loadWorkflow)} {
+		riskmeasure.Command(loadWorkflow)} {
 		c.GroupID = "repo"
 		root.AddCommand(c)
 	}

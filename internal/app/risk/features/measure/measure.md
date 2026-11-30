@@ -1,4 +1,4 @@
-# MeasureDiff
+# MeasureRisk
 
 Prints the measures the conditions `changed_lines`, `changed_files` and `risk_score` compare, over the changes not
 committed yet or over the changes of one commit, then the share of each file in the risk score, so a person
@@ -27,21 +27,22 @@ polix risk [--dir <dir>] [--changed <glob>]... [--commit <rev>]
 
 ## Logic
 
-`Decide(d diff.Diff, weights []workflow.Weight, globs []string) Output` measures the diff. It takes what
+`Decide(d diff.Diff, rk risk.Risk, globs []string) Output` measures the diff. It takes what
 the shell read through the port:
 
 - `d`: the size of the change of each file, uncommitted or of the commit.
-- `weights`: `Workflow.Weights`, the weights of `risk.weights` of the current polix.yaml, in file order.
+- `rk`: the `risk.Risk` of the weights of `risk.weights` of the current polix.yaml (`Workflow.Weights`), in file
+  order, validated by the shell.
 - `globs`: the globs of `--changed`.
 
 The rules it follows:
 
 1. The diff is narrowed to the files matching one of the globs (`diff.Diff.Narrow`); without globs it is whole.
 2. `Lines` is the sum of the added and deleted lines (`diff.Diff.Lines`), `Files` the number of changed files,
-   deleted and binary included (`diff.Diff.Count`), and `Risk` the risk score (`diff.Diff.Risk`): the sum over the
+   deleted and binary included (`diff.Diff.Count`), and `Risk` the risk score (`risk.Risk.Score`): the sum over the
    files of weight times log2(1 + added + deleted lines), rounded half away from zero.
 3. The weight of a file is the factor of the first glob of the weights that matches it, else 1.
-4. `Contributions` holds the share of each file (`diff.Diff.Contributions`), the highest score first, then by
+4. `Contributions` holds the share of each file (`risk.Risk.Contributions`), the highest score first, then by
    path, and `Changes` the change of each of those files in the same order, for its added and deleted lines.
 
 ## Response
@@ -79,6 +80,7 @@ The use case fails, printing the error and exiting with 1, when:
 - `--commit` is given empty.
 - `--dir` is not inside a git repository.
 - polix.yaml cannot be read, does not parse, is not valid or requires a newer polix.
+- A weight of `risk.weights` is not valid (`risk.Risk.Valid`).
 - The revision of `--commit` is not a commit.
 - git fails while measuring, or the diff it gives is not valid.
 
@@ -86,7 +88,7 @@ The use case fails, printing the error and exiting with 1, when:
 
 1. `Command` rejects an empty `--commit`, opens the repository, turns the flags into a `Request` and injects
    `Adapter{Repo: repo, Workflow: loadWorkflow}`, with the loader of polix.yaml it was given, as the `Port`.
-2. The shell loads the workflow through the port, for its weights.
+2. The shell loads the workflow through the port and builds the `risk.Risk` of its weights, which it validates.
 3. It reads the diff through the port: `CommitDiff` when the request has a revision, else `Diff`.
 4. `Decide` measures it: `Output`.
 5. The shell builds the response from the output, one row per contribution.
