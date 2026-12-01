@@ -224,8 +224,9 @@ Paste [`examples/AGENTS-polix.md`](examples/AGENTS-polix.md) into your `AGENTS.m
 none: use it with your own skills, agents and conventions.
 
 **The harness** is optional: the `polix` plugin ships a ready-to-use development flow, with `/polix:spec` (whose
-plan `polix:critic` reviews before you approve it), `/polix:build` (run by `polix:builder`, checked against the plan by `polix:verifier` and reviewed by
-`polix:reviewer`), `/polix:review`, `/polix:audit` and `/polix:architecture`, which scores the architecture in nine
+plan `polix:critic` reviews before you approve it), `/polix:build` (built in the session from a plan or a brief of `/polix:grill-me`, then reviewed by `polix:reviewer` and
+checked against the plan by `polix:verifier`), `/polix:build-with-agents` (run by `polix:builder` task by task,
+checked against the plan by `polix:verifier` and reviewed by `polix:reviewer`), `/polix:review`, `/polix:audit` and `/polix:architecture`, which scores the architecture in nine
 dimensions, finds where an agent will err and recommends solutions, with `/polix:task` to add tasks to the backlog and
 `/polix:grill-me` to stress-test a plan or an idea one question at a time and then ask whether to plan it or implement it,
 `/polix:brainstorming` to propose new ideas from the project and save those you pick as tasks, `/polix:probe` to

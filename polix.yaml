@@ -63,7 +63,7 @@ on:
         inject: { file: ai/session.md }
 
   # The model of a skill holds only for the turn that invokes it: each notification of a background subagent of
-  # /polix:build opens a new turn on the model of the session. Remind once per session to start the build on Sonnet.
+  # /polix:build-with-agents opens a new turn on the model of the session. Remind once per session to start the build on Sonnet.
   skill:
     # The skill spec imposes no method of testing: give it the one of this repository, test first, at every start.
     - when: { skill: polix:spec }
@@ -78,13 +78,23 @@ on:
 
     # Spec and build never share a session: the plan is built from a clean context. This gate comes first, so it
     # blocks every time, and the reminder below never reaches a session that wrote the plan.
-    - when: { skill: polix:build, started: polix:spec }
+    - when: { skill: [polix:build, polix:build-with-agents], started: polix:spec }
       action:
         block: |
           This session wrote the plan with polix:spec: the build never runs in it.
-          Do not run /polix:build here. Give the user these commands to copy, and tell them to run one of the two in a clean session on Sonnet:
-          - New session: `claude --model sonnet "/polix:build"`
-          - Same terminal: `/model sonnet`, then `/clear`, then `/polix:build`
+          Do not run /{skill} here. Give the user these commands to copy, and tell them to run one of the two in a clean session on Sonnet:
+          - New session: `claude --model sonnet "/{skill}"`
+          - Same terminal: `/model sonnet`, then `/clear`, then `/{skill}`
+
+    # /polix:build builds in the session itself: give it the method and the limits polix:builder gets.
+    - when: { skill: polix:build }
+      action:
+        inject: { file: ai/ctx/builder.md }
+
+    - when: { skill: polix:build }
+      action:
+        inject: |
+          - Never run `just install` nor `just check`: they overwrite the polix binary the hooks of this session run.
 
   # The builders and the verifier start with a clean context: give them the habits each build needs.
   # The reviewer runs nothing but git, so it needs none.
@@ -133,12 +143,12 @@ on:
 
     # A large or risky Go change needs a review of polix:reviewer before the main session commits it. Subagents are
     # left out: a command of theirs that only quotes a git commit (a probe of the reviewer) counts as a commit too.
-    # A change built by /polix:build already went through polix:builder and polix:reviewer: the gate
-    # stays released while HEAD has not moved since polix:builder ended, whatever changed after it, until the commit.
+    # A change built by /polix:build or /polix:build-with-agents already went through polix:reviewer: the gate
+    # stays released while HEAD has not moved since polix:builder or polix:reviewer ended, until the commit.
     - when:
         actor: session
         changed: ["*.go", "go.mod", "go.sum"]
-        not: { finished_since_commit: polix:builder }
+        not: { finished_since_commit: [polix:builder, polix:reviewer] }
         any:
           changed_lines: 150
           changed_files: 5

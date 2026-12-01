@@ -9,6 +9,10 @@ A 0.x release may still change the format of `polix.yaml`; `requires:` lets a re
 
 ### Added
 
+- `/polix:build` implements an approved plan, or a brief `/polix:grill-me` confirmed, in the session itself, without
+  `polix:builder`: once every task is built it launches `polix:reviewer` and `polix:verifier` (only `polix:reviewer`
+  for a brief) on the whole change, asks the user once which findings to fix and fixes them, and never commits. It
+  keeps only the statuses of the plan, its tasks and its criteria: no passes nor `stats`.
 - `/polix:architecture` measures the architecture of the repository, or of the paths and dimensions given, in nine
   dimensions scored 1 to 5 by a rubric: cohesion, coupling, growth, replaceability, dependencies, conformance,
   testability, simplicity and agent-safety. It computes the metrics of the graph of imports and of the history with
@@ -24,6 +28,8 @@ A 0.x release may still change the format of `polix.yaml`; `requires:` lets a re
 
 ### Changed
 
+- The old `/polix:build`, which runs `polix:builder` task by task and commits each task, is now
+  `/polix:build-with-agents`, with the same behaviour.
 - `polix rules check` validates the rules and their format by default, as `polix rules fmt --check` does, and runs
   no check: a file not formatted fails with `<file> is not formatted: run polix rules fmt`, and a file the formatter
   cannot read names its error. Without `--run` the summary counts the checks it did not run. Pass `--run` to also run

@@ -1634,13 +1634,15 @@ also prints that Codex support is not implemented in this release and the setup 
   tasks over the size limit, reading it as any text, once; each task states its `expected_files`, the files it is expected
   to change with the callers that follow, and `spec` splits a task over 20 by behaviour, with a refactor first or
   by expand-contract, or records in `decisions` why it cannot; the skill fixes what the plan settles and asks the rest through `grill-me`, and `spec`
-  never runs in plan mode), `build` switches to the `branch` of an approved plan, which needs a clean working tree,
+  never runs in plan mode), `build` implements an approved plan or a brief of `grill-me` in the session itself, then
+  launches `reviewer` and `verifier` (only `reviewer` for a brief) once on the whole change, triages their findings
+  with the user once and fixes those picked, and never commits; `build-with-agents` switches to the `branch` of an approved plan, which needs a clean working tree,
   and implements it unattended, one task at a time: a `builder` agent builds the task, retried once when it is not
   `done`, the agent `reviewer` (the code's quality) reviews that task once and its findings are only noted for the
-  user, never sent back to the builder, and `build` commits it as `T<N>: <title>` with the plan, unless git ignores
+  user, never sent back to the builder, and `build-with-agents` commits it as `T<N>: <title>` with the plan, unless git ignores
   the plan; a hook that rejects that commit gets one fix of the builder, without a review; a task still not `done`
   after its retry, or whose commit fails again, leaves the plan `blocked`, with its work uncommitted and no later
-  task built, and `build` resumes it once a person clears it. After the last task it has the `verifier` check the
+  task built, and `build-with-agents` resumes it once a person clears it. After the last task it has the `verifier` check the
   whole plan against it, the only check against the plan, since no verifier runs in a task, and the first that
   sets the acceptance criteria, which stay `pending` until then; it fixes what the verifier finds in up to three
   iterations, each round left open committed as
@@ -1679,9 +1681,9 @@ also prints that Codex support is not implemented in this release and the setup 
     (`~/.claude/plugins/cache/polix/polix/<version>`), so after rewriting the folder install and update run
     `claude plugin update`, which copies it only when its version changed; it loads in the next session. Its
     skills are `/polix:workflow`, `/polix:rule`, `/polix:risk`, `/polix:doctor`, `/polix:init`, `/polix:task`,
-    `/polix:brainstorming`, `/polix:probe`, `/polix:think`, `/polix:grill-me`, `/polix:spec`, `/polix:build`, `/polix:review`, `/polix:audit`, `/polix:architecture`, `/polix:synthesize`, `/polix:improving-agent-context`, `/polix:writing-skills` and
+    `/polix:brainstorming`, `/polix:probe`, `/polix:think`, `/polix:grill-me`, `/polix:spec`, `/polix:build`, `/polix:build-with-agents`, `/polix:review`, `/polix:audit`, `/polix:architecture`, `/polix:synthesize`, `/polix:improving-agent-context`, `/polix:writing-skills` and
     `/polix:writing-agents`, its agents `polix:builder`, `polix:verifier`, `polix:reviewer`, `polix:critic` and
-    `polix:auditor`. The skills `spec`, `build`, `review` and `audit` launch the agents; Codex, which has no agents of
+    `polix:auditor`. The skills `spec`, `build`, `build-with-agents`, `review` and `audit` launch the agents; Codex, which has no agents of
     plugins and whose support is not
     implemented, would follow the file of the agent in the session instead.
   - Conventions, which the tests of the package `plugins` check. Every skill and every agent runs only when the user
@@ -1700,7 +1702,7 @@ also prints that Codex support is not implemented in this release and the setup 
     the code against it, `reviewer` and `auditor`; `critic` gets only the plan, and `builder` finds the
     folder as `AGENTS.md` or `CLAUDE.md` names it, else `ai/rules/`.
     `rule` audits the rules and asks about each finding alone, then checks what it writes by parsing it and running each new `check` as `AGENTS.md` runs the checks.
-    `init`, `doctor`, `risk`, `task`, `spec`, `build`, `review`, `audit` and `synthesize` carry `disable-model-invocation: true`: only the
+    `init`, `doctor`, `risk`, `task`, `spec`, `build`, `build-with-agents`, `review`, `audit` and `synthesize` carry `disable-model-invocation: true`: only the
     user runs them, typing the command; when a message of polix asks for one, as the session start does for
     `/polix:doctor` or a gate without a plan for `/polix:spec`, the model tells the user to run it. So the flow of
     the harness always starts by hand, and a gate the model must satisfy alone asks for an agent, as
@@ -1716,16 +1718,16 @@ also prints that Codex support is not implemented in this release and the setup 
     save their report in the folder of reports from the `template.md` next to them; a `polix:reviewer` launched
     without a skill answers in the chat and saves no file. `spec` writes the plan as a Markdown file from the
     `spec.md` next to it, where each fact lives in one place and the others name it by its id (`LIT-NN`,
-    `CUJ-NN`, `AC-NN`, `TN`); its YAML frontmatter is the contract `build` reads and writes (`status`, `agents`,
+    `CUJ-NN`, `AC-NN`, `TN`); its YAML frontmatter is the contract `build-with-agents` reads and writes (`status`, `agents`,
     `stats` and the maps `tasks` and `acceptance` of the status of each task and criterion), while the agents read its
-    body as prose and find each item by its id. `build` writes each pass on a task or on the final verification in a
+    body as prose and find each item by its id. `build-with-agents` writes each pass on a task or on the final verification in a
     file next to the plan from the `pass.md` next to it, `<plan>.t3.md` for the first pass of T3, `<plan>.t3.rev1.md`
     for its first iteration, `<plan>.final.md` and `<plan>.final.rev1.md` for the final verification, with the
     evidence of the builder, the findings and the evidence of the criteria; the plan never holds them. A task is one
     behaviour that its own checks show, with no size in lines, and its `tests` are optional: `[]` for a task no
     test can observe, such as one that changes only docs; `spec` imposes no method of testing, which the project
-    injects. `build` coordinates the run and is the only one that edits the plan and commits: for each task the
-    builder builds it and reports its status and evidence, `build` writes them in the file of its pass, with the builder's
+    injects. `build-with-agents` coordinates the run and is the only one that edits the plan and commits: for each task the
+    builder builds it and reports its status and evidence, `build-with-agents` writes them in the file of its pass, with the builder's
     departures and, when the method of its project runs one, the failures of its baseline as lines `Departure:` and
     `Baseline:` of the evidence, which the checks and the builders of its later passes read, then the reviewer
     reviews that task, while the builder gets the task base, the commit the task started from, as `Base:`, and uses
