@@ -13,11 +13,8 @@ argument-hint: "[paths and dimensions, e.g. internal/app coupling agent-safety; 
 
 # Measuring the architecture
 
-Compute the metrics of the architecture with commands, judge each dimension of [rubric.md](rubric.md) on them and on
-the code, and score it.
-Judge it as a critic, not as an advocate: look for where it fails, where the declared design is wrong, where an agent
-that edits the code will err, and which cases no part of the design handles.
-Write one report with the scores, the evidence, the traps and the recommendations with their possible solutions.
+Compute the metrics with commands, then judge and score each dimension of [rubric.md](rubric.md) on them and on
+the code, as a critic, not as an advocate.
 The folders of reports and rules are those the project names in `AGENTS.md`, `CLAUDE.md` or the session.
 Without one, they are `ai/reports/` and `ai/rules/` below the root.
 
@@ -79,7 +76,6 @@ Architecture progress:
 
 1. List the files with `git ls-files` and leave out vendored, generated, lock, binary and test data files.
 2. Take as module the unit the declared architecture names; without one, the unit of the language.
-   A Go or Java package, a Python package, a Rust crate or module, a folder with an index in JavaScript.
 3. Count the lines and files of each module with `wc -l`, and note the entry points: `main`, commands, handlers.
 
 ### Step 2: Read the declared architecture
@@ -107,8 +103,8 @@ Without any, `conformance` is `unscored` (see `Conformance` in rubric.md).
 
 ### Step 7: Find the agent traps and the unmodeled cases
 
-1. Walk the scope against each kind of `Agent traps` and each family of `Unmodeled cases` of rubric.md.
-   Start from the fix concentration, the co-change pairs without an import and the conventions no check enforces.
+1. Walk the scope against each kind of `Agent traps` and each family of `Unmodeled cases` of rubric.md, starting
+   from the fix concentration, the co-change pairs without an import and the conventions no check enforces.
 2. For each trap, write the change an agent would make, what breaks, why no check fails, and the commit that
    confirms it when the history has one.
 3. For each unmodeled case, write the case, the module that should handle it and why none does today.

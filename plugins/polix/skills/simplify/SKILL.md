@@ -70,7 +70,6 @@ Simplify progress:
 
 ### Criteria
 
-- **Pareto**: keep the 20% of the text that gives 80% of its value.
 - **Conciseness**: every instruction must change the agent's behavior; remove the explanations that do not.
 - **No duplication**: global rules belong in the system context (`AGENTS.md`, `CLAUDE.md`), not in each skill;
   cut them, and cut the mentions of other skills: each skill stands alone.

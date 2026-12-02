@@ -14,7 +14,6 @@ argument-hint: "[file or folder to fix, optionally against places, e.g. ai/ctx a
 
 Map what the agent receives in each phase of the flow and cross it, within a phase and across phases.
 Rewrite the repository so each fact is stated once, in its home and the same way in every phase, as the user confirms.
-Touch only the sentences of a finding: the rest of each file keeps its words.
 
 ## Requirements
 
@@ -49,7 +48,7 @@ Touch only the sentences of a finding: the rest of each file keeps its words.
 - Never edit a source outside the repository, nor cut a copy because one holds it: it belongs to one user.
 - Edit no file until the user confirms the diff of Step 8.
 - Cut an `on demand` duplicate, or replace it with a pointer, only when the user confirms it with its mark in sight.
-- Rewrite only the sentences a finding touches; condensing the rest of a file is the skill `synthesize`.
+- Rewrite only the sentences a finding touches: the rest of each file keeps its words.
 - Never add a fact no source states, nor pick the side of a contradiction without evidence: leave it to the user.
 - Give every finding both sources with their lines, or the context of this session quoted.
 - When unsure whether two sources say the same, keep both and list the pair in `Kept`.
@@ -195,7 +194,6 @@ From outside the repository, read only:
 
 ### Phases
 
-A phase is a moment of the flow and what the agent receives in it.
 Find them in the file of the workflow of the agents and in the skills that launch agents.
 Find what the hooks inject in `.claude/settings.json` and `.codex/hooks.json`.
 

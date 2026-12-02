@@ -18,7 +18,7 @@ The folder of rules is the one the project names; without one, `ai/rules/` below
 - A task: one of a plan file, a brief the user confirmed, or a change the user described in the conversation.
   Without one, stop: never invent the task.
 - The subagent `reviewer`, as `<plugin>:reviewer` when a plugin provides it.
-  Without it, as in Codex, follow `reviewer.md` in `../../agents/` yourself, and say in the report that the check is
+  Without it, follow `reviewer.md` in `../../agents/` yourself, and say in the report that the check is
   not independent.
 
 ## Input

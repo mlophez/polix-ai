@@ -41,7 +41,6 @@ Without one, they are `ai/tasks/` and `ai/plans/` below the root.
 - Describe the outcome, never the implementation: no code blocks, snippets, signatures nor steps to build it.
 - One task is one change a single plan can deliver; when the request holds several, propose one task for each.
 - Never invent a requirement, a cost, a reference nor a figure the request or the user did not give.
-- Ask in the language of the session.
 
 ## How to operate
 
@@ -63,7 +62,7 @@ Task progress:
    When a task already covers the request, show it and ask whether to adjust it instead.
    When a plan covers it, show it and offer to adjust it with the skill `spec`.
 3. Find with `rg` the commands, files or symbols the request names, to name them right in `Context`.
-   Read only what names them: the plan explores the code later, so never study it in depth.
+   Read only what names them, never study the code in depth.
 
 ### Step 3: Ask in one round what the template needs and the request leaves open
 
@@ -78,9 +77,9 @@ Task progress:
 
 ### Task file
 
-Path: `<tasks>/<name>.md`, where `<tasks>` is the folder of tasks; report the path.
+Path: `<tasks>/<name>.md`, where `<tasks>` is the folder of tasks.
 `<name>` is short kebab-case English from the request.
-When another task already has the name, choose a different one; this applies only to a new task.
+When another task already has the name, choose a different one.
 Never rename nor move a task once written.
 
 Create it from [template.md](template.md), with its sections in its order, and replace every `<...>`.

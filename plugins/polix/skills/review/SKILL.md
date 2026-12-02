@@ -11,11 +11,8 @@ argument-hint: "[range or files, e.g. HEAD~3..HEAD or internal/app/setup; empty 
 
 # Reviewing
 
-Review the change with one `reviewer` subagent, relay its report and save it in the folder of reports.
 The folders of reports and rules are those the project names in `AGENTS.md`, `CLAUDE.md` or the session.
 Without one, they are `ai/reports/` and `ai/rules/` below the root.
-Without a plan there is nothing to verify the change against: the subagent judges only the code's quality.
-A change built from a plan is verified and reviewed by the skill build.
 
 ## Requirements
 

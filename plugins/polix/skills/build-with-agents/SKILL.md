@@ -11,19 +11,9 @@ argument-hint: "[plan and optional first task, e.g. add-retries.md T3; empty to 
 
 # Building
 
-Run a plan to its end, unattended: once it starts, it reaches `review`, or `blocked` for what only a person can solve.
-You coordinate and never build: each task runs its own cycle, so every agent sees one task and a small context.
-In the cycle of a task, the builder builds it and reports, you write the report in the file of its pass, and the
-reviewer reviews that task once.
-The review never sends the task back: you note its findings for the user, commit the task, and the next task starts
-from that commit.
-Once every task is committed, the verifier checks the whole plan: it is the only check against the plan, it runs in
-no task, and only its findings are fixed in a loop.
-The plan then waits in `review` and you triage it with the user: they pick the findings to fix, which run as an
-iteration of `final`, and you ask again until they close the plan, which you set `done`.
-You never update the docs of the project: they are not part of building.
-You are the only one that edits the plan and the files of its passes, and commits: the subagents read them and
-report.
+Run a plan to its end, unattended, until it reaches `review`, or `blocked` for what only a person can solve.
+You coordinate and never build: each task runs its own cycle, so every agent sees one task.
+Only the verifier's findings are fixed in a loop; the reviewer's wait for the user's triage.
 The folders of plans, rules, reports and tasks are those the project names in `AGENTS.md`, `CLAUDE.md` or the session.
 Without one, they are `ai/plans/`, `ai/rules/`, `ai/reports/` and `ai/tasks/` below the root.
 
@@ -33,12 +23,11 @@ Without one, they are `ai/plans/`, `ai/rules/`, `ai/reports/` and `ai/tasks/` be
   `tasks` holds the ids `T1`, `T2`... and whose map `acceptance` holds the ids `AC-01`, `AC-02`....
   Read the body as prose, and find each task, criterion and literal by its id, never by the exact form of a heading.
   The title of the plan is the heading `#` of its body.
-  Without a plan, stop and offer the skill `spec`: never build without a plan nor write one yourself.
+  Without a plan, stop: never build without a plan nor write one yourself.
 - [pass.md](pass.md), the template of the file of a pass, next to this file.
   Without it, stop and tell the user.
 - The subagents `builder`, `verifier` and `reviewer`, as `<plugin>:builder` when a plugin provides them.
-  `verifier` checks that the change meets the plan, and `reviewer` that its code is well written.
-  Without them, as in Codex, read `builder.md`, `verifier.md` and `reviewer.md` in `../../agents/`, next to this skill.
+  Without them, read `builder.md`, `verifier.md` and `reviewer.md` in `../../agents/`, next to this skill.
   Follow each yourself when its turn comes.
   The rules of this skill win over theirs, and the checks are not independent: say so in the report.
 
@@ -51,15 +40,14 @@ Without one, they are `ai/plans/`, `ai/rules/`, `ai/reports/` and `ai/tasks/` be
 - **Clean tree**: run `git status --porcelain`.
   With changes other than the plan file, the files of its passes and the task file its `reference` names, stop and
   ask the user to commit or stash them.
-  Each commit of the build holds only its task, so the run never starts on changes of others.
   Never stash, commit nor discard them yourself.
   Only a plan `in-progress` or `blocked` starts with changes: they are the work of the run it resumes (see `Resume`).
-- **Branch**: the `branch` of the plan, the branch it was planned on and is built on.
+- **Branch**: the `branch` of the plan.
   When the current branch (`git branch --show-current`) is another one, switch to it with `git switch <branch>`.
   When the branch exists neither locally nor on a remote, stop and tell the user; never create it.
   A plan without `branch` builds on the current branch.
 - **Approval**: a plan with `status: planned` is not approved.
-  Stop and ask the user to approve it with the skill `spec`; never approve it yourself.
+  Stop and ask the user to approve it; never approve it yourself.
 - **Resume**: a plan `in-progress` was interrupted, and a plan `blocked` waited for a person.
   Resume either where it stopped (see `Resume`); the files of its earlier passes stay.
   A plan `review` waits for the user: skip Steps 2 to 8 and go to the triage of Step 9 (see `Triage`).
@@ -77,7 +65,6 @@ Without one, they are `ai/plans/`, `ai/rules/`, `ai/reports/` and `ai/tasks/` be
 - **Stats**: the build in figures (see `Stats`).
 - **Blockers**: when the plan ends `blocked`, each reason and what a person must do to clear it; or "none".
   Name the uncommitted changes the run left, and the task or the final verification they belong to.
-  Once a person clears it, the skill `build-with-agents` resumes the plan with those changes.
 - **Pending**: the manual checks and the failures that are not the change's.
   Also the changes `AGENTS.md`, `CLAUDE.md` or a protected file need, and each subagent you stopped (see `Limits`),
   with its task or iteration; or "none".
@@ -109,7 +96,6 @@ Without one, they are `ai/plans/`, `ai/rules/`, `ai/reports/` and `ai/tasks/` be
   it for the user.
 - Never run a command that installs, generates or formats, even when the plan or `AGENTS.md` lists it.
 - Add the findings the verifier, the reviewer and a failed commit report as they are: none of your own, none dropped.
-- Talk to the user in the language of the session.
 
 ## How to operate
 
@@ -144,7 +130,6 @@ Each pass of the builder on the task has its own file (see `Passes`).
    Write its report in the file of its pass (see `Builder report`).
 2. **Retry**: when the builder left the task `not started` or `departed`, launch it once more on the task, in a new
    pass, and write its report.
-   It reads the evidence of the first pass, so it tries another way.
 3. **Stop**: the cycle stops when the task is `blocked`, or still not `done` after the retry.
    Each reason goes to `Blockers` with what a person must do.
    The work of the task stays uncommitted, no later task is built, and the commits of the earlier tasks stay.
@@ -152,7 +137,7 @@ Each pass of the builder on the task has its own file (see `Passes`).
    Never launch the verifier in a task, whatever its `risk`.
    Note each finding of its report in the file of the last pass of the task, as it is, with the status `noted`
    (see `Iteration`).
-   A noted finding waits for the user: it reopens nothing, and no builder works on it.
+   A noted finding reopens nothing, and no builder works on it.
    Set that file to `status: checked`.
 5. **Close**: stop any subagent still running (see `Limits`), commit the task (see `Commits`), and go on with the
    next task.
@@ -195,7 +180,7 @@ Its name is the plan's path without `.md`, then the task in lowercase or `final`
 A task, or `final`, that already has files, from a run that resumes it or tries it again, takes the next round for
 every new pass, its first one included.
 Write a file once its pass starts, and fill its body as the reports come back.
-Never edit the file of an earlier pass but its `status`, nor delete one: together they are the history of the plan.
+Never edit the file of an earlier pass but its `status`, nor delete one.
 
 The frontmatter of a file:
 
@@ -281,8 +266,7 @@ None.
 
 ### Commits
 
-You commit, never a subagent; each commit holds the plan file and the files of its passes too, so `HEAD` shows the
-progress.
+Each commit holds the plan file and the files of its passes too.
 When git ignores the plan file (`git check-ignore -q <plan>`), the commits leave it and the files of its passes out.
 The `<path of the plan>` of every line `Plan:` has one form, whatever form the arguments gave it in.
 It is relative to the root of the repository (`git rev-parse --show-toplevel`), with `/` as separator, such as
@@ -294,7 +278,6 @@ It is relative to the root of the repository (`git rev-parse --show-toplevel`), 
   iteration is added.
   Subject `Final rev<R>: <title of the plan>`, with the round of the iteration it opens.
   A body with the `FND-NN` of that iteration, then the line `Plan: <path of the plan>`.
-  So the review of the next round reads, as `git diff HEAD`, only what that round changes.
   A round that stops its loop is never committed: it stays uncommitted for `Blockers` and `Resume`.
 - **Final**: at Step 6 when `review`: subject `Final: <title of the plan>`, a body with the `FND-NN` the final
   verification fixed, or "Nothing to fix.", and the line `Plan: <path>`.
@@ -309,14 +292,11 @@ How to commit:
 1. Write the entry of the task, or of `final`, in `stats.timeline` (see `Timeline`), so the commit holds it.
    A round commit skips this step: it writes no entry.
 2. List the changed and untracked paths with `git status --porcelain`.
-   The tree held at most the plan file, the files of its passes and its task file when the run started, so all are
-   the run's.
    Stage them by path with `git add <paths>`, never `git add -A`, `-a` nor a path after `git commit`.
 3. Commit with `git commit -m "<subject>" -m "<body>"`, run by its name and ending the line.
    The message holds only those lines: no trailer, no attribution.
    Never pass `--no-verify`: the hooks of the project are part of the checks.
 4. When a hook blocks the commit with a reminder that it gives only once, such as updating the docs, commit again once.
-   You never update the docs, so a commit never stops for them.
 5. When a hook or a check fails the commit, the failure is a finding with `source: commit`.
    - The commit of a task: add an iteration of the task with that finding, launch the builder on it once, and commit
      again; the reviewer does not review that pass, since the hook checks it.
@@ -347,7 +327,7 @@ A plan `in-progress` was interrupted, and one `blocked` stopped; the commits of 
 
 ### Plan stats
 
-The fields of `stats`, at the root of the plan, record the build as a whole across every run, a resumed one too.
+The fields of `stats`, at the root of the plan, cover every run, a resumed one too.
 
 - `start`: at Step 3, the current time from the shell, as `YYYY-MM-DDTHH:MM:SS+HH:MM` with the local offset.
   Take it from a command, such as `date -Iseconds` or `Get-Date -Format "yyyy-MM-ddTHH:mm:sszzz"`; never guess it.
@@ -400,7 +380,7 @@ The first run stopped `blocked` on T2, and the second one closed it and ran the 
 ### Timeline
 
 `stats.timeline` holds one entry per stretch of work of a run on a task or on the final verification, in order.
-Never edit nor remove an entry of an earlier run: it is the history of the plan.
+Never edit nor remove an entry of an earlier run.
 
 - `id`: the id of the task, as `T3`, or `final`.
   A task worked on in several runs has one entry per run, all with its id.
@@ -452,19 +432,17 @@ Every pass of the task, its retry and the fix of a rejected commit included, get
 
 ### Builder report
 
-The builder never edits the plan nor a file of a pass: it reports what it built, and you write it once it returns.
-Write it in the file of the pass the builder worked on: a pass of the task, or an iteration (see `Iteration`).
+Write the builder's report, once it returns, in the file of the pass the builder worked on: a pass of the task, or an iteration (see `Iteration`).
 
 - **Task**: set the task's status in `tasks` of the plan as the builder reports it, `done`, `departed` or `blocked`.
   Write its evidence under `Task` of the file; a task `not started` keeps its status, and `Task` says why.
 - **Findings**: for each finding of its `Findings`, set its status in `findings` of the file, `fixed` or `skipped`,
   and write its evidence under the `Evidence` of the finding.
 - **Departures**: add each item of its `Departures` to the evidence of the task or finding it names.
-  Write it as a line `Departure: <what the builder did and why>`, so the checks and later builders read it.
+  Write it as a line `Departure: <what the builder did and why>`.
 - **Baseline**: only when the builder reports a baseline, as the method of its project may ask, add to the task's
   evidence a line `Baseline: <its failures>`.
-  Take the failures its `Verification` reports under `Baseline`, or write `Baseline: none`; its iterations rely on it.
-  The files of earlier passes keep their lines `Baseline:` and `Departure:`, since you never edit their body.
+  Take the failures its `Verification` reports under `Baseline`, or write `Baseline: none`.
 - Write each evidence one sentence per line, with the builder's words.
 - A task or finding of the prompt that the report leaves out keeps its status: say so in `Pending`.
 
@@ -525,7 +503,6 @@ With the plan `review`, ask the user what to do with its findings, and repeat un
 
 ### Findings report
 
-The findings of the reviewer wait for the user, who decides which become new tasks of the plan.
 Give in `Findings` of `Output` the ones the reviewer noted in this run, from the files of its passes:
 
 - The `blocking` and `major` ones in detail, grouped by root cause: one item per cause, with its severity, the

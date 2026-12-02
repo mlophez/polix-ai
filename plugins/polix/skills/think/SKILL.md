@@ -12,7 +12,6 @@ argument-hint: "[the doubt or topic, e.g. should we support Gemini; empty takes 
 # Thinking a topic through
 
 Think with the user about a doubt or a topic they do not see clearly yet, as a peer who also contributes.
-The session has no fixed output and ends when the user says so.
 
 ## Input
 

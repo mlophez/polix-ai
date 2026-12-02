@@ -36,7 +36,6 @@ Write `README.md` from [readme.md](readme.md) for human readers.
 - Write facts that describe the project as it is; never rules on how to write its code.
 - Never write an inferred value the user did not confirm.
 - Only write `AGENTS.md`, `CLAUDE.md` and `README.md`.
-- Interview in the language of the session.
 
 ## How to operate
 
@@ -53,7 +52,7 @@ Init progress:
 
 Read the project read-only (see `Input`).
 Propose the content of each section of [context.md](context.md) and [readme.md](readme.md).
-State the origin of each proposal (e.g. "inferred from pyproject.toml") so the user knows it needs validation.
+State the origin of each proposal (e.g. "inferred from pyproject.toml").
 
 ### Step 2: Interview the user
 

@@ -13,7 +13,6 @@ argument-hint: "[what to enforce, e.g. no commit without tests; empty to review 
 # Writing the workflow
 
 Turn what the user wants to enforce into `polix.yaml`, at the root of the repository, in two layers (see `Format`).
-polix measures and never judges: judging the code belongs to a reviewer subagent.
 
 ## Requirements
 
@@ -38,7 +37,6 @@ polix measures and never judges: judging the code belongs to a reviewer subagent
 - Only write `polix.yaml`; rules of the code go to the folder of rules with the skill `rule` of polix.
 - Never remove an option `polix config check` calls unknown before `polix update` rules out an outdated polix.
 - Never lower `requires`.
-- Talk to the user in the language of the session.
 
 ## How to operate
 
@@ -66,12 +64,11 @@ Workflow progress:
   `forbid_git_destructive_commands` refuses a forced `git push`, `git reset --hard` and a forced `git clean`.
   Both blocks are presets: items of `forbidden_commands` placed before the written ones.
   `format_polix_files` formats `polix.yaml` and the rules after each edit.
-  `check_polix_files` runs `polix config check` on every commit that stages `polix.yaml`, so the hooks of git get installed.
+  `check_polix_files` runs `polix config check` on every commit that stages `polix.yaml`.
 - The protections say what no actor may do: `protected_files`, `protected_branches` and `forbidden_commands`.
 - The lifecycle shortcuts each run a command at one moment of the work, in the order the work reaches them.
   The verb says what the command does: `exec_` prepares, `format_` changes files, `check_` gates.
-- `protected_branches` is a list of strings.
-- `protected_files` is a list whose items are each a path glob or a map (`path`, `reason`): the reason follows the
+- `protected_branches` is a list of strings; `protected_files` a list whose items are each a path glob or a map (`path`, `reason`): the reason follows the
   path in the denial; the first matching item gives it.
 - `forbidden_commands` (`pattern`, `reason`) is a list of maps.
 - `exec_on_start` (`run`, `message`) is a list of maps: it runs on every session start, and a failure only informs.
@@ -93,7 +90,6 @@ Workflow progress:
 - An entry says when it applies (`when`, `unless`) and what it does (`action`, with one verb).
   The verb is `block`, `run` or `inject`.
 - The entries of `on` skip edits outside the repository; edits of files git ignores fire them like any other.
-- Conditions are facts of the repository, the event and what polix observed by itself.
 - A reviewer subagent, such as `polix:reviewer`, judges the code.
   The workflow requires its end with `finished`.
 
@@ -114,7 +110,6 @@ Workflow progress:
   Set a key of `builtin` to `false` only when the user asks to turn that practice off.
 - A check that must pass both before the end of the turn and on every commit is one item of `check_on_stop` with
   `also_on_save: true`, never the same item written twice or through YAML anchors.
-
 - Write an entry of `on` only for what no shortcut says: another event, condition or verb, an exception, a subagent.
 - When `protected_branches` or a lifecycle shortcut falls short, write the entries it stands for in `on`.
   Those of `check_on_save` go in `githooks.pre_commit`.

@@ -7,7 +7,7 @@ The practices for the text the skill writes, in CommonMark and GitHub Flavored M
 - One `#` title per file, the first line after the frontmatter.
 - Go down one level at a time: never `#` followed by `###`.
 - Write ATX headings: the marks, one space and the text, with no closing marks and no final punctuation.
-- Give each heading a text unique in the file, since links point to it by its anchor.
+- Give each heading a text unique in the file.
 - Name the content in the heading in a few words: never a sentence nor a question.
 
 ## Blocks

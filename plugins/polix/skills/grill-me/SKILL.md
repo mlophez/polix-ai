@@ -14,9 +14,6 @@ argument-hint: "[the change, decision or idea to grill, e.g. split the hooks by 
 Interview the user until you both share one understanding of a change, with nothing left assumed.
 Map the subject as a design tree: each decision branches into the decisions that hang off it.
 The frontier is every open decision whose prerequisites are settled: what you can ask now without guessing answers.
-The what comes first: every decision of the how hangs off the decisions of the what.
-The brief it returns feeds the skill `spec`, or the agent that edits the code directly in the flow without a plan.
-Run on its own, it then asks the user which of the two comes next.
 The folder of rules is the one the project names in `AGENTS.md`, `CLAUDE.md` or the session, `ai/rules/` by default.
 
 ## Input
@@ -44,7 +41,6 @@ The folder of rules is the one the project names in `AGENTS.md`, `CLAUDE.md` or 
   Never two decisions in one message, nor a list of them, nor `AskUserQuestion` or any dialog of the agent.
 - Ask only the decisions of the how that `What and how` names; leave the rest to whoever builds the change.
 - Never end while the frontier has a decision: every branch is visited, none silently assumed.
-- Talk to the user in the language they write in (see `Questions`).
 
 ## How to operate
 
@@ -99,7 +95,6 @@ A report is a lead, never a fact: read yourself each file a fact of `Facts` name
 - A settled decision unblocks the decisions that hang off it, and an answer may add or prune branches.
 - An answer that changes a decision already settled reopens the decisions that hang off it.
 - A decision the user defers goes to `Pending` and blocks only its branch.
-- An answer that picks none of the alternatives is valid: record it as given and ask about it only when ambiguous.
 - Only when the user leaves a decision to you explicitly, take the recommended option with the source `delegated`.
 
 ### Step 9: Give the `Brief` and ask the user to confirm it
@@ -198,7 +193,7 @@ Return, with paths and symbols, never whole files nor what Known already says:
 
 ### Questions
 
-- Ask every question with [question.md](question.md), next to this file, in the language the user writes in.
+- Ask every question with [question.md](question.md), in the language the user writes in.
 - Never put a decision with fewer than two alternatives or more than four, nor an alternative without its pros and cons.
   With more than four, drop or merge the weakest: the user may still answer with any alternative of their own.
 - A fact only the user knows is a decision too: who suffers the problem, a threshold, the steps of a manual check.

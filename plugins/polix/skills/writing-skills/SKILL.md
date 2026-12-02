@@ -13,7 +13,6 @@ argument-hint: "[the skill to write or rewrite, e.g. .claude/skills/commit/SKILL
 # Writing a skill
 
 A skill is a way of doing one task: its input, limits, steps and output, nothing else.
-Every skill has the same format, so the same thing is always in the same place.
 
 ## Requirements
 
@@ -63,7 +62,7 @@ Skill progress:
 
 The style of every skill and subagent, also of those `writing-agents` writes:
 
-- Be concise and brief, never verbose: cut every word that adds no instruction.
+- Cut every word that adds no instruction.
 - Write each sentence on a single line, never wrapped over several; if it does not fit in 120 characters, split it.
 - English, imperative, second person, present tense: "Read the plan", not "The skill should read the plan".
 - One instruction per step or bullet.
@@ -107,9 +106,7 @@ Never write `effort` nor `model`: they hold only for the turn that invokes the s
 
 ### Body
 
-The sections of [template.md](template.md), in its order, read like a function.
-`Requirements` are its preconditions, `Input` and `Output` its signature and `Limits` its invariants.
-`How to operate` is its body and `References` its helpers.
+The sections of [template.md](template.md), in its order:
 
 - Required: the title, the opening paragraph, `Output` and `How to operate`.
   `Requirements`, `Input`, `Limits` and `References` only when they have content.
@@ -130,7 +127,6 @@ The sections of [template.md](template.md), in its order, read like a function.
 ### Limits section
 
 The steps say what to do and in which order; `Limits` say what holds in every step.
-A prohibition is no action, so the steps never replace a limit.
 
 - Keep in `Limits` only what holds across steps, of four kinds:
   - **Scope**: what it never touches ("Never edit the code yourself").
@@ -143,4 +139,4 @@ A prohibition is no action, so the steps never replace a limit.
 - Drop a limit that a mechanism already enforces: `tools`, a hook that blocks or a check that fails.
   `tools` without `Edit` nor `Write` enforces no read-only access while `Bash` stays: keep that limit.
 - Word each limit as "Never ...", "Only ..." or what every element needs, one per bullet.
-- Five to eight limits is the usual size; more dilutes the ones that matter.
+- Keep five to eight limits.

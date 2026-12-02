@@ -3,7 +3,7 @@
 Ask every question to the user as text, one per message, with this template, and wait for the answer.
 Write every word in the language of the session, the labels too; only the names of the code, commands and
 literals keep their spelling.
-Never use `AskUserQuestion` nor any dialog of the agent: the template works the same in every agent.
+Never use `AskUserQuestion` nor any dialog of the agent.
 
 ```markdown
 > # `[Q<n> OF <total>]` `[WHAT|HOW]` <TITLE OF THE DECISION>
@@ -35,7 +35,7 @@ Never use `AskUserQuestion` nor any dialog of the agent: the template works the 
 
 - The whole question is one quote (`>`): every line starts with `>`, and a line `>` separates its blocks.
 - The title line is a header `#` inside the quote: the number in brackets and inline code, then the kind, then the
-  title in capitals; the header underlines it.
+  title in capitals.
 - Number the questions in order; `<total>` is the estimate of the frontier, prefixed with `~` while it may grow.
 - The kind is `[WHAT]` for a decision of the what and `[HOW]` for one of the how (see `What and how` in SKILL.md).
 - A confirmation, such as the brief, the next step or the approval of a plan, has no number nor kind: its title
@@ -45,7 +45,7 @@ Never use `AskUserQuestion` nor any dialog of the agent: the template works the 
 
 - Two to four options, lettered from A; the recommended one goes first, marked `· (_Recommended_)`.
 - Every option title is a header `# - ` inside the quote: the dash, its letter in brackets and inline code (`[A]`),
-  and the option; the header underlines it and the dash sets it apart from the title of the question.
+  and the option.
 - Under its title, a line `>`, the explanation, a line `>`, and the `Pro`, `Con` and `Cost`, all inside the same
   quote. Never indent with spaces, which makes a code block.
 - The explanation says what the option is and how the change behaves with it, concrete enough to choose without

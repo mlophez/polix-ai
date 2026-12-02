@@ -28,7 +28,6 @@ The folder of tasks is the one the project names in `AGENTS.md`, `CLAUDE.md` or 
 
 - **Ideas**: every idea proposed, one line each, marked saved or discarded.
 - **Tasks**: the path of each task file written.
-- **Next step**: the skill `probe` with the path of a task to check its viability, or `grill-me` to shape it.
 - **Pending**: the ideas the user left for later, or "none".
 
 ## Limits
@@ -38,7 +37,6 @@ The folder of tasks is the one the project names in `AGENTS.md`, `CLAUDE.md` or 
 - Ground every idea on something read: a file at `file:line`, a doc, the history, a task or a plan.
 - Never propose an idea a task or a plan of the project already covers; name it instead.
 - Never present a cost, a demand nor a figure no source gives.
-- Talk to the user in the language they write in.
 
 ## How to operate
 
@@ -75,7 +73,6 @@ A report is a lead: read yourself each file an idea rests on.
 
 - Number the ideas and group them by angle.
 - Ask in one message which to save, which to discard and which to leave for later.
-- The user may reword or merge ideas: record them as given.
 
 ### Step 5: Write one task file per idea picked
 

@@ -2,8 +2,6 @@
 
 Each example shows one kind of journey of `Journeys`, then a criterion that checks journeys.
 The systems are invented: write the journeys of the plan from its request, its interview and its code.
-Each step is an item of its list, and exact data goes in the literal of the step that first shows it, with its id.
-Every other place names that id, never copies its text.
 
 ## A request and its exact response
 

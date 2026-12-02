@@ -11,8 +11,6 @@ argument-hint: "[paths and an optional focus, e.g. internal/app/setup security; 
 
 # Auditing
 
-Split the scope into areas, audit each with its own `auditor` subagent in parallel and merge their reports.
-Save the merged report in the folder of reports.
 The folders of reports and rules are those the project names in `AGENTS.md`, `CLAUDE.md` or the session.
 Without one, they are `ai/reports/` and `ai/rules/` below the root.
 

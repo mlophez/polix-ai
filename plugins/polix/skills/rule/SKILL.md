@@ -47,7 +47,6 @@ A rule has the keys of `Rule format`; any other key is kept for people and skill
 - Only write the folder of rules and the migrated sources, `AGENTS.md` and `CLAUDE.md` included.
   In a source, remove only the rules the user confirmed; when the edit is denied, as for a protected file, leave it.
 - Never configure when the rules are injected or checked: that belongs to the tools of the project.
-- Talk to the user in the language of the session.
 
 ## How to operate
 
@@ -73,7 +72,7 @@ Apply the answer of each finding before the next question, so later findings see
 When a rule is split, the main part keeps the id and the check, the other parts take new ids, and every description
 that names the id follows.
 When a rule is removed, delete it: its id becomes free, and no file keeps retired rules.
-When `retired.yaml` exists, no tool reads it any more: its finding offers to delete it, and the other rules are
+When `retired.yaml` exists, its finding offers to delete it, and the other rules are
 audited as if it were not there; never complete the fields of its rules.
 
 ### Step 5: New ids
@@ -91,7 +90,7 @@ A check that fails goes to `Pending` with its output: the code may not follow th
 ### Step 8: Remove the migrated rules
 
 Remove from its source each rule the user confirmed as migrated, and only that rule, once it is written and parsed.
-A rule must never stay in two places: the agent would receive two copies.
+A rule must never stay in two places.
 When an edit is denied, as for a protected file, leave the rule there and list it with its lines in `Pending`.
 Without a document to migrate, skip this step.
 
@@ -156,6 +155,6 @@ it involves:
 ### Question per finding
 
 Ask each finding with the template of [question.md](../grill-me/question.md), one message, two to four options.
-Put the recommended option first, name the rule ids and the check in the question, and give the fix of each option.
+Put the recommended option first, name the rule ids and the check, and give the fix of each option.
 Number the questions in order with the total of findings.
 An unanswered question is asked again; never apply a default.

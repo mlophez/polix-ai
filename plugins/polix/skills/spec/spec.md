@@ -35,8 +35,6 @@ stats:
 <!--
 Template of a plan. Every <...> is replaced, and every comment of this template is deleted from the plan.
 Each fact lives in one place: others name it by its id (LIT, CUJ, AC, CON, DEC, T), never restate it.
-A literal lives in the step of the first journey that shows it, and every other place names its id.
-The frontmatter is the contract the build reads and writes; the body is prose the build never edits.
 -->
 
 # <One-line description of the change>

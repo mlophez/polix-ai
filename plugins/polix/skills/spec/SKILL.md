@@ -12,9 +12,6 @@ argument-hint: "[what to plan, e.g. add retries to the webhook sender, and where
 # Planning
 
 Turn a request into a plan file that an executor builds task by task in order, knowing only the plan and the code.
-The plan goes from the outcome expected to the criteria that prove it and the tasks that build it, and holds no code.
-The plan is a Markdown file with a YAML frontmatter: each fact lives in one place, and the others name it by its id.
-The skill `grill-me` interviews the user; this skill turns its brief into the plan and never interviews.
 The folders of plans, of rules and of tasks are those the project names in `AGENTS.md`, `CLAUDE.md` or the session.
 Without one, they are `ai/plans/`, `ai/rules/` and `ai/tasks/` below the root.
 
@@ -131,9 +128,6 @@ When adjusting a plan, follow `Adjusting a plan` at every step.
 
 ### Step 6: Have `critic` review the plan once, and fix what it finds
 
-The critic reads only the plan file, in a context of its own, as the builder will read it.
-It judges whether an executor could build it without deciding anything itself.
-
 1. Launch the subagent `critic` with the prompt of `Critic prompt`, and wait for its report.
 2. Sort each finding of the report:
    - Mechanical: the plan, the request, the code, a rule or an answer of the user already settles its fix.
@@ -145,8 +139,6 @@ It judges whether an executor could build it without deciding anything itself.
 3. Never launch the critic again: it reviews the plan once.
    What the report leaves open, unfixed or unanswered, goes to `Pending`.
    Write each finding there with its severity and its first words.
-
-Without the subagent `critic`, follow `critic.md` yourself as `Requirements` says, once.
 
 ### Step 7: Show the user the outcome of the plan and ask for approval
 
@@ -224,7 +216,6 @@ Each section of spec.md comes from a section of the brief of `grill-me`, or from
 - `Journeys` are critical user journeys, `CUJ-01`, `CUJ-02`..., one per behaviour, boundary and family of errors.
   Never renumber them: the criteria name them.
 - Each journey opens with one sentence of its story: "As <actor>, I want <goal>, so that <benefit>".
-  The story says why the journey matters; its steps say what happens.
 - Each journey has `Given` the starting state, `When` the input or action and `Then` the exact result.
   Each is a list of steps, one item per step, with literal values.
   The result is the output, the exit code and the state left.
@@ -240,8 +231,7 @@ Each section of spec.md comes from a section of the brief of `grill-me`, or from
     Leave out, or name as `<variable>`, the values that change on every run, such as generated ids and timestamps.
   - A literal holds data, never code of the implementation; its general shape, fields and types go to `Interface`.
   - A fence of the literal is longer than any run of backticks inside its text.
-- A negation goes in the text of a step: Gherkin has no keyword for it.
-- Every exact string the code must reproduce is the literal of a step: `Interface` names it, never holds its text.
+- A negation goes in the text of a step.
 - A family of errors of one input, such as each way a value can be wrong, is one journey, never one per error.
   Its `Then` has one step per case, each with the input it rejects and its message as the literal.
 - Other combinations of the same journey, without a message of their own, go to the tests of its task.
@@ -279,13 +269,11 @@ Each section of spec.md comes from a section of the brief of `grill-me`, or from
   It names the tests or cases that prove this criterion, so two criteria never share a vague `Verify`.
   Each run runs only those tests or cases, such as `go test ./internal/export -run '^TestExport'`.
   Never a check of the whole project, such as the full test suite: it goes to the `Verification` of `Approach`.
-  The verifier runs it as written, and the build sets the status from its report.
 - Number them `AC-01`, `AC-02`...; never renumber them: the `Covers` of the tasks name them.
 
 ### Tasks
 
-The build runs each task alone, in order, without asking: a builder builds it and a reviewer checks it.
-Then the build commits it, and the next task starts from that commit; a verifier checks the whole plan at the end.
+The build runs each task alone, in order, without asking, and commits it before the next.
 
 - Each task leaves the project working: no check of the project that passed before it fails after it.
   Never a task that breaks what a later one repairs.
@@ -299,8 +287,7 @@ Then the build commits it, and the next task starts from that commit; a verifier
   For example, it adds a new optional field, or a new version beside the old one.
   A journey `Kept: yes` shows the current consumers still work.
   Removing the old form goes to the `Out` of `Scope`, with the condition to do it.
-- Size a task to one behaviour that its own checks show, verified and reviewed apart from the other tasks.
-  Split a task that mixes behaviours, and merge tasks not verifiable apart.
+- Split a task that mixes behaviours, and merge tasks not verifiable apart.
 - Estimate `Expected files` of each task: its `Files` plus the files that follow its change, such as the callers of
   each contract it changes, counted with `rg`, and their tests.
   A task over 20 gets one review too thin for its lines: split it by behaviour.
@@ -372,13 +359,8 @@ A reviewer reads `Overview` and `Specification` to approve the plan; the executo
   Its `Example` is the id of the simplest journey, never its data again.
   It names no path, identifier or code jargon; the sections that follow may.
 - Each fact has one owner, and the other places name it by its id instead of restating it:
-  - The behaviour belongs to `Outcome`, and the contract, its names, fields and errors, to `Interface`.
-  - Each exact string, message or output belongs to the step that first shows it, and other places name its id.
-  - A journey shows a case, and the criterion that checks it names it in `Journeys`, never restating its values.
   - Each decision lives once in `Decisions`: the choice and its source, never the behaviour again.
-  - `Design` says how the parts are built and names `Interface` without restating it.
-    It stops at the modules, types, functions and contracts other modules use, never a private helper.
-  - A task's `Files` list paths, and its summary never repeats its fields.
+  - A task's summary never repeats its fields.
 - Write plain English in short, whole sentences, with the connectors that tie them: so, but, then, because.
   Prefer the possessive and compound nouns to chains of "of".
   For example, "the line's exit code" or "the interview answer", never "the exit code of the line".
@@ -404,7 +386,7 @@ Rewrite a sentence longer than 120 characters as two whole sentences, never cut 
 The text of a literal keeps its lines as the code must reproduce them, at any length.
 Describe in prose what changes and why, naming the paths, symbols and contracts involved.
 
-The frontmatter is the contract the build reads and writes, so every program reads it the same:
+The frontmatter is the contract the build reads and writes:
 
 - It holds the fields of spec.md, in its order, and nothing else; never delete one.
 - A missing value is `none`, and an empty list `[]`.
@@ -449,7 +431,6 @@ The fields of the frontmatter, beyond what their placeholders say:
 - `stats`: each of its fields `none`, and `timeline` `[]`; the build sets them.
 
 The plan holds no derived data: no count of tasks or iterations, no list of progress, no checklist of criteria.
-The maps `tasks` and `acceptance` of the frontmatter are their progress, and the build writes them.
 The build writes the evidence, the iterations and their findings in the files of its passes, never in the plan.
 Reference code by path and symbol (function, type, method), never by line number.
 

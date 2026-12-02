@@ -19,7 +19,6 @@ Find why polix does not apply as expected and fix it with the user.
 ## Limits
 
 - Apply only the fixes the user approves; propose the commands that install or update before running them.
-- Talk to the user in the language of the session.
 
 ## How to operate
 
@@ -40,7 +39,7 @@ Doctor progress:
 ### Fixes
 
 - **binary**: polix cannot find its own executable: install it again (see `Installing polix`).
-- **git** and **repo**: polix reads the repository through `git`, which must be on the `PATH`.
+- **git** and **repo**: `git` must be on the `PATH`.
   Outside a repository only the checks of the machine apply: run `polix doctor` from its root.
 - **version**: `polix update` installs the latest release; a development build needs `polix update --version <v>`.
 - **path**: the folder of the binary is not on the `PATH` the hooks use.
@@ -60,7 +59,6 @@ Doctor progress:
   Propose how to install it, and install it only with the approval of the user.
 - **codex**: Codex support is not implemented and untested.
   The check appears only when polix was set up for Codex with `polix install --agent codex`.
-  That is, a Codex hooks file runs polix, or the plugin is enabled in `~/.codex/config.toml`.
   Codex skips new or changed hooks until the user trusts them with `/hooks`.
 - **workflow** and **rules**: fix the problems `polix config check` prints.
   The skills `workflow` and `rule` of polix know their formats.

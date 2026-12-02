@@ -1,13 +1,10 @@
 # Rubric of the architecture
 
-The nine dimensions the skill measures, the metrics they rest on and the levels of their score.
 A dimension gets the level whose description it meets whole; levels 4 and 2 sit between their neighbours.
-Then the agent traps, the unmodeled cases and the guards that close them, which the report lists whatever it scores.
 
 ## Graph metrics
 
 Build the graph of the imports between the modules of the whole repository, even when the scope is smaller.
-The coupling of a module depends on who uses it.
 
 - Use the tool of the language when it is installed, such as `go list -f '{{.ImportPath}} {{join .Imports " "}}' ./...`,
   `npx --no-install madge --json <src>` or `cargo metadata`.
@@ -27,7 +24,7 @@ Compute:
 Sample the last 500 commits without merges of the current branch:
 `git log --no-merges -n 500 --name-only --format='commit %h %s'`.
 Leave out the commits that touch more than 50 files, such as renames and formatting.
-With fewer than 30 commits left, skip these metrics and say so in `Pending`: they would be noise.
+With fewer than 30 commits left, skip these metrics and say so in `Pending`.
 
 - **Churn**: the commits that touch each file.
 - **Hotspots**: the files ranked high both by churn and by lines.
@@ -160,7 +157,7 @@ An agent that edits the code learns every invariant from the files it touches, a
 
 ## Agent traps
 
-A trap is a place where an agent that edits the code will likely err, and no check catches the error.
+A trap is a place where an agent that edits the code will likely err and no check catches it.
 Look for these kinds, in the scope and in the modules it imports:
 
 - **Non-local invariant**: a rule of a module that holds only because another file, far from it, keeps it.
@@ -177,10 +174,8 @@ Look for these kinds, in the scope and in the modules it imports:
 - **Hand-edited generated code**: generated or vendored files nothing marks, which an agent edits instead of their
   source.
 
-Each trap rests on evidence: the code at `file:line`, a declared constraint, and when the history has one, a commit
-of the fix concentration or a co-change pair that confirms it.
-A trap without a concrete scenario is no finding: name the change an agent would make, what breaks and why no check
-fails.
+Each trap rests on the code at `file:line`, a declared constraint, and when the history has one, a commit of the fix
+concentration or a co-change pair that confirms it.
 
 ## Unmodeled cases
 
@@ -196,7 +191,6 @@ Look for these families:
   its validation.
 
 Name the module that should handle the case and why none does today.
-A missing check inside one function is a bug, not an unmodeled case: it belongs to an audit.
 
 ## Guards
 

@@ -14,7 +14,6 @@ model: opus
 
 # Synthesizing a Markdown file
 
-Rewrite a Markdown file shorter, with the same information, format and meaning, and as easy to read.
 Its reader is usually an agent: keep what changes what it does, cut the rest.
 
 ## Requirements

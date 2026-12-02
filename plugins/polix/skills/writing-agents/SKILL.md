@@ -12,8 +12,7 @@ argument-hint: "[the subagent to write or rewrite, e.g. .claude/agents/reviewer.
 
 # Writing a subagent
 
-A subagent does one task in a context of its own: it only knows its prompt, its file and the repository.
-It follows the format of the skill `writing-skills` with the differences below.
+A subagent follows the format of the skill `writing-skills` with the differences below.
 
 ## Requirements
 
@@ -84,8 +83,7 @@ Omit the others when not needed and never leave a field commented out.
   Use `sonnet` or `opus` only when the task needs a specific model.
 - `tools` or `disallowedTools`: only when restricting (see `Design`).
   `tools` with `Bash` but without `Edit` nor `Write` still writes files: add the limit that it never changes them.
-- `color`: the display color of the subagent in the task list and transcript.
-  Use one of `red`, `blue`, `green`, `yellow`, `purple`, `orange`, `pink` or `cyan`.
+- `color`: one of `red`, `blue`, `green`, `yellow`, `purple`, `orange`, `pink` or `cyan`.
   Pick one no other subagent of the same location uses: `rg -n '^color:' <folder of agents>`.
 - `skills`: only when the subagent runs a skill, as a YAML list of skill names preloaded into its context.
   The body then says which steps of the skill it runs and which ones the launcher does, without repeating the skill.
@@ -95,7 +93,6 @@ Omit the others when not needed and never leave a field commented out.
 The sections of [template.md](template.md), in its order:
 
 - Required: every section except `Requirements` and `References`, which follow the format of `writing-skills`.
-- A missing requirement stops the subagent and goes to `Pending`.
 - `Input` fields match one to one the lines of the prompt block the launcher sends (`Ticket:`, `Plan:`, `Notes:`).
   The block itself is written in the launcher, not here.
 - `Output` has the fields the launcher relays or acts on.

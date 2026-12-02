@@ -12,7 +12,6 @@ argument-hint: "[the idea or a task file, e.g. ai/tasks/hooks-for-gemini.md; emp
 # Probing an idea
 
 Turn an idea into the hypotheses it rests on, check what the project can check and return a verdict on its viability.
-A viable idea goes next to the skill `grill-me`, which decides what to build and how.
 
 ## Input
 
@@ -26,17 +25,15 @@ A viable idea goes next to the skill `grill-me`, which decides what to build and
 - **Risks**: each risk with its impact and what would mitigate it.
 - **Alternatives**: the cheaper or simpler ways to the same outcome, or "none".
 - **Verdict**: `viable`, `viable with conditions` (naming them) or `not viable`, with the reason in one or two lines.
-- **Next step**: `grill-me` for a viable idea, the tests of the open hypotheses, or drop it.
 - **Pending**: the hypotheses only the user or an experiment can settle, or "none".
 
 ## Limits
 
 - Never write, edit nor commit a file.
-- Never settle the what nor the how of the change: note them for `grill-me`.
+- Never settle the what nor the how of the change: note them.
 - Mark a hypothesis `confirmed` or `refuted` only with evidence: a `file:line`, a command and its output, or a document.
 - Never present a cost, a demand nor a figure no source gives.
 - Ask the user only what the files, git, the tools and the docs cannot answer, one question per message.
-- Talk to the user in the language they write in.
 
 ## How to operate
 

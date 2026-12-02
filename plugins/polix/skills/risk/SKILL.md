@@ -12,7 +12,6 @@ argument-hint: "[share of commits to gate and commits to sample, e.g. 15% of the
 # Calibrating the risk
 
 Measure the past commits with `polix risk --commit` and tune `risk.weights` and the measures of `polix.yaml`.
-Each gate then holds on the share of commits the user accepts to review.
 
 ## Requirements
 
@@ -41,7 +40,6 @@ Each gate then holds on the share of commits the user accepts to review.
   A new gate, condition or verb belongs to the skill `workflow` of polix.
 - Never write `polix.yaml` before the confirmation of Step 7.
 - Never write a temporary file inside the working tree; use a temporary folder of the system.
-- Talk to the user in the language of the session.
 
 ## How to operate
 
@@ -97,7 +95,6 @@ Give their subject and measures.
 It uses the weights of the current `polix.yaml`.
 Measure the sample into one file per gate, with the `--changed` of its scope.
 Create one temporary folder for them with `mktemp -d`, and write the path it prints in each later command.
-Each command may run in a new shell, and `TMPDIR` is often unset on Linux.
 The commands below take `main` as the base branch: write the one of Step 2 instead.
 
 ```sh
