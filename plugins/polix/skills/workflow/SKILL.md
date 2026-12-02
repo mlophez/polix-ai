@@ -68,7 +68,7 @@ Workflow progress:
 - The protections say what no actor may do: `protected_files`, `protected_branches` and `forbidden_commands`.
 - The lifecycle shortcuts each run a command at one moment of the work, in the order the work reaches them.
   The verb says what the command does: `exec_` prepares, `format_` changes files, `check_` gates.
-- `protected_branches` is a list of strings; `protected_files` a list whose items are each a path glob or a map (`path`, `reason`): the reason follows the
+- `protected_branches` is a list of strings; `protected_files` a list whose items are each a path glob or a map (`path`, a glob or a list of globs, and `reason`): the reason follows the
   path in the denial; the first matching item gives it.
 - `forbidden_commands` (`pattern`, `reason`) is a list of maps.
 - `exec_on_start` (`run`, `message`) is a list of maps: it runs on every session start, and a failure only informs.

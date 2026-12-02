@@ -35,7 +35,7 @@
 #
 # Cheat sheet (each one is explained where it is first used below):
 # - Shortcuts of guardrails, each in its one form but protected_files: protected_branches takes a list of
-#   strings, protected_files a list of strings or maps of path and reason; forbidden_commands, forbidden_skills,
+#   strings, protected_files a list of strings or maps of path (a glob or a list) and reason; forbidden_commands, forbidden_skills,
 #   exec_on_start, format_on_edit, format_on_save, check_on_stop and check_on_save a list of maps.
 # - Events, in lifecycle order: start, prompt, skill, subagent_start, pre_edit, post_edit, pre_command, post_command,
 #   pre_commit, post_commit, subagent_stop, stop.
@@ -251,6 +251,7 @@ guardrails:
   # .gitignore (`/AGENTS.md` is only the one of the root); `**` protects a whole folder. To keep only the subagents
   # away from a path, use `writes` and `path` with `actor` in `on` instead (see pre_command and pre_edit).
   # An item may also be a map of `path` and `reason`: the reason replaces "only a person changes it." after the path.
+  # Its `path` may be a list of globs that share the reason; an empty list is an error.
   # When several items match a path, the first in file order gives the reason. A polix older than it rejects a map
   # item, so a file that uses one sets `requires` to a release that knows it.
   protected_files:
@@ -258,8 +259,8 @@ guardrails:
     - "*.pem"    # every certificate or key in PEM, in any folder
     - /AGENTS.md # only the one of the root
     - /CLAUDE.md
-    - path: "internal/platform/**"
-      reason: "Only an engineer edits this folder: if you need a change in it, tell your human."
+    - path: ["internal/platform/**", "scripts/**"]
+      reason: "Only an engineer edits these folders: if you need a change in them, tell your human."
     # - /polix.yaml       # the workflow itself: then only a person changes it
     # - ai/rules/**       # the rules: then the skill rule cannot write them
   # protected_branches: branches nobody commits on. A list of branch names, each matched whole; `*` in a name

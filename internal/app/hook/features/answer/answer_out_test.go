@@ -1579,14 +1579,14 @@ func TestCommandEditsWatched(t *testing.T) {
 
 // The reason of an item of protected_files follows the path in place of the default advice: on an edit, on a command
 // through a folder that holds the glob, and when a command changed the file and polix put it back. The first item in
-// file order that matches gives it, also when it has no reason.
+// file order that matches gives it, also when it has no reason; every glob of a path list takes the reason of its map.
 func TestProtectedFileReasons(t *testing.T) {
 	r := newRepo(t, "main")
 	r.write("AGENTS.md", "reglas\n")
 	r.write("internal/platform/glob/glob.go", "package glob\n")
 	r.write("polix.yaml", "version: 1\nguardrails:\n  protected_files:\n    - internal/platform/README.md\n"+
 		"    - { path: \"internal/platform/**\", reason: \"Ask your human.\" }\n"+
-		"    - { path: AGENTS.md, reason: \"Only the team changes it.\" }\n")
+		"    - { path: [CLAUDE.md, AGENTS.md], reason: \"Only the team changes it.\" }\n")
 	r.git("add", "--all")
 	r.git("commit", "--quiet", "-m", "polix")
 	code, _, stderr := r.edit("internal/platform/glob/glob.go", "")
@@ -1606,6 +1606,10 @@ func TestProtectedFileReasons(t *testing.T) {
 	code, _, stderr = r.bash("echo x > AGENTS.md", false)
 	if code != 2 || !strings.Contains(stderr, "AGENTS.md is protected in polix.yaml: Only the team changes it.") {
 		t.Fatalf("command: %d %q", code, stderr)
+	}
+	code, _, stderr = r.edit("CLAUDE.md", "")
+	if code != 2 || !strings.Contains(stderr, "CLAUDE.md is protected in polix.yaml: Only the team changes it.") {
+		t.Fatalf("every glob of a path list takes the reason: %d %q", code, stderr)
 	}
 	bash := func(event string) (int, string, string) {
 		return r.hook("claude", map[string]any{"hook_event_name": event, "tool_name": "Bash", "tool_use_id": "toolu_1",

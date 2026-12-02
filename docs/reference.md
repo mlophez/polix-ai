@@ -377,7 +377,7 @@ What polix applies by itself, unless the repository turns it off:
 
 The protections, what no actor may do:
 
-- [`protected_files`](#protected_files): a list of path globs, each a string or a map with `path` and `reason`;
+- [`protected_files`](#protected_files): a list of path globs, each a string or a map with `path` (a glob or a list of globs) and `reason`;
 - [`protected_branches`](#protected_branches): a list of branch names;
 - [`forbidden_commands`](#forbidden_commands): a list of maps with `pattern` and `reason`;
 - [`forbidden_skills`](#forbidden_skills): a list of maps with `pattern` and `reason`.
@@ -488,8 +488,10 @@ guardrails:
 ### protected_files
 
 - Type: a list of path globs, each a string (`- AGENTS.md`) or a map of `path` and an optional `reason`
-  (`- { path: "internal/platform/**", reason: "Ask your human." }`). An empty `reason` is none. A polix older than
-  it rejects a map item, so a file that uses one sets `requires` to a release that knows it.
+  (`- { path: "internal/platform/**", reason: "Ask your human." }`). The `path` of a map may also be a list of
+  globs that share its `reason` (`- { path: ["/polix.yaml", "ai/rules/**"], reason: "Ask your human." }`); an
+  empty list is an error. An empty `reason` is none. A polix older than it rejects a map item, or a list in its
+  `path`, so a file that uses one sets `requires` to a release that knows it.
 - Paths no actor writes, the main session included. An edit of a matching path is denied, and so is a command that
   writes files and names one (the heuristic of [`writes`](#writes)), on `pre_command` and `pre_commit`. Reading is
   allowed. It also covers the files git ignores, such as `.env`, but never an edit outside the repository.

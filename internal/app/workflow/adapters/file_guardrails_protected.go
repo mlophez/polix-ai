@@ -12,9 +12,9 @@ import (
 // protected reads the value n of protected_files, a list whose items are each a path glob or a map of path and
 // reason, each alias, of the list or of an item, as the value of its anchor and each item at the line of itemLine:
 // null is an empty list, and any other node is an error that shows the form. The problems of the values of a map are
-// kept with its item.
+// kept with its first item, and a map gives one item per glob of its path.
 func (n nodeYAML) protected() ([]itemYAML, error) {
-	const form = `path globs or maps of path and reason, as [".env", { path: "secrets/**", reason: "..." }]`
+	const form = `path globs or maps of path and reason, as [".env", { path: ["secrets/**", "keys/**"], reason: "..." }]`
 	key := workflow.ShortcutProtectedFiles
 	list := n.resolved()
 	if list.ShortTag() == "!!null" {
@@ -30,7 +30,7 @@ func (n nodeYAML) protected() ([]itemYAML, error) {
 		case yaml.ScalarNode:
 			out = append(out, itemYAML{Text: item.Value, Line: n.itemLine(node)})
 		case yaml.MappingNode:
-			out = append(out, placedYAML{item, n.itemLine(node)}.protectedItem())
+			out = append(out, placedYAML{item, n.itemLine(node)}.protectedItem()...)
 		default:
 			return nil, fmt.Errorf("line %d: guardrails.%s takes a list of %s", n.itemLine(node), key, form)
 		}
@@ -38,26 +38,73 @@ func (n nodeYAML) protected() ([]itemYAML, error) {
 	return out, nil
 }
 
-// protectedItem reads the item n of protected_files written as a map at its line, with the problems of its values.
-func (n placedYAML) protectedItem() itemYAML {
-	y := itemYAML{Line: n.line}
+// protectedItem reads the item n of protected_files written as a map at its line, with the problems of its values:
+// one item per glob of its path, a text or a list of texts, each with the reason of the map. The problems go with
+// the first item only, and a list keeps only its first blank glob, so each problem is reported once.
+func (n placedYAML) protectedItem() []itemYAML {
+	var globs []string
 	badPath := false
-	y.Problems = n.fields(workflow.ShortcutProtectedFiles, workflow.ProtectedKeys, func(k string, val nodeYAML) string {
+	reason := ""
+	problems := n.fields(workflow.ShortcutProtectedFiles, workflow.ProtectedKeys, func(k string, val nodeYAML) string {
+		if k == "path" {
+			var ok bool
+			if globs, ok = val.globs(); !ok {
+				badPath = true
+				return "path must be a text or a list of texts"
+			}
+			return ""
+		}
 		s, ok := val.text()
 		if !ok {
-			badPath = badPath || k == "path"
 			return k + " must be a text"
 		}
-		if k == "path" {
-			y.Text = s
-		} else {
-			y.Reason = strings.TrimSpace(s)
-		}
+		reason = strings.TrimSpace(s)
 		return ""
 	})
-	if strings.TrimSpace(y.Text) == "" && !badPath {
-		y.Problems = append(y.Problems, fmt.Sprintf("guardrails.%s: an item needs a path",
-			workflow.ShortcutProtectedFiles))
+	if len(globs) == 0 {
+		if !badPath {
+			problems = append(problems, fmt.Sprintf("guardrails.%s: an item needs a path",
+				workflow.ShortcutProtectedFiles))
+		}
+		globs = []string{""}
 	}
-	return y
+	out := make([]itemYAML, 0, len(globs))
+	for i, g := range globs {
+		y := itemYAML{Text: g, Line: n.line, Reason: reason}
+		if i == 0 {
+			y.Problems = problems
+		}
+		out = append(out, y)
+	}
+	return out
+}
+
+// globs reads n as the path of an item of protected_files: a text, or a list of texts, each alias among them as the
+// text of its anchor; false for any other node. A blank text is no glob, and a list keeps only its first blank one.
+func (n nodeYAML) globs() ([]string, bool) {
+	if s, ok := n.text(); ok {
+		if strings.TrimSpace(s) == "" {
+			return nil, true
+		}
+		return []string{s}, true
+	}
+	if n.Kind != yaml.SequenceNode {
+		return nil, false
+	}
+	out := make([]string, 0, len(n.Content))
+	blank := false
+	for _, c := range n.Content {
+		s, ok := nodeYAML{c}.resolved().text()
+		if !ok {
+			return nil, false
+		}
+		if strings.TrimSpace(s) == "" {
+			if blank {
+				continue
+			}
+			blank = true
+		}
+		out = append(out, s)
+	}
+	return out, true
 }

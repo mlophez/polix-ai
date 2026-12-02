@@ -648,8 +648,8 @@ func TestShortcutsProblems(t *testing.T) {
 // error of yaml.
 func TestShortcutsForms(t *testing.T) {
 	cases := map[string]string{
-		"version: 1\nguardrails:\n  protected_files: .env\n":                      `polix.yaml: line 3: guardrails.protected_files takes a list of path globs or maps of path and reason, as [".env", { path: "secrets/**", reason: "..." }]`,
-		"version: 1\nguardrails:\n  protected_files: [[a]]\n":                     `polix.yaml: line 3: guardrails.protected_files takes a list of path globs or maps of path and reason, as [".env", { path: "secrets/**", reason: "..." }]`,
+		"version: 1\nguardrails:\n  protected_files: .env\n":                      `polix.yaml: line 3: guardrails.protected_files takes a list of path globs or maps of path and reason, as [".env", { path: ["secrets/**", "keys/**"], reason: "..." }]`,
+		"version: 1\nguardrails:\n  protected_files: [[a]]\n":                     `polix.yaml: line 3: guardrails.protected_files takes a list of path globs or maps of path and reason, as [".env", { path: ["secrets/**", "keys/**"], reason: "..." }]`,
 		"version: 1\nguardrails:\n  protected_branches: main\n":                   `polix.yaml: line 3: guardrails.protected_branches takes a list of branch names, as [main, "release/*"]`,
 		"version: 1\nguardrails:\n  forbidden_commands:\n    - \"rm -rf /*\"\n":   `polix.yaml: line 4: an item of guardrails.forbidden_commands must be a map, as { pattern: "git push --force*", reason: "..." }`,
 		"version: 1\nguardrails:\n  forbidden_commands: { pattern: x }\n":         `polix.yaml: line 3: guardrails.forbidden_commands takes a list of maps, each as { pattern: "git push --force*", reason: "..." }`,

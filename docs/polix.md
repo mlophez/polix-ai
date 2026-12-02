@@ -340,7 +340,7 @@ after the protection of the state, before the skip of the edits outside the repo
 `on`, for every actor, the main session included, without exceptions; the first one that denies ends the
 evaluation of the event:
 
-- `guardrails.protected_files` lists path globs that no actor writes, each a glob or a map of `path` and `reason`
+- `guardrails.protected_files` lists path globs that no actor writes, each a glob or a map of `path` (a glob or a list of globs) and `reason`
   (see [Guardrails](#guardrails)): it denies an edit of a matching path (never
   one outside the repository) and, on `pre_command` and `pre_commit`, a command that writes files and names one.
   Reading is allowed. The reason names the path, `<path> is protected in polix.yaml: only a person changes it.`, or
