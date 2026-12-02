@@ -1,3 +1,5 @@
+- Name the plan file `<NNN>-<slug>.md` and its branch `<NNN>-<slug>`: `<NNN>` is the next number after the highest one in the branches and the history of git, with three digits; a date yyyy-mm-dd is not a number.
+
 The method of this repository for the plans: every task that changes behaviour is built test first.
 
 - A task's `Tests` are written before its `Files` change: each `New` test fails before the change, and it says what it

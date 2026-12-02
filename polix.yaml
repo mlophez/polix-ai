@@ -1,13 +1,11 @@
 ---
 version: 1
-requires: 0.11.0
+requires: 0.21.0
 base_branch: main
 
-# The Go checks of ai/rules/ run as one `go test` of their package, only the test of the rule.
 rules:
   run: { "*_test.go": [go, test, "{dir}", -run, "^Test{name}$"] }
 
-# Weight of each path in the risk score: the first matching glob wins, any other file weighs 1.
 risk:
   weights:
     "*_test.go": 0.5
@@ -16,19 +14,14 @@ risk:
     "internal/app/state/**": 3
     "internal/platform/git/**": 2
 
-# The programs check_on_stop, check_on_save and format_on_edit run: polix tells the AI on the first prompt when one is missing.
 requirements:
-  - go
-  - golangci-lint
+  programs: [go, golangci-lint]
 
 guardrails:
-  # Only a person changes the instructions of the repository.
   protected_files:
     - AGENTS.md
     - CLAUDE.md
 
-  # Commits and pull requests never credit Claude, in any line of the message or the body. A pattern holds on any
-  # command that carries the phrase; `?` takes Co-Authored-By, Co-authored-by and co-authored-by.
   forbidden_commands:
     - pattern: "*?o-?uthored-?y: Claude*"
       reason: Remove the Co-Authored-By of Claude from the message of the commit or the pull request.
@@ -36,49 +29,45 @@ guardrails:
     - pattern: "*Generated with [Claude Code]*"
       reason: Remove the line Generated with Claude Code from the message of the commit or the pull request.
 
-  # Format each edited Go file right after the edit; polix formats this polix.yaml and ai/rules/ by itself (builtin).
+  forbidden_skills:
+    - pattern: "engineering:*"
+      reason: Use the skills of polix (polix:review, polix:architecture, polix:spec) instead of those of engineering.
+
+    - pattern: code-review
+      reason: Use polix:review.
+
+    - pattern: "*:code-review"
+      reason: Use polix:review.
+
+    - pattern: simplify
+      reason: Use polix:simplify.
+
   format_on_edit:
     - run: golangci-lint fmt {path}
       path: "*.go"
 
-  # Before the turn ends, in order; each check runs again only on new content. With also_on_save, git runs it on
-  # every commit too, whoever makes it, a person included: a lint error or a failing test never lands.
   check_on_stop:
-    # Lint the whole module when Go code or the lint configuration changes.
     - run: golangci-lint run ./...
       changed: ["*.go", "go.mod", "go.sum", ".golangci.yml"]
       also_on_save: true
 
-    # Run every test when Go code, the install scripts or scripts/ change.
     - run: go test ./...
       changed: ["*.go", "go.mod", "go.sum", "install.sh", "install.ps1", "scripts/**"]
       also_on_save: true
 
-# Entries run in file order after guardrails, and the first block ends the evaluation.
 on:
-  # The context of every session, in ai/session.md: the workflow of this repository, whose skills are those of polix
-  # (the generic ones that overlap them only confuse the agent), and the reference module the AI imitates.
   start:
     - action:
-        inject: { file: ai/session.md }
-
-  # The model of a skill holds only for the turn that invokes it: each notification of a background subagent of
-  # /polix:build-with-agents opens a new turn on the model of the session. Remind once per session to start the build on Sonnet.
-  skill:
-    # The skill spec imposes no method of testing: give it the one of this repository, test first, at every start.
-    - when: { skill: polix:spec }
-      action:
-        inject: { file: ai/ctx/spec.md }
-
-    # The plans of this repository are numbered: tell spec the convention, since the plans are deleted after the merge.
-    - when: { skill: polix:spec }
-      action:
         inject: |
-          - Name the plan file `<NNN>-<slug>.md` and its branch `<NNN>-<slug>`: `<NNN>` is the next number after the highest one in the branches and the history of git, with three digits; a date yyyy-mm-dd is not a number.
+          ## SESSION
+          - Be concise: answer what was asked, without preamble, summaries or suggestions nobody asked for.
+          - Do not be proactive: do only what the user asks, and ask before anything beyond it.
+          - Never invoke a skill unless the user asks for it explicitly.
 
-    # Spec and build never share a session: the plan is built from a clean context. This gate comes first, so it
-    # blocks every time, and the reminder below never reaches a session that wrote the plan.
-    - when: { skill: [polix:build, polix:build-with-agents], started: polix:spec }
+  skill:
+    - when:
+        skill: [build, build-with-agents, "*:build", "*:build-with-agents"]
+        started: [spec, "*:spec"]
       action:
         block: |
           This session wrote the plan with polix:spec: the build never runs in it.
@@ -86,65 +75,51 @@ on:
           - New session: `claude --model sonnet "/{skill}"`
           - Same terminal: `/model sonnet`, then `/clear`, then `/{skill}`
 
-    # /polix:build builds in the session itself: give it the method and the limits polix:builder gets.
-    - when: { skill: polix:build }
+    - when:
+        skill: [spec, "*:spec", build, build-with-agents, "*:build", "*:build-with-agents"]
+        not: { started: [grill-me, "*:grill-me"] }
       action:
-        inject: { file: ai/ctx/builder.md }
+        block: |
+          /{skill} needs a /polix:grill-me first in this session.
+          Do not run /{skill} yet: ask the user to run /polix:grill-me, then /{skill} again.
 
-    - when: { skill: polix:build }
+    - when: { skill: [spec, "*:spec"] }
       action:
-        inject: |
-          - Never run `just install` nor `just check`: they overwrite the polix binary the hooks of this session run.
+        inject: { file: ai/spec.md }
 
-  # The builders and the verifier start with a clean context: give them the habits each build needs.
-  # The reviewer runs nothing but git, so it needs none.
+    - when: { skill: [build, build-with-agents, "*:build", "*:build-with-agents"] }
+      action:
+        inject: { file: ai/build.md }
+
   subagent_start:
-    # The builder imposes no method by itself: give it the one of this repository, a baseline and test first.
     - when: { actor: polix:builder }
       action:
-        inject: { file: ai/ctx/builder.md }
+        inject: { file: ai/build.md }
 
-    - when: { actor: polix:builder }
+  pre_edit:
+    - when:
+        path: "*.go"
+        not: { started: [grill-me, "*:grill-me"] }
       action:
-        inject: |
-          - Never run `just install` nor `just check`: they overwrite the polix binary the hooks of this session run.
-
-    - when: { actor: polix:verifier }
-      action:
-        inject: |
-          - Never run `just install` nor `just check`: when a `verify` runs polix, build it with `go build -o <temporary folder>/polix ./cmd/polix` and put that folder first on the PATH of that `verify`.
+        block: |
+          Editing source code needs a /polix:grill-me first in this session.
+          Do not edit {path} yet: ask the user to run /polix:grill-me.
 
   pre_commit:
-    # Only the main session commits: a subagent never does, whatever its type.
     - when: { not: { actor: session } }
       action:
         block: |
-          Subagents never commit: leave the changes in the working tree and report them.
+          Subagents never commit.
+          Leave the changes in the working tree and report them.
           The main session commits them.
 
-    # Commit only once every subagent has ended: the gates below run only when none is running.
     - when: { actor: session, agents_are_running: true }
       action:
         block: |
-          Subagents are still running: wait until all of them have finished before committing.
+          Subagents are still running.
+          Wait until all of them have finished before committing.
           Then commit again.
 
-    # Remind once per content to update README.md and docs/ when the behaviour changes.
-    #- when:
-    #    actor: session
-    #    changed: ["*.go", "go.mod", "plugins/**", "examples/**", "polix.yaml", "install.sh", "install.ps1", "scripts/**"]
-    #  action:
-    #    block:
-    #      once: true
-    #      message: |
-    #        Before committing, check whether this change affects README.md, CHANGELOG.md, docs/**/*.md or internal/**/*.md and update them.
-    #        Only Update Markdown files.
-    #        If it does not affect them, commit again.
-
-    # A large or risky Go change needs a review of polix:reviewer before the main session commits it. Subagents are
-    # left out: a command of theirs that only quotes a git commit (a probe of the reviewer) counts as a commit too.
-    # A change built by /polix:build or /polix:build-with-agents already went through polix:reviewer: the gate
-    # stays released while HEAD has not moved since polix:builder or polix:reviewer ended, until the commit.
     - when:
         actor: session
         changed: ["*.go", "go.mod", "go.sum"]
@@ -157,12 +132,11 @@ on:
       action:
         block: |
           This diff is not reviewed ({changed_lines} lines in {changed_files} Go files, risk score {risk_score}).
-          1. Run the polix:reviewer sub-agent on the current diff.
-          2. Wait for it to end without editing files.
-          3. Fix important things.
-          4. then commit again.
+          - Run the polix:reviewer sub-agent on the current diff.
+          - Wait for it to end without editing files.
+          - Fix important things.
+          - Then commit again.
 
-    # Tell the user what goes into main, after every entry that may block the commit.
     - when: { actor: session }
       action:
         notify: "Commit a main: {changed_lines} líneas en {changed_files} ficheros, riesgo {risk_score}."
