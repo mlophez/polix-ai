@@ -66,19 +66,13 @@ on:
         skill: [build, build-with-agents]
         started: spec
       action:
-        block: |
-          This session wrote the plan with polix:spec: the build never runs in it.
-          Do not run /{skill} here. Give the user these commands to copy, and tell them to run one of the two in a clean session on Sonnet:
-          - New session: `claude --model sonnet "/{skill}"`
-          - Same terminal: `/model sonnet`, then `/clear`, then `/{skill}`
+        block: "This session wrote the plan with polix:spec: the build never runs in it. Open new session."
 
     - when:
         skill: [spec, build, build-with-agents]
         not: { started: grill-me }
       action:
-        block: |
-          /{skill} needs a /polix:grill-me first in this session.
-          Do not run /{skill} yet: invoke /polix:grill-me, then /{skill} again.
+        block: "/{skill} needs a /polix:grill-me first in this session. Do not run /{skill} yet: invoke /polix:grill-me, then /{skill} again."
 
     - when: { skill: spec }
       action:
@@ -99,32 +93,23 @@ on:
         not: { started: grill-me }
       action:
         block: |
-          Editing source code needs a /polix:grill-me first in this session.
-          Do not edit {path} yet: invoke /polix:grill-me.
+          "Editing source code needs a /polix:grill-me first in this session. Do not edit {path} yet: invoke /polix:grill-me."
 
     - when:
         started: grill-me
         path: "*.go"
         not: { started: [build, build-with-agents] }
       action:
-        block: |
-          Editing source code needs /polix:build in this session.
-          Do not edit {path} yet: invoke /polix:build.
+        block: "Editing source code needs /polix:build in this session. Do not edit {path} yet: invoke /polix:build."
 
   pre_commit:
     - when: { not: { actor: session } }
       action:
-        block: |
-          Subagents never commit.
-          Leave the changes in the working tree and report them.
-          The main session commits them.
+        block: Subagents never commit.
 
     - when: { actor: session, agents_are_running: true }
       action:
-        block: |
-          Subagents are still running.
-          Wait until all of them have finished before committing.
-          Then commit again.
+        block: Subagents are still running. Wait until all of them have finished before committing. Then commit again.
 
     - when:
         actor: session
