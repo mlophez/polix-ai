@@ -1,8 +1,5 @@
 # Polix AI
 
-Only the initialize skill, a human or the rule skill (migrating rules out) changes this file.
-Any other skill or agent reports the change it needs instead.
-
 ## Purpose
 
 - Polix: engine that connects coding agents to the workflow and rules of a repository through their hooks.

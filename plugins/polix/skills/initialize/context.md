@@ -8,11 +8,7 @@ Every item is a short summary on a single line of at most 120 characters, never 
 Only facts that rarely change: never versions, counts, lists that grow (modules, domains, services), states or dates.
 When a fact would go stale with the next feature, write the convention that produces it, or leave it to docs/.
 It describes how the project is; the rules on how to write its code go to the folder of rules (<path>/rules/).
-Under 100 lines.
-Never remove the fixed lines below the title. -->
-
-Only the initialize skill, a human or the rule skill (migrating rules out) changes this file.
-Any other skill or agent reports the change it needs instead.
+Under 100 lines. -->
 
 ## Purpose
 
