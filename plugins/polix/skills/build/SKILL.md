@@ -2,9 +2,9 @@
 name: build
 description: >
   Builds one task in this session, from a plan, a brief or the conversation, then has reviewer check the change and
-  asks the user once which findings to fix. It never commits nor pushes. It runs only when the user asks for it.
+  asks the user once which findings to fix. It never commits nor pushes. It runs only when the user or the workflow of the project asks for it.
 user-invocable: true
-disable-model-invocation: true
+disable-model-invocation: false
 argument-hint: "[task, e.g. add-retries.md T2; empty to take the task from the conversation]"
 ---
 

@@ -3,9 +3,9 @@ name: build-with-agents
 description: >
   Implements a plan task by task, unattended: the subagent builder builds each task, reviewer notes its findings
   without iterating, and the build commits it. Then verifier checks the whole plan, and the build asks the user to
-  triage the findings until they close the plan. It never pushes. It runs only when the user asks for it.
+  triage the findings until they close the plan. It never pushes. It runs only when the user or the workflow of the project asks for it.
 user-invocable: true
-disable-model-invocation: true
+disable-model-invocation: false
 argument-hint: "[plan and optional first task, e.g. add-retries.md T3; empty to take it from the conversation]"
 ---
 

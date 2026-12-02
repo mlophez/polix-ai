@@ -3,9 +3,9 @@ name: spec
 description: >
   Writes an outcome-driven plan in the folder of plans from the brief the skill grill-me confirms.
   It writes the tasks that build it, has the subagent critic review it, and never runs in plan mode, codes nor commits.
-  It runs only when the user asks for it.
+  It runs only when the user or the workflow of the project asks for it.
 user-invocable: true
-disable-model-invocation: true
+disable-model-invocation: false
 argument-hint: "[what to plan, e.g. add retries to the webhook sender, and where to save it; empty: the conversation]"
 ---
 
