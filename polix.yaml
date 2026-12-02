@@ -65,11 +65,12 @@ on:
   start:
     - action:
         inject: |
-          ## FOR THIS SESSION
-          - Be concise: answer what was asked, without preamble, summaries or suggestions nobody asked for.
-          - Do not be proactive: do only what the user asks, and ask before anything beyond it.
-          - Never invoke a skill proactively: only when the user or a prompt asks for it.
-          - Do not implement changes unless the user asks you to. Think first.
+          ## FOR THIS SESSION (MANDATORY)
+          - Be concise: answer what was asked, without preamble or summaries.
+          - Do not be proactive: do only what the user asks; if the task needs more, ask before doing it.
+          - Never offer options, designs or next steps nobody asked for, nor close with a question.
+          - Never invoke or recommend a skill unless the user or a prompt asks for it.
+          - Do not implement changes unless the user asks you to.
 
   skill:
     - when:
