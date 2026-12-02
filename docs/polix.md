@@ -1615,9 +1615,7 @@ also prints that Codex support is not implemented in this release and the setup 
   repository, embedded in the binary (package `plugins`): skills (`workflow` writes `polix.yaml`, `rule` audits and writes
   the folder of rules, `risk` calibrates `risk.weights` and the thresholds of the measures on the history of commits,
   `doctor` fixes the setup, `task` adds a task to the backlog `tasks/` below `path` from a template with a frontmatter, ready
-  for `spec`, `brainstorming` explores the project and proposes new ideas, saving those the user picks as tasks of
-  type `idea`, `probe` checks whether one idea is viable from its hypotheses, their tests and its risks, without
-  editing anything, `think` thinks a doubt or a topic through with the user in free conversation, before any idea
+  for `spec`, `think` thinks a doubt or a topic through with the user in free conversation, before any idea
   exists, changing nothing unless asked, `grill-me` interviews the user one decision at a time on what they want of a change, the what and
   the how only the user should decide, exploring the code itself, and returns a brief without editing anything, which
   feeds `spec` or the agent that edits the code directly in the flow without a plan; run on its own, once the user
@@ -1680,8 +1678,8 @@ also prints that Codex support is not implemented in this release and the setup 
     `claude plugin install polix@polix --scope user`. Claude Code copies the plugin to its cache
     (`~/.claude/plugins/cache/polix/polix/<version>`), so after rewriting the folder install and update run
     `claude plugin update`, which copies it only when its version changed; it loads in the next session. Its
-    skills are `/polix:workflow`, `/polix:rule`, `/polix:risk`, `/polix:doctor`, `/polix:init`, `/polix:task`,
-    `/polix:brainstorming`, `/polix:probe`, `/polix:think`, `/polix:grill-me`, `/polix:spec`, `/polix:build`, `/polix:build-with-agents`, `/polix:review`, `/polix:audit`, `/polix:architecture`, `/polix:synthesize`, `/polix:improving-agent-context`, `/polix:writing-skills` and
+    skills are `/polix:workflow`, `/polix:rule`, `/polix:risk`, `/polix:doctor`, `/polix:initialize`, `/polix:task`,
+    `/polix:think`, `/polix:grill-me`, `/polix:spec`, `/polix:build`, `/polix:build-with-agents`, `/polix:review`, `/polix:audit`, `/polix:architecture`, `/polix:synthesize`, `/polix:improving-agent-context`, `/polix:writing-skills` and
     `/polix:writing-agents`, its agents `polix:builder`, `polix:verifier`, `polix:reviewer`, `polix:critic` and
     `polix:auditor`. The skills `spec`, `build`, `build-with-agents`, `review` and `audit` launch the agents; Codex, which has no agents of
     plugins and whose support is not
@@ -1702,7 +1700,7 @@ also prints that Codex support is not implemented in this release and the setup 
     the code against it, `reviewer` and `auditor`; `critic` gets only the plan, and `builder` finds the
     folder as `AGENTS.md` or `CLAUDE.md` names it, else `ai/rules/`.
     `rule` audits the rules and asks about each finding alone, then checks what it writes by parsing it and running each new `check` as `AGENTS.md` runs the checks.
-    `init`, `doctor`, `risk`, `task`, `spec`, `build`, `build-with-agents`, `review`, `audit` and `synthesize` carry `disable-model-invocation: true`: only the
+    `initialize`, `doctor`, `risk`, `task`, `spec`, `build`, `build-with-agents`, `review`, `audit` and `synthesize` carry `disable-model-invocation: true`: only the
     user runs them, typing the command; when a message of polix asks for one, as the session start does for
     `/polix:doctor` or a gate without a plan for `/polix:spec`, the model tells the user to run it. So the flow of
     the harness always starts by hand, and a gate the model must satisfy alone asks for an agent, as

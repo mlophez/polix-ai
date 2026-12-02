@@ -1,5 +1,5 @@
 ---
-name: init
+name: initialize
 description: >
   Writes the general context of the project in AGENTS.md, imported by CLAUDE.md, and the README.md from its templates.
   It runs only when the user asks for it.
@@ -29,6 +29,7 @@ Write `README.md` from [readme.md](readme.md) for human readers.
 ## Output
 
 - **Files**: `AGENTS.md` with its number of lines, `CLAUDE.md` and `README.md`.
+- **Pruned**: the details cut from `AGENTS.md` at Step 4, or "none".
 - **Pending**: the sections of each file left as `TBD`, or "none".
 
 ## Limits
@@ -46,6 +47,7 @@ Init progress:
 - [ ] Step 1: Explore the project and propose the content of each section (see Step 1).
 - [ ] Step 2: Interview the user (see Step 2).
 - [ ] Step 3: Write `AGENTS.md`, `CLAUDE.md` and `README.md` (see Step 3).
+- [ ] Step 4: Prune the details of `AGENTS.md` (see Step 4).
 ```
 
 ### Step 1: Explore the project and propose the content of each section
@@ -75,3 +77,10 @@ State the origin of each proposal (e.g. "inferred from pyproject.toml").
 - Fill `README.md` from the facts of `AGENTS.md`, with the valid content of the current `README.md` as the proposal.
   Ask only for what they do not cover: requirements, setup steps and usage examples.
 - A section without content holds `TBD`; one that does not apply to the project holds `Not applicable.`
+
+### Step 4: Prune the details of `AGENTS.md`
+
+- Reread `AGENTS.md` item by item, the kept sections included, and ask of each: would the next feature make it stale?
+- Cut what would: versions, libraries, files inside a folder, lists that grow, counts and how a command works inside.
+- Keep the exact commands, the folders and their conventions, and point to `docs/` for the rest.
+- Report the items cut in `Output`.

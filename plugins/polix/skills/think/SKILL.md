@@ -3,7 +3,7 @@ name: think
 description: >
   Thinks a doubt or an open topic through with the user in free conversation, before any idea or task exists.
   It runs only when the user asks for it.
-  It never judges an idea (probe), proposes ideas from the project (brainstorming) nor decides a change (grill-me).
+  It never decides a change (grill-me).
 user-invocable: true
 disable-model-invocation: true
 argument-hint: "[the doubt or topic, e.g. should we support Gemini; empty takes it from the conversation]"

@@ -21,8 +21,8 @@ with their approval:
   `powershell -NoProfile -ExecutionPolicy Bypass -Command "irm https://github.com/mlophez/polix-ai/releases/latest/download/install.ps1 | iex"`
 
 Both install the binary and run `polix install --skills`, which installs the plugin `polix` for the user:
-in Claude Code, the skills `/polix:workflow`, `/polix:rule`, `/polix:risk`, `/polix:doctor`, `/polix:init`,
-`/polix:task`, `/polix:brainstorming`, `/polix:probe`, `/polix:think`, `/polix:grill-me`, `/polix:spec`, `/polix:build`, `/polix:build-with-agents`, `/polix:review`, `/polix:audit`,
+in Claude Code, the skills `/polix:workflow`, `/polix:rule`, `/polix:risk`, `/polix:doctor`, `/polix:initialize`,
+`/polix:task`, `/polix:think`, `/polix:grill-me`, `/polix:spec`, `/polix:build`, `/polix:build-with-agents`, `/polix:review`, `/polix:audit`,
 `/polix:architecture`, `/polix:synthesize`, `/polix:improving-agent-context`, `/polix:writing-skills` and `/polix:writing-agents` and the agents `polix:builder`, `polix:verifier`,
 `polix:reviewer`, `polix:critic` and `polix:auditor`.
 Run those skills and agents only when the user or the workflow of polix asks for them, never on your own initiative.
