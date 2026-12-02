@@ -33,7 +33,7 @@ func embedded(t *testing.T) map[string][]byte {
 
 func TestPluginNames(t *testing.T) {
 	p := Plugin{Embedded: embedded(t), Version: "1"}
-	if got := strings.Join(p.Skills(), " "); got != "architecture audit brainstorming build build-with-agents doctor grill-me improving-agent-context init probe review risk rule spec synthesize task think workflow writing-agents writing-skills" {
+	if got := strings.Join(p.Skills(), " "); got != "architecture audit brainstorming build build-with-agents doctor grill-me improving-agent-context init probe review risk rule simplify spec synthesize task think workflow writing-agents writing-skills" {
 		t.Fatalf("skills: %s", got)
 	}
 	want := "auditor builder critic reviewer verifier"
