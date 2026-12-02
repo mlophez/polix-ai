@@ -62,7 +62,7 @@ on:
           ## SESSION
           - Be concise: answer what was asked, without preamble, summaries or suggestions nobody asked for.
           - Do not be proactive: do only what the user asks, and ask before anything beyond it.
-          - Never invoke a skill unless the user asks for it explicitly.
+          - Never invoke a skill proactively: only when the user or a message of polix asks for it.
 
   skill:
     - when:
@@ -81,7 +81,7 @@ on:
       action:
         block: |
           /{skill} needs a /polix:grill-me first in this session.
-          Do not run /{skill} yet: ask the user to run /polix:grill-me, then /{skill} again.
+          Do not run /{skill} yet: invoke /polix:grill-me, then /{skill} again.
 
     - when: { skill: [spec, "*:spec"] }
       action:
@@ -103,7 +103,7 @@ on:
       action:
         block: |
           Editing source code needs a /polix:grill-me first in this session.
-          Do not edit {path} yet: ask the user to run /polix:grill-me.
+          Do not edit {path} yet: invoke /polix:grill-me.
 
   pre_commit:
     - when: { not: { actor: session } }
