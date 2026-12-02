@@ -9,8 +9,10 @@ Only facts that rarely change: never versions, counts, lists that grow (modules,
 When a fact would go stale with the next feature, write the convention that produces it, or leave it to docs/.
 It describes how the project is; the rules on how to write its code go to the folder of rules (<path>/rules/).
 Under 100 lines.
-Only the initialize skill, a human, or the rule skill removing the rules it migrates out of it changes this file.
-Any other skill or agent reports the change it needs instead. -->
+Never remove the fixed lines below the title. -->
+
+Only the initialize skill, a human or the rule skill (migrating rules out) changes this file.
+Any other skill or agent reports the change it needs instead.
 
 ## Purpose
 

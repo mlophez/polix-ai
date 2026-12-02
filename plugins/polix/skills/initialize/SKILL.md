@@ -68,7 +68,7 @@ State the origin of each proposal (e.g. "inferred from pyproject.toml").
 - Follow [context.md](context.md) and [readme.md](readme.md): keep their headings and fixed text.
 - Replace every `<...>` with what it describes.
 - Replace every `<!-- ... -->` guidance comment with its content, following the conditions it states.
-- Keep the first comment of [context.md](context.md) as is in `AGENTS.md`: it says only this skill or a human edits it.
+- Write no comment in `AGENTS.md` nor `README.md`: the guidance comments are for this skill only.
 - Keep verbatim, after the last section, the sections of the current `AGENTS.md` the user kept at Step 2.
   A tool may have added one, such as how to install it; they are the only sections outside [context.md](context.md).
 - Write in English; cut every word that adds no fact.

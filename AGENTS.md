@@ -1,16 +1,7 @@
 # Polix AI
 
-<!-- Fixed structure, general context only.
-Never add, remove, rename or reorder the # and ## headings of this file, nor add ### subsections.
-Only the sections kept from an earlier AGENTS.md follow the last one, as they were.
-Every section holds only bullets, one fact per item, with exact values.
-Every item is a short summary on a single line of at most 120 characters, never wrapped; the detail belongs in docs/.
-Only facts that rarely change: never versions, counts, lists that grow (modules, domains, services), states or dates.
-When a fact would go stale with the next feature, write the convention that produces it, or leave it to docs/.
-It describes how the project is; the rules on how to write its code go to the folder of rules (ai/rules/).
-Under 100 lines.
-Only the initialize skill, a human, or the rule skill removing the rules it migrates out of it changes this file.
-Any other skill or agent reports the change it needs instead. -->
+Only the initialize skill, a human or the rule skill (migrating rules out) changes this file.
+Any other skill or agent reports the change it needs instead.
 
 ## Purpose
 
