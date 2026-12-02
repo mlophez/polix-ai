@@ -1416,8 +1416,9 @@ Used by `skill`, `started` and the `pattern` of `forbidden_skills`. A skill glob
 of the skill, with case on every platform:
 
 - `*` matches any text, colons included; every other character matches itself.
-- `spec` matches only `spec`, `polix:spec` only `polix:spec`, `*:spec` any prefixed `spec`, and `*spec` both.
-- A name without the prefix of its plugin never matches the skill inside the plugin: write `*name` to match both.
+- A name without a colon matches the skill bare or inside any plugin: `spec` matches `spec` and `polix:spec`.
+- A leading colon matches only the bare skill: `:spec` matches only `spec`.
+- Any other colon pins the plugin: `polix:spec` matches only `polix:spec`.
 
 ## How an event is evaluated
 

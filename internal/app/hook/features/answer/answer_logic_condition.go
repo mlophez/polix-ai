@@ -86,14 +86,22 @@ func (r *pass) condAgents(k string, all workflow.Cond, scope []string) bool {
 
 // skillMatches reports whether one of names, read as a skill glob, matches the whole full name of the skill: `*`
 // matches any text, colons included, and every other character itself, with case on every platform, since skill names
-// are not file names. So spec matches only spec, *:spec any prefixed spec and *spec both. A blank name, or a skill
-// without a name, never matches.
+// are not file names. A name without a colon matches the skill bare or inside any plugin, so spec matches spec and
+// polix:spec; a leading colon matches only the bare skill, so :spec matches only spec; any other colon pins the plugin,
+// so polix:spec matches only polix:spec. A blank name, or a skill without a name, never matches.
 func skillMatches(names []string, skill string) bool {
 	if strings.TrimSpace(skill) == "" {
 		return false
 	}
 	for _, n := range names {
-		if strings.TrimSpace(n) != "" && skillGlob(n).MatchString(skill) {
+		bare, strict := strings.CutPrefix(n, ":")
+		if strings.TrimSpace(bare) == "" {
+			continue
+		}
+		if skillGlob(bare).MatchString(skill) {
+			return true
+		}
+		if !strict && !strings.Contains(n, ":") && skillGlob("*:"+n).MatchString(skill) {
 			return true
 		}
 	}

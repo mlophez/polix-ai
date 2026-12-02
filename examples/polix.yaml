@@ -589,8 +589,9 @@ on:
   # skill: a skill starts, typed by the user (/spec, /tmp is full) or invoked by the agent through the tool Skill. It
   # comes right after the prompt of a typed skill, and a block refuses the skill (a typed one, with its prompt). Its
   # conditions: skill, a name or a list of names, each a skill glob compared with the whole full name of the skill as
-  # it came (polix:spec): * matches any text, colons included, with case, so `spec` matches only spec, `*:spec` any
-  # prefixed spec and `*spec` both; a blank name never holds. {skill} expands to the name as it came, and polix config
+  # it came (polix:spec): * matches any text, colons included, with case; a name without a colon also matches inside
+  # any plugin (`spec` matches spec and polix:spec), a leading colon only the bare skill (`:spec`), and any other colon
+  # pins the plugin (`polix:spec`); a blank name never holds. {skill} expands to the name as it came, and polix config
   # check rejects it on any other event. Every inject acts every time the skill starts, as on start and post_commit,
   # so always has no effect and a skill run many times repeats its context.
   # Two limits. A typed skill is detected by the shape of the prompt, never by looking skills up on disk: a slash,

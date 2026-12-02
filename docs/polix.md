@@ -900,9 +900,10 @@ Conditions:
 - `branch`: the current branch matches a regular expression.
 - `skill`: one of the names given (a text or a list) matches the full name of the skill that starts, as it came
   with the prefix of its plugin (`polix:spec`). Each name is a skill glob compared with the whole full name: `*`
-  matches any text, colons included, and the rest matches itself, with case. So `spec` matches only `spec`,
-  `polix:spec` only `polix:spec`, `*:spec` any prefixed `spec` and `*spec` both; `polix:spec` does not match a typed
-  `/spec`, which comes as `spec`. A blank name never holds. Only on `skill`.
+  matches any text, colons included, and the rest matches itself, with case. A name without a colon also matches
+  inside any plugin, so `spec` matches `spec` and `polix:spec`; a leading colon matches only the bare skill, so
+  `:spec` matches only `spec`; any other colon pins the plugin, so `polix:spec` matches only `polix:spec`, and does not
+  match a typed `/spec`, which comes as `spec`. A blank name never holds. Only on `skill`.
 - `var`: a variable of `vars` has a value.
 - `path`: the edited path matches a glob (or a list), also of a file git ignores; only on `pre_edit` and
   `post_edit`. On macOS and Windows,

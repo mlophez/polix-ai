@@ -239,14 +239,19 @@ func skillEval(t *testing.T, yaml, name string) hook.Evaluation {
 }
 
 // AC-01 of plan 006: a name is a skill glob compared with the whole full name, where * matches any text, colons
-// included, with case; a blank name or a blank skill never matches.
+// included, with case; a name without a colon also matches inside any plugin and a leading colon only the bare
+// skill; a blank name or a blank skill never matches.
 func TestSkillMatches(t *testing.T) {
 	cases := []struct {
 		name, skill string
 		want        bool
 	}{
 		{"spec", "spec", true},
-		{"spec", "polix:spec", false},
+		{"spec", "polix:spec", true},
+		{"spec", "polix:spectre", false},
+		{":spec", "spec", true},
+		{":spec", "polix:spec", false},
+		{":", "spec", false},
 		{"polix:spec", "polix:spec", true},
 		{"polix:spec", "spec", false},
 		{"*:spec", "polix:spec", true},
@@ -277,14 +282,15 @@ func TestSkillMatches(t *testing.T) {
 }
 
 // AC-01 of plan 006: the condition skill holds when one of its names, read as a skill glob, matches the whole full
-// name; never on another name, on a name that only starts with one of them, nor with a bare name on a prefixed skill.
+// name; a name without a colon also inside any plugin; never on another name nor on a name that only starts with one.
 func TestConditionSkill(t *testing.T) {
 	cases := []struct {
 		cond, skill string
 		want        bool
 	}{
 		{`"polix:spec"`, "polix:spec", true},
-		{"spec", "polix:spec", false},
+		{"spec", "polix:spec", true},
+		{`":spec"`, "polix:spec", false},
 		{"spec", "spec", true},
 		{`[polix:build, "*:spec"]`, "polix:spec", true},
 		{`[polix:build, "*:spec"]`, "other:spec", true},

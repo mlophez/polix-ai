@@ -1089,12 +1089,14 @@ func TestSkillEventActor(t *testing.T) {
 }
 
 // CUJ-06 and AC-01 of plan 006: through the tool Skill, the condition skill matches each name as a skill glob of the
-// full name, and any name of a list; a bare name never matches the prefixed skill, nor a name that only starts with it.
+// full name, and any name of a list; a name without a colon matches inside any plugin, a leading colon only the bare
+// skill, and never a name that only starts with it.
 func TestSkillEventMatchesFullName(t *testing.T) {
 	cases := []struct {
 		when, skill, want string
 	}{
-		{"{ skill: spec }", "polix:spec", ""},
+		{"{ skill: spec }", "polix:spec", "Skill polix:spec started."},
+		{`{ skill: ":spec" }`, "polix:spec", ""},
 		{`{ skill: "*:spec" }`, "polix:spec", "Skill polix:spec started."},
 		{`{ skill: "*spec" }`, "polix:spec", "Skill polix:spec started."},
 		{`{ skill: "polix:spec" }`, "polix:spec", "Skill polix:spec started."},
@@ -1434,8 +1436,8 @@ func TestStartedCondition(t *testing.T) {
 			}
 		}
 	})
-	t.Run("a glob of the full name matches and the bare name does not", func(t *testing.T) {
-		for name, code := range map[string]int{`"*:build"`: 0, `"*build"`: 0, "build": 2} {
+	t.Run("a glob of the full name and a name without a colon match, a leading colon does not", func(t *testing.T) {
+		for name, code := range map[string]int{`"*:build"`: 0, `"*build"`: 0, "build": 0, `":build"`: 2} {
 			port := &fakePort{yaml: "version: 1\non:\n  pre_edit:\n    - when: { not: { started: " + name + " } }\n" +
 				"      action: { block: \"no\" }\n"}
 			if _, err := run(context.Background(), port, claudeRequest(skillCall(`{"skill":"polix:build"}`, ""))); err != nil {
@@ -1544,9 +1546,9 @@ func TestForbiddenSkills(t *testing.T) {
 	}
 }
 
-// CUJ-03 and AC-04 of plan 006: the pattern simplify forbids only the generic skill, so polix:simplify starts.
+// CUJ-03 and AC-04 of plan 006: the pattern :simplify forbids only the generic skill, so polix:simplify starts.
 func TestForbiddenSkillsPrefixed(t *testing.T) {
-	port := &fakePort{yaml: forbiddenSkills("    - pattern: simplify\n      reason: \"Use polix:simplify.\"\n")}
+	port := &fakePort{yaml: forbiddenSkills("    - pattern: \":simplify\"\n      reason: \"Use polix:simplify.\"\n")}
 	res, err := run(context.Background(), port, claudeRequest(skillCall(`{"skill":"polix:simplify"}`, "")))
 	if err != nil || res.Code != 0 || res.Stderr != "" {
 		t.Fatalf("polix:simplify: %+v %v", res, err)

@@ -36,10 +36,7 @@ guardrails:
     - pattern: code-review
       reason: Use polix:review.
 
-    - pattern: "*:code-review"
-      reason: Use polix:review.
-
-    - pattern: simplify
+    - pattern: ":simplify"
       reason: Use polix:simplify.
 
   format_on_edit:
@@ -66,8 +63,8 @@ on:
 
   skill:
     - when:
-        skill: [build, build-with-agents, "*:build", "*:build-with-agents"]
-        started: [spec, "*:spec"]
+        skill: [build, build-with-agents]
+        started: spec
       action:
         block: |
           This session wrote the plan with polix:spec: the build never runs in it.
@@ -76,18 +73,18 @@ on:
           - Same terminal: `/model sonnet`, then `/clear`, then `/{skill}`
 
     - when:
-        skill: [spec, "*:spec", build, build-with-agents, "*:build", "*:build-with-agents"]
-        not: { started: [grill-me, "*:grill-me"] }
+        skill: [spec, build, build-with-agents]
+        not: { started: grill-me }
       action:
         block: |
           /{skill} needs a /polix:grill-me first in this session.
           Do not run /{skill} yet: invoke /polix:grill-me, then /{skill} again.
 
-    - when: { skill: [spec, "*:spec"] }
+    - when: { skill: spec }
       action:
         inject: { file: ai/spec.md }
 
-    - when: { skill: [build, build-with-agents, "*:build", "*:build-with-agents"] }
+    - when: { skill: [build, build-with-agents] }
       action:
         inject: { file: ai/build.md }
 
@@ -99,11 +96,20 @@ on:
   pre_edit:
     - when:
         path: "*.go"
-        not: { started: [grill-me, "*:grill-me"] }
+        not: { started: grill-me }
       action:
         block: |
           Editing source code needs a /polix:grill-me first in this session.
           Do not edit {path} yet: invoke /polix:grill-me.
+
+    - when:
+        started: grill-me
+        path: "*.go"
+        not: { started: [build, build-with-agents] }
+      action:
+        block: |
+          Editing source code needs /polix:build in this session.
+          Do not edit {path} yet: invoke /polix:build.
 
   pre_commit:
     - when: { not: { actor: session } }
