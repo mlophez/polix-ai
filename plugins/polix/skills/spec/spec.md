@@ -1,5 +1,4 @@
 ---
-branch: <the git branch the plan builds on>
 status: planned
 reference: <the ticket, issue, task file or link the change comes from, or none>
 artifacts: []

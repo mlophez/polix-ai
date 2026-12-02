@@ -1,7 +1,7 @@
 ---
 name: spec
 description: >
-  Writes an outcome-driven plan, on a new branch, in the folder of plans from the brief the skill grill-me confirms.
+  Writes an outcome-driven plan in the folder of plans from the brief the skill grill-me confirms.
   It writes the tasks that build it, has the subagent critic review it, and never runs in plan mode, codes nor commits.
   It runs only when the user asks for it.
 user-invocable: true
@@ -11,7 +11,7 @@ argument-hint: "[what to plan, e.g. add retries to the webhook sender, and where
 
 # Planning
 
-Turn a request into a plan file that an executor builds task by task in order, knowing only the plan and the code.
+Turn a request into a plan file that an executor builds task by task, knowing only the plan and the code.
 The folders of plans, of rules and of tasks are those the project names in `AGENTS.md`, `CLAUDE.md` or the session.
 Without one, they are `ai/plans/`, `ai/rules/` and `ai/tasks/` below the root.
 
@@ -22,8 +22,8 @@ Without one, they are `ai/plans/`, `ai/rules/` and `ai/tasks/` below the root.
 - The skill `grill-me`, which interviews the user each time the brief opens or reopens.
   From a plugin, it and the subagent below carry its prefix, as `<plugin>:grill-me` and `<plugin>:critic`.
   Without the Skill tool, as in Codex, read `../grill-me/SKILL.md` next to this skill and follow it in this session.
-- The subagent `critic`, which reviews the plan at Step 6.
-  Without it, as in Codex, read `../../agents/critic.md` next to this skill and follow it yourself at Step 6.
+- The subagent `critic`, which reviews the plan at Step 5.
+  Without it, as in Codex, read `../../agents/critic.md` next to this skill and follow it yourself at Step 5.
   Follow it in a pass apart from the writing, reading only the plan file.
   The critique is then not independent: say so in `Pending`.
 
@@ -46,7 +46,7 @@ Without one, they are `ai/plans/`, `ai/rules/` and `ai/tasks/` below the root.
 
 ## Output
 
-- **Plan**: the path of the plan file, its `status` and its `branch`; Step 7 already showed its outcome.
+- **Plan**: the path of the plan file, its `status`; Step 6 already showed its outcome.
 - **Decisions**: every decision of the plan with `source: delegated`, or "none".
 - **Next steps**: adjust the plan, or build, verify and review it with the skill `build`.
 - **Pending**: open blockers and stale or missing docs, with the skill `rule` when rules are missing.
@@ -56,12 +56,13 @@ Without one, they are `ai/plans/`, `ai/rules/` and `ai/tasks/` below the root.
 
 ## Limits
 
-- Never plan in plan mode, nor call `EnterPlanMode`, since the skill writes the plan file and creates its branch.
+- Never plan in plan mode, nor call `EnterPlanMode`, since the skill writes the plan file.
   Started in plan mode, stop and tell the user to leave it and run the skill again.
-- Approval never starts the build: Step 8 still applies.
+- Approval never starts the build: Step 7 still applies.
 - Never ask the user a decision of the plan yourself: `grill-me` asks them (see Steps 2 and 6).
-  Ask the user only what `Input` leaves open, the existing branch of Step 4 and the approval of Step 7.
-- Write only the plan file and its task's frontmatter, create only the branch of Step 4, run only the project's checks.
+  Ask the user only what `Input` leaves open and the approval of Step 6.
+- Write only the plan file and its task's frontmatter, and run only the project's checks.
+- Never create nor switch branches, commit nor push: the plan is written on the current branch.
 - Define tasks, never code: no snippets, implementations or signatures (see `Plan file`).
 - One plan is one change, delivered whole: never phases or follow-up plans.
 - Reference the rules of the folder of rules by id in the `Rules` of each task, never restate them.
@@ -77,15 +78,14 @@ Plan progress:
 - [ ] Step 1: Resolve the request, the brief and the plan to adjust, if any (see `Input`).
 - [ ] Step 2: Get the confirmed brief from `grill-me` (see Step 2).
 - [ ] Step 3: Read the project context and the code the tasks will change (see Step 3).
-- [ ] Step 4: Create the branch of a new plan (see Step 4).
-- [ ] Step 5: Write the plan file from the brief and the code (see Step 5).
-- [ ] Step 6: Have `critic` review the plan once, and fix what it finds (see Step 6).
-- [ ] Step 7: Show the user the outcome of the plan and ask for approval (see Step 7).
-- [ ] Step 8: Report (see `Output`), stop and return control to the user.
+- [ ] Step 4: Write the plan file from the brief and the code (see Step 4).
+- [ ] Step 5: Have `critic` review the plan once, and fix what it finds (see Step 5).
+- [ ] Step 6: Show the user the outcome of the plan and ask for approval (see Step 6).
+- [ ] Step 7: Report (see `Output`), stop and return control to the user.
 ```
 
-Never reach Step 7 before Step 6 is done: the critique is what the approval relies on.
-Every time `grill-me` reopens the brief, update the sections it changes, then run Step 6 again whole.
+Never reach Step 6 before Step 5 is done: the critique is what the approval relies on.
+Every time `grill-me` reopens the brief, update the sections it changes, then run Step 5 again whole.
 When adjusting a plan, follow `Adjusting a plan` at every step.
 
 ### Step 2: Get the confirmed brief from `grill-me`
@@ -95,7 +95,7 @@ When adjusting a plan, follow `Adjusting a plan` at every step.
    Give as its `Known` the facts and decisions the conversation or the task file already settle.
    When adjusting a plan, give the plan's current sections as its `Adjust`, with what the adjustment changes.
 3. Wait for the brief the user confirms, then go on with Step 3 of this checklist.
-   Its `Pending` decisions go to `Pending`, and Step 7 never sets `status: approved` while one is open.
+   Its `Pending` decisions go to `Pending`, and Step 6 never sets `status: approved` while one is open.
 
 ### Step 3: Read the project context and the code the tasks will change
 
@@ -108,17 +108,7 @@ When adjusting a plan, follow `Adjusting a plan` at every step.
 5. The code wins over the docs and the brief when they disagree.
    A gap that changes a decision of the brief reopens it with `grill-me`; any other gap goes to `Pending`.
 
-### Step 4: Create the branch of a new plan
-
-1. When adjusting a plan, skip this step: the plan keeps its `branch`.
-2. Name the branch as the plan file's path (see `Plan file`) without its extension, unless `AGENTS.md` or
-   `CLAUDE.md` names a convention.
-3. When the branch exists locally (`git branch --list <name>`) or on a remote (`git branch -r --list '*/<name>'`),
-   stop and ask the user whether to switch to it or take another name, which the plan file takes too.
-4. Create it from the current branch with `git switch -c <name>`, so the uncommitted changes go with it.
-   Switch to an existing branch the user chose with `git switch <name>`.
-
-### Step 5: Write the plan file from the brief and the code
+### Step 4: Write the plan file from the brief and the code
 
 1. Create the plan file from [spec.md](spec.md) (see `Plan file`).
    Or open the plan to adjust and edit it as `Adjusting a plan` says.
@@ -126,7 +116,7 @@ When adjusting a plan, follow `Adjusting a plan` at every step.
    Follow `Request`, `Outcome`, `Acceptance criteria`, `Tasks`, `High risk` and `Checks` for its form.
 3. A section that needs a decision the brief does not settle is a reopened brief: invoke `grill-me` with `Adjust`.
 
-### Step 6: Have `critic` review the plan once, and fix what it finds
+### Step 5: Have `critic` review the plan once, and fix what it finds
 
 1. Launch the subagent `critic` with the prompt of `Critic prompt`, and wait for its report.
 2. Sort each finding of the report:
@@ -140,7 +130,7 @@ When adjusting a plan, follow `Adjusting a plan` at every step.
    What the report leaves open, unfixed or unanswered, goes to `Pending`.
    Write each finding there with its severity and its first words.
 
-### Step 7: Show the user the outcome of the plan and ask for approval
+### Step 6: Show the user the outcome of the plan and ask for approval
 
 - Write as text, in the language of the session, the final result the plan builds, with the path of the plan.
   It is the summary of `Overview`, the `Interface` and the journeys, `Scope` and the titles of the criteria.
@@ -151,7 +141,7 @@ When adjusting a plan, follow `Adjusting a plan` at every step.
 - With a deferred decision open, reopen it with `grill-me` first; while it stays open, never offer to approve.
 - Approved: set `status: approved`, and nothing else.
 - Adjust: invoke `grill-me` with the comments as its `Adjust`, keeping `status: planned`.
-  Then update the sections, run Step 6 and show the result again.
+  Then update the sections, run Step 5 and show the result again.
 - Without an answer, leave `status: planned` and say in `Pending` that the plan waits for approval.
 
 ## References
@@ -344,7 +334,7 @@ Without one, plan the tests the work of each task needs, and none for a task no 
 
 ### Critic prompt
 
-What to send `critic` at Step 6, in the language of the session, and nothing else:
+What to send `critic` at Step 5, in the language of the session, and nothing else:
 
 ```text
 Plan: <the path of the plan file>
@@ -361,7 +351,6 @@ Plan: <the path of the plan file>
   - A task's summary never repeats its fields.
 - Write plain English in short, whole sentences, with the connectors that tie them: so, but, then, because.
   Prefer the possessive and compound nouns to chains of "of".
-  For example, "the line's exit code" or "the interview answer", never "the exit code of the line".
 - An enumeration is a list, one item per line, never a chain of sentences that start with "Also".
 - Use a term as `Terms` defines it, and define in `Terms` every term a reviewer new to the request would not know.
 
@@ -401,13 +390,13 @@ The body is Markdown, in the order of the headings of spec.md:
 - The fields of an item are a list of `**Name**: value`, as spec.md shows them.
 - A list of ids or paths is written inline, separated by commas: `CUJ-01, CUJ-02`.
 
-Create the file at Step 5 from [spec.md](spec.md), with its headings in its order.
-Write `status: planned` and `created` first, and fill each section as Step 5 writes it.
-By the end of Step 5, every `<...>` is replaced and every comment of the template is deleted.
+Create the file at Step 4 from [spec.md](spec.md), with its headings in its order.
+Write `status: planned` and `created` first, and fill each section as Step 4 writes it.
+By the end of Step 4, every `<...>` is replaced and every comment of the template is deleted.
 
 The fields of the frontmatter, beyond what their placeholders say:
 
-- `status`: `planned` when you write the plan, and `approved` once the user approves it (see Step 7).
+- `status`: `planned` when you write the plan, and `approved` once the user approves it (see Step 6).
   The build moves it to `in-progress`, then to `review` or `blocked`.
   From `review`, the build moves it to `done` once the user closes it in its triage.
 - `risk`: its `level` and the `reason` for it, in one line.
@@ -418,9 +407,8 @@ The fields of the frontmatter, beyond what their placeholders say:
   Each name appears once, and only these three.
   A value the user gives wins, and `inherit` leaves it to the frontmatter of the agent.
   Propose builder `sonnet`, verifier `sonnet` and reviewer `opus`, all three with `effort: medium`, at every
-  `risk.level`, and show them at Step 7 so the user may change them.
+  `risk.level`, and show them at Step 6 so the user may change them.
 - `reference`: the ticket, issue or link of the request or the conversation, or `none`; never invent one.
-- `branch`: the branch Step 4 created or switched to for the plan; the build switches to it first.
 - `artifacts`: the external resources of the change the user gives or the conversation names, or `[]`.
   Each is the link or path of an artifact of Claude Design, a prototype, a diagram, a mock-up or a document.
   Never invent one.
@@ -449,8 +437,8 @@ Set back to `pending` in `acceptance` a criterion that changes, or that a task t
 Never rewrite a task `done` in `tasks`: it is built, so what changes it goes in a new task.
 Rewrite in place a task `pending`, `departed` or `blocked`, and set it `pending`.
 Add a new task after the last one, and to `tasks`; never renumber the tasks, since the files of the passes name them.
-With a task not `done`, set `status` back to `planned` until the user approves the adjustment (see Step 7).
-Recompute `risk`, never `created`, `branch` nor `stats`.
+With a task not `done`, set `status` back to `planned` until the user approves the adjustment (see Step 6).
+Recompute `risk`, never `created` nor `stats`.
 Keep `agents` as it is, even when `risk.level` changes, since the user may have chosen them.
 Add the new `artifacts`.
 Never edit nor delete a file of a pass.

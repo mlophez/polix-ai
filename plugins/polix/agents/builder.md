@@ -29,9 +29,6 @@ You work in a context of your own: you do not see the conversation that launched
 The prompt names:
 
 - **Plan**: the path of the plan file.
-- **Branch**: the branch to build on, the `branch` of the plan, or "current".
-  When `git branch --show-current` is not that branch, stop before any change and report it in `Pending`.
-  Never switch branches yourself: the session that launched you does it.
 - **Task**: the one task to build, or "none" when you work on an iteration.
 - **Base**: the short hash of the commit the task started from, or "none" with `final`.
   The build commits each round of a task, so `git diff <Base>` is the whole task and `git diff HEAD` this round.

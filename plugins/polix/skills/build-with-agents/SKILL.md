@@ -41,10 +41,6 @@ Without one, they are `ai/plans/`, `ai/rules/`, `ai/reports/` and `ai/tasks/` be
   ask the user to commit or stash them.
   Never stash, commit nor discard them yourself.
   Only a plan `in-progress` or `blocked` starts with changes: they are the work of the run it resumes (see `Resume`).
-- **Branch**: the `branch` of the plan.
-  When the current branch (`git branch --show-current`) is another one, switch to it with `git switch <branch>`.
-  When the branch exists neither locally nor on a remote, stop and tell the user; never create it.
-  A plan without `branch` builds on the current branch.
 - **Approval**: a plan with `status: planned` is not approved.
   Stop and ask the user to approve it; never approve it yourself.
 - **Resume**: a plan `in-progress` was interrupted, and a plan `blocked` waited for a person.
@@ -55,7 +51,7 @@ Without one, they are `ai/plans/`, `ai/rules/`, `ai/reports/` and `ai/tasks/` be
 
 ## Output
 
-- **Plan**: the path of the plan file, its `status` and the branch it was built on.
+- **Plan**: the path of the plan file, its `status` and the branch it was built on, the current one.
 - **Tasks**: each task with its `status`: `done` with its evidence and commit, `departed` or `blocked` and why.
 - **Commits**: each commit of the run, its short hash and subject; none is pushed.
 - **Changes**: the files changed, by task and by finding.
@@ -87,8 +83,7 @@ Without one, they are `ai/plans/`, `ai/rules/`, `ai/reports/` and `ai/tasks/` be
   You set the plan `done` only when the user closes it in the triage (see `Triage`).
 - Edit the frontmatter with targeted edits that keep it valid YAML, never writing the plan again whole.
 - Commit only as `Commits` says, each task and each round of `final`: never push, stash, reset, amend, rebase nor create
-  branches.
-  The only checkout is the switch to the plan's `branch` in Step 1 (see `Input`).
+  branches, nor switch branches: the plan builds on the current branch.
 - Write the status and the evidence of the tasks and findings as the builder reports them, never your own.
   Still, count nothing as verified on the builder's word: only the verifier's report closes the whole plan.
 - Never send a task back to the builder for a finding of the reviewer, nor launch the builder on one: you only note
@@ -102,7 +97,7 @@ Copy this checklist and track your progress:
 
 ```text
 Build progress:
-- [ ] Step 1: Resolve the plan, the clean tree, its branch, its approval, the first task and resume (see `Input`).
+- [ ] Step 1: Resolve the plan, the clean tree, its approval, the first task and resume (see `Input`).
   Read the plan whole, and the files of its passes when it has any (see `Passes`).
 - [ ] Step 2: Show the user the tasks to build, in order, and go on without waiting.
 - [ ] Step 3: Set the plan `in-progress` (see `Status`), its `stats.start` and `stats.iterations` (see `Plan stats`).
@@ -414,7 +409,6 @@ Send the builder this block, in the language of the session:
 
 ```text
 Plan: <path of the plan file>
-Branch: <the branch of Step 1, or "current" for a plan without `branch`>
 Task: <id and title of the one task to build, or "none" when it works on an iteration>
 Base: <the short hash of the task base, or "none" with final>
 Iteration: <the path of the file of the iteration to work on, its task and findings, or "none">
