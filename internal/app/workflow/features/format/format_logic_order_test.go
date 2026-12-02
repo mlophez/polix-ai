@@ -486,3 +486,22 @@ func TestFormatErrors(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+// CUJ-01: the map form of requirements is written with programs before variables, each list in its order, and the
+// short form stays a list.
+func TestFormatOrderRequirementsMap(t *testing.T) {
+	src := `version: 1
+requirements:
+  variables: [GITHUB_TOKEN, NPM_TOKEN]
+  programs: [golangci-lint, go]
+`
+	want := `version: 1
+requirements:
+  programs: [golangci-lint, go]
+  variables: [GITHUB_TOKEN, NPM_TOKEN]
+`
+	got, err := formatData([]byte(src))
+	if err != nil || string(got) != want {
+		t.Fatalf("got: %v\n%s\nwant:\n%s", err, got, want)
+	}
+}

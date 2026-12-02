@@ -130,11 +130,20 @@ func workflowFile(i setup.Inspection) []setup.Finding {
 	return f
 }
 
-// requirements checks that the PATH runs every program the workflow requires, git included (workflow.Programs): a
-// warning per program it does not run, each once and in the order of Programs, or one OK line when it runs them all;
-// nothing without requirements or with a workflow that cannot be used. A missing program never fails the report.
+// requirements checks the requirements of the workflow: the programs first, then the environment variables (see
+// programs and variables). Nothing with a workflow that cannot be used. A missing requirement never fails the report.
 func requirements(i setup.Inspection) []setup.Finding {
-	if i.WorkflowErr != nil || len(i.Workflow.Requirements) == 0 {
+	if i.WorkflowErr != nil {
+		return nil
+	}
+	return append(programs(i), variables(i)...)
+}
+
+// programs checks that the PATH runs every program the workflow requires, git included (workflow.Programs): a warning
+// per program it does not run, each once and in the order of Programs, or one OK line when it runs them all; nothing
+// without programs.
+func programs(i setup.Inspection) []setup.Finding {
+	if len(i.Workflow.Requirements) == 0 {
 		return nil
 	}
 	var f []setup.Finding
@@ -150,6 +159,30 @@ func requirements(i setup.Inspection) []setup.Finding {
 	}
 	if len(f) == 0 {
 		return found(setup.LevelOK, "requirements", "%d programs of requirements on the PATH", len(seen))
+	}
+	return f
+}
+
+// variables checks that the environment sets every variable the workflow requires: a warning per variable not set,
+// each once and in file order, or one OK line when all are set; nothing without variables. It names the variables,
+// never their values.
+func variables(i setup.Inspection) []setup.Finding {
+	if len(i.Workflow.Variables) == 0 {
+		return nil
+	}
+	var f []setup.Finding
+	seen := map[string]bool{}
+	for _, v := range i.Workflow.Variables {
+		if seen[v] {
+			continue
+		}
+		seen[v] = true
+		if !i.Variables[v] {
+			f = append(f, found(setup.LevelWarn, "requirements", "%s is not set: %s requires it", v, workflow.File)...)
+		}
+	}
+	if len(f) == 0 {
+		return found(setup.LevelOK, "requirements", "%d environment variables of requirements are set", len(seen))
 	}
 	return f
 }

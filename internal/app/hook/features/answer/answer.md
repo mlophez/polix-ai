@@ -407,7 +407,13 @@ The rules it follows, as before this use case:
     session (`ObservesStart` holds with requirements, so `start` writes it) or when the set of missing programs changes,
     its skip is logged as a `skip` decision of the action `requirements`, and a refused prompt does not write it. It
     never blocks. `start` never looks the programs up; without `requirements` nothing is looked up, and with every
-    program found nothing is told.
+    program found nothing is told. The environment variables of `requirements` (`workflow.Workflow.Variables`) are
+    looked up the same way (`hook.Step.Variables`, answered by `Unset`, which tests each value for emptiness only and
+    never returns it); with only variables, no program is looked up. Unset variables join the same context, after the
+    programs, as `These environment variables that polix.yaml requires are not set: <names>.`, and the context then
+    ends with `Before doing anything else, tell the user which ones are missing and propose how to install or set them;
+    install or set nothing without the user's approval.`; its key names the missing programs, then the unset
+    variables. With only programs missing, the text and the key are those above.
 15. The messages for the user (`agent.Answer.Warnings`: the notices of `notify`, the warnings of the pass and of the
     call, such as a log that cannot be read or an unknown hash, the warning of the loop guard and that of a workflow
     that cannot be used)
@@ -551,6 +557,8 @@ fact.
   common directory, objects and refs are each another file than ours by `os.SameFile`, so a linked worktree of this
   one or a repository linking into ours is not); an error reads as not, so it runs detached from the cancellation
   of the caller.
+- `Unset`: the environment variables of those it is given that are undefined or empty, in their order, testing each
+  value for emptiness only and never returning it.
 - `Missing`: the programs of those it is given that the PATH does not run, in their order, through the field `Look`
   of the adapter, `exec.LookPath`, which `Command` sets: the PATH the hooks give polix, as a command of `run` is
   found; on Windows through the extensions of `PATHEXT`, so `go` finds `go.exe`. A failed lookup is a missing

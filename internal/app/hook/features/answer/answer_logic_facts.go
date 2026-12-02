@@ -236,6 +236,17 @@ func (r *pass) missing(programs []string) []string {
 	return nil
 }
 
+// unset returns the environment variables, of variables, that are not set. They are looked up once per call, so every
+// call asks for the same variables: those of polix.yaml.
+func (r *pass) unset(variables []string) []string {
+	if r.ev.Facts.HasUnset {
+		return r.ev.Facts.Unset
+	}
+	s := hook.Step{Variables: slices.Clone(variables)}
+	r.ask(s, s.Valid())
+	return nil
+}
+
 // contains reports whether a file matching the patterns holds want, at this epoch.
 func (r *pass) contains(patterns []string, want string) bool {
 	if r.waiting() {

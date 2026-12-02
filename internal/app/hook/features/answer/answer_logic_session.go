@@ -1,6 +1,7 @@
 package answer
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/mlophez/polix-ai/internal/app/agent"
@@ -83,34 +84,61 @@ func (r *pass) observeStart(start bool, ans agent.Answer) {
 	}
 }
 
-// requirements adds to ans the context of the programs of requirements, git included (workflow.Programs), the PATH does
-// not run, as a once-only inject of the session: at line 0, keyed by keyRequirements and the missing names, so it is
-// due again after a start of the session or when the set of missing programs changes. It is skipped, and the skip
-// logged, while not due; it is kept to be written as injected (see writeInjected), and it never blocks. Without
-// requirements it looks nothing up.
+// requirements adds to ans the context of the requirements the session lacks: the programs, git included
+// (workflow.Programs), the PATH does not run and the environment variables not set, undefined or empty. It is one
+// once-only inject of the session: at line 0, keyed by keyRequirements and the missing names, the programs first, so
+// it is due again after a start of the session or when the set of missing names changes. With only programs missing,
+// its text and its key are those of the programs alone. It is skipped, and the skip logged, while not due; it is kept
+// to be written as injected (see writeInjected), and it never blocks. Without requirements it looks nothing up, and it
+// never reads the value of a variable beyond whether it is set.
 func (r *pass) requirements(ans agent.Answer) agent.Answer {
-	if len(r.ev.Workflow.Requirements) == 0 {
+	w := r.ev.Workflow
+	if len(w.Requirements) == 0 && len(w.Variables) == 0 {
 		return ans
 	}
-	missing := r.missing(r.ev.Workflow.Programs())
-	if r.waiting() || len(missing) == 0 {
+	var missing, unset []string
+	if len(w.Requirements) > 0 {
+		missing = r.missing(w.Programs())
+	}
+	if !r.waiting() && len(w.Variables) > 0 {
+		unset = r.unset(w.Variables)
+	}
+	if r.waiting() || len(missing)+len(unset) == 0 {
 		return ans
 	}
-	names := strings.Join(missing, ", ")
+	names := strings.Join(append(slices.Clone(missing), unset...), ", ")
 	key := keyRequirements + names
 	due := r.due(0, key)
 	if r.waiting() {
 		return ans
 	}
 	if !due {
-		r.log(actionRequirements, 0, "skip", "the missing programs "+names+
+		what := "programs"
+		if len(unset) > 0 {
+			what = "requirements"
+		}
+		r.log(actionRequirements, 0, "skip", "the missing "+what+" "+names+
 			" were already told to "+r.ev.Event.Actor+" in this session")
 		return ans
 	}
 	r.injected = append(r.injected, passInject{line: 0, key: key})
-	return ans.Inform("These programs that polix.yaml requires are not on the PATH: " + names + ". Before doing " +
-		"anything else, tell the user which ones are missing and propose the commands that would install them; " +
-		"install nothing without the user's approval.")
+	return ans.Inform(requirementsText(missing, unset))
+}
+
+// requirementsText is the context of the missing programs and the unset variables: a sentence for each kind that
+// lacks something, then what the AI does about them. With only programs missing, it is the text of the programs alone.
+func requirementsText(missing, unset []string) string {
+	var text string
+	if len(missing) > 0 {
+		text = "These programs that polix.yaml requires are not on the PATH: " + strings.Join(missing, ", ") + ". "
+	}
+	if len(unset) == 0 {
+		return text + "Before doing anything else, tell the user which ones are missing and propose the commands " +
+			"that would install them; install nothing without the user's approval."
+	}
+	return text + "These environment variables that polix.yaml requires are not set: " + strings.Join(unset, ", ") +
+		". Before doing anything else, tell the user which ones are missing and propose how to install or set them; " +
+		"install or set nothing without the user's approval."
 }
 
 // guidance adds to ans the start context of the workflow (workflow.Workflow.SessionContext), rendered with the root

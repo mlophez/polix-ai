@@ -16,6 +16,7 @@ import (
 	"github.com/mlophez/polix-ai/internal/app/rule"
 	"github.com/mlophez/polix-ai/internal/app/setup"
 	"github.com/mlophez/polix-ai/internal/app/version"
+	"github.com/mlophez/polix-ai/internal/app/workflow"
 	"github.com/mlophez/polix-ai/internal/platform/git"
 	"github.com/mlophez/polix-ai/internal/platform/testenv"
 )
@@ -313,4 +314,20 @@ func readCache(t *testing.T, path string) string {
 		t.Fatal(err)
 	}
 	return string(data)
+}
+
+// AC-05: the findings name the variables, never a value of the environment.
+func TestDecideRequirementsNoValue(t *testing.T) {
+	const secret = "s3cr3t-value-never-shown"
+	t.Setenv("POLIX_TEST_SECRET", secret)
+	i := healthy(t)
+	i.Workflow = workflow.Workflow{Variables: []string{"POLIX_TEST_SECRET", "POLIX_TEST_UNDEFINED_X"}}
+	a := Adapter{}
+	i.Variables = map[string]bool{}
+	for _, v := range i.Workflow.Variables {
+		i.Variables[v] = a.VariableSet(context.Background(), v)
+	}
+	if got := text(Decide(i, false)); strings.Contains(got, secret) || !strings.Contains(got, "POLIX_TEST_UNDEFINED_X is not set") {
+		t.Fatalf("findings:\n%s", got)
+	}
 }

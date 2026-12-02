@@ -378,6 +378,30 @@ func TestDecideRequirements(t *testing.T) {
 	}
 }
 
+// CUJ-05: a variable not set is a warning in file order after the lines of the programs, all set give one OK line of
+// their own, and only variables give only theirs; never a failure.
+func TestDecideRequirementsVariables(t *testing.T) {
+	i := healthy(t)
+	i.Workflow = workflow.Workflow{Requirements: []string{"go"}, Variables: []string{"GITHUB_TOKEN", "HOME", "NPM_TOKEN"}}
+	i.Requirements = map[string]error{"go": nil, "git": nil}
+	i.Variables = map[string]bool{"HOME": true}
+	out := Decide(i, false)
+	if got := requirementLines(out); got != "ok 2 programs of requirements on the PATH\n"+
+		"warn GITHUB_TOKEN is not set: polix.yaml requires it\n"+
+		"warn NPM_TOKEN is not set: polix.yaml requires it\n" || out.Failed {
+		t.Fatalf("unset variables:\n%s", text(out))
+	}
+	i.Variables = map[string]bool{"HOME": true, "GITHUB_TOKEN": true, "NPM_TOKEN": true}
+	if got := requirementLines(Decide(i, false)); got != "ok 2 programs of requirements on the PATH\n"+
+		"ok 3 environment variables of requirements are set\n" {
+		t.Fatalf("all set:\n%s", got)
+	}
+	i.Workflow = workflow.Workflow{Variables: []string{"HOME"}}
+	if got := requirementLines(Decide(i, false)); got != "ok 1 environment variables of requirements are set\n" {
+		t.Fatalf("only variables:\n%s", got)
+	}
+}
+
 func TestFound(t *testing.T) {
 	if found("info", "x", "y") != nil || found(setup.LevelOK, "", "y") != nil {
 		t.Fatal("an unknown level, or no area, is not a finding")

@@ -89,6 +89,9 @@ type Port interface {
 	Foreign(ctx context.Context, dir string) bool
 	// Missing returns the programs, of programs, that the PATH does not run, in the same order.
 	Missing(ctx context.Context, programs []string) []string
+	// Unset returns the environment variables, of variables, that are undefined or empty, in the same order; it never
+	// returns their values.
+	Unset(ctx context.Context, variables []string) []string
 	// Contains reports whether a file of the working tree, ignored ones and the files under .git included, matching
 	// one of the patterns, holds text.
 	Contains(ctx context.Context, patterns []string, text string) bool
@@ -271,6 +274,8 @@ func lookup(ctx context.Context, port Port, ev hook.Evaluation, s hook.Step) hoo
 		return ev.KnowForeign(s.Foreign, port.Foreign(ctx, s.Foreign))
 	case s.Programs != nil:
 		return ev.KnowMissing(port.Missing(ctx, s.Programs))
+	case s.Variables != nil:
+		return ev.KnowUnset(port.Unset(ctx, s.Variables))
 	case s.Contains != nil:
 		return ev.KnowFound(s.Epoch, s.Contains, s.Text, port.Contains(ctx, s.Contains, s.Text))
 	case s.Read != "":

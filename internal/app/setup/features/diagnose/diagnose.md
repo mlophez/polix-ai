@@ -28,7 +28,9 @@ methods `WorkflowProblems`, `NewerHint` and `BaseWarning` of `setup.Inspection`)
 `warn` per program of `Workflow.Programs`, the requirements followed by git, that `Requirements` of the inspection says
 the PATH does not run, each once and in that order, `<program> is not on the PATH: polix.yaml requires it`, or one `ok`
 line, `<n> programs of requirements on the PATH`, when it runs them all; nothing without requirements or with a workflow
-that cannot be used; a missing program never fails the report), the rules (`RuleProblems`, and `runProblems` of the
+that cannot be used; a missing program never fails the report; then, in file order, one `warn` per variable of
+`Workflow.Variables` that `Variables` of the inspection says is not set, `<VAR> is not set: polix.yaml requires it`, or
+one `ok` line, `<n> environment variables of requirements are set`; never their values), the rules (`RuleProblems`, and `runProblems` of the
 logic: a check that a runner of `rules.run` runs is never reported as not executable nor without interpreter), the hooks
 of Claude Code (`diagnose_logic_hooks.go`: the settings that cannot be read or are not JSON, every event of
 `setup.ClaudeHookEvents`, the matchers, the timeouts above the run budget, run once, the session start update, with
@@ -78,6 +80,7 @@ loadWorkflow}`, with the loaders of the rules (`internal/app/rule/adapters`), of
 and of polix.yaml (`internal/app/workflow/adapters`) that `cmd/polix` builds once and passes to `Command`:
 
 - `Home`, `Executable`, `LookPath` (symlinks resolved) and `SameFile`.
+- `VariableSet`: whether an environment variable is set to a non-empty value, never its value.
 - `LoadCache`, `SaveCache` and `Latest`: the cache of `polix update`, loaded through the loader of the cache and
   saved with the unexported type `cacheJSON` of `diagnose_out.go`, the shape the loader decodes, and the releases
   (`POLIX_RELEASES_URL`), within 5 seconds.
@@ -116,7 +119,8 @@ Every problem is a finding; only a broken embedded plugin is an error of the she
    translates the version of the request into a `version.Version`, validated with the domain, to tell a release build),
    the PATH, the repository and its facts (`inspectRepository`; for a workflow that can be used, `lookRequirements` asks
    `LookPath` once per program of `Workflow.Programs`, on the PATH the hooks give polix, which on Windows tries the
-   extensions of `PATHEXT`, and keeps by program why it is not found; and `GitHooks` asks git for the hooks of git of
+   extensions of `PATHEXT`, and keeps by program why it is not found; `lookVariables` asks `VariableSet` once per variable
+of `Workflow.Variables`, which tests the environment for a non-empty value and never returns it; and `GitHooks` asks git for the hooks of git of
    polix), the hooks files of both agents and `~/.codex/config.toml`, decoded (from which the logic decides whether
    polix is registered for Codex), the variable of the auto memory (`AutoMemoryEnv`), the plugin (`readPlugin`) and
    Claude Code (`askClaude`), into a `setup.Inspection`.

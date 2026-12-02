@@ -24,6 +24,8 @@ type fakePort struct {
 	wf      workflow.Workflow // the workflow LoadWorkflow returns
 	absent  map[string]bool   // the programs LookPath does not find
 	looked  []string          // the programs LookPath was asked for
+	set     map[string]bool   // the environment variables VariableSet finds set
+	asked   []string          // the variables VariableSet was asked for
 	// gitHooks are the roots GitHooks was asked for, apart from calls; GitHooks lists every hook of polix.
 	gitHooks []string
 }
@@ -58,6 +60,10 @@ func (f *fakePort) LookPath(_ context.Context, name string) (string, error) {
 		return "", errors.New("executable file not found in $PATH")
 	}
 	return "/bin/" + name, nil
+}
+func (f *fakePort) VariableSet(_ context.Context, name string) bool {
+	f.asked = append(f.asked, name)
+	return f.set[name]
 }
 func (f *fakePort) SameFile(_ context.Context, a, b string) bool { return a == b }
 func (f *fakePort) OpenRepo(_ context.Context, _ string) (string, string, error) {
@@ -142,6 +148,22 @@ func TestShell(t *testing.T) {
 	if _, err := run(context.Background(), port, Request{Version: "dev"}); err != nil ||
 		port.calls[0] == "Latest" {
 		t.Fatal("dev asks the releases")
+	}
+}
+
+// CUJ-05: the shell asks the port for each variable the workflow requires, and with only variables it looks up no
+// program of the workflow; --hook prints the unset ones.
+func TestInspectVariables(t *testing.T) {
+	port := &fakePort{wf: workflow.Workflow{Variables: []string{"GITHUB_TOKEN", "HOME"}}, set: map[string]bool{"HOME": true}}
+	res, err := run(context.Background(), port, Request{Version: "0.2.0", Hook: true})
+	if err != nil || strings.Join(port.asked, " ") != "GITHUB_TOKEN HOME" || strings.Join(port.looked, " ") != "polix git" {
+		t.Fatalf("%v %v %v", err, port.asked, port.looked)
+	}
+	var b strings.Builder
+	res.print(&b)
+	if got := b.String(); !strings.Contains(got, "- [warn] requirements: GITHUB_TOKEN is not set: polix.yaml requires it") ||
+		strings.Contains(got, "HOME is not") {
+		t.Fatal(got)
 	}
 }
 

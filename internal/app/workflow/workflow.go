@@ -44,10 +44,15 @@ type Workflow struct {
 	// always compare `changed` with HEAD.
 	Base        []string
 	StopRetries int // loop guard of every block on stop and subagent_stop (stop_retries)
-	// Requirements are the programs the repository requires on the PATH (requirements), in file order: the hook
+	// Requirements are the programs the repository requires on the PATH (requirements, or
+	// requirements.programs), in file order: the hook
 	// checks them, with git (Programs), on the first prompt of a session and `polix doctor` warns about each missing
 	// one; neither blocks.
 	Requirements []string
+	// Variables are the environment variables the repository requires set (requirements.variables), in file order: the
+	// hook tells those not set, undefined or empty, on the first prompt of a session and `polix doctor` warns about each;
+	// neither blocks nor reads their values beyond that.
+	Variables []string
 	// ProtectedFiles are the path globs no agent writes, the main session included (guardrails.protected_files), in
 	// file order: a protection the hook applies before the entries of on, also to the files git ignores.
 	ProtectedFiles []ProtectedFile
@@ -169,6 +174,7 @@ func (v *validator) settings(w Workflow) {
 		}
 	}
 	v.requirements(w.Requirements)
+	v.variables(w.Variables)
 	for _, f := range w.ProtectedFiles {
 		if f.Valid() != nil {
 			v.add(0, "guardrails.%s: a path glob cannot be empty", ShortcutProtectedFiles)
@@ -218,47 +224,12 @@ func (w Workflow) ObservedSubagents() []string {
 	return slices.Compact(out)
 }
 
-// requirements reports the problems of the program names of requirements: an empty name, a name with spaces around
-// it or with a path separator, which the lookup would resolve against the working folder instead of the PATH, and a
-// repeated name, each once.
-func (v *validator) requirements(names []string) {
-	seen := map[string]bool{}
-	for _, p := range names {
-		switch {
-		case strings.TrimSpace(p) == "":
-			v.add(0, "requirements: a program name cannot be empty")
-		case strings.TrimSpace(p) != p:
-			v.add(0, "requirements: %q has spaces around it: write the program name alone", p)
-		case strings.ContainsAny(p, `/\`):
-			v.add(0, "requirements: %q is a path: write the program name alone, as the PATH finds it", p)
-		case seen[p]:
-			v.add(0, "requirements: %q is repeated", p)
-		}
-		seen[p] = true
-	}
-}
-
-// Git is the program polix itself runs to read every fact of the repository, which Programs adds to requirements.
-const Git = "git"
-
-// Programs returns the programs the PATH must run for the repository: those of requirements, in file order, followed
-// by git (Git) when the list does not name it; nil without requirements, where nothing is looked up.
-func (w Workflow) Programs() []string {
-	if len(w.Requirements) == 0 {
-		return nil
-	}
-	if slices.Contains(w.Requirements, Git) {
-		return slices.Clone(w.Requirements)
-	}
-	return append(slices.Clone(w.Requirements), Git)
-}
-
 // ObservesStart reports whether polix writes the start of a session, or of a subagent, to its log, so what it tells
 // once per session is due again: when the workflow injects once (InjectsOnce), or has requirements, whose missing
-// programs the hook tells once on the first prompt of a session; or so it knows the subagents still running, when
+// programs and unset variables the hook tells once on the first prompt of a session; or so it knows the subagents still running, when
 // the workflow counts them (CountsAgents).
 func (w Workflow) ObservesStart() bool {
-	return len(w.Requirements) > 0 || w.InjectsOnce() || w.CountsAgents()
+	return len(w.Requirements) > 0 || len(w.Variables) > 0 || w.InjectsOnce() || w.CountsAgents()
 }
 
 // CountsAgents reports whether an entry uses agents_are_running, in its when or its unless or in a not or an any

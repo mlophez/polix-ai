@@ -48,7 +48,8 @@ vocabulary of the domain:
   stay at the top of the file when that key moves, unless a blank line sets them apart from the top.
 - The top level keys follow `version`, `path`, `requires`, `base_branch`, `stop_retries`, `vars`, `rules`, `risk`,
   `requirements`, `guardrails`, `on` and `githooks`: `path` goes right after `version`, `rules` holds only `run`, and
-  `requirements` goes right before `guardrails`, and its programs keep their order. Inside each section the keys follow
+  `requirements` goes right before `guardrails`, and its programs keep their order; its map form follows
+  `workflow.RequirementsKeys`, `programs` before `variables`. Inside each section the keys follow
   the order of their schema: the keys of `guardrails` (`workflow.GuardrailsKeys`, with `builtin` first), the keys of
   `builtin` (`workflow.BuiltinKeys`) and those of the items of the shortcuts, the events of `on` in lifecycle order
   (`workflow.Events`), the keys of an entry (`when`, `unless`, `action`), the conditions (`workflow.Conditions`, also

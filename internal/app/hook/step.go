@@ -29,12 +29,14 @@ type Step struct {
 	Real     []string // the real paths of these absolute paths, symlinks resolved
 	Foreign  string   // whether this absolute folder is inside an existing git repository other than this one
 	Programs []string // which of these programs are not on the PATH
-	Contains []string // whether a file matching these patterns holds Text, at Epoch
-	Text     string
-	Read     string        // the content of this file, relative to the root with slashes, at Epoch
-	Run      []string      // run this command from the root
-	Check    *rule.Run     // run this invocation of the checks of one or several rules from the root
-	Append   *state.Record // append this record to the log, one line
+	// Variables asks which of these environment variables are not set, undefined or empty; never their values.
+	Variables []string
+	Contains  []string // whether a file matching these patterns holds Text, at Epoch
+	Text      string
+	Read      string        // the content of this file, relative to the root with slashes, at Epoch
+	Run       []string      // run this command from the root
+	Check     *rule.Run     // run this invocation of the checks of one or several rules from the root
+	Append    *state.Record // append this record to the log, one line
 	// Restore puts these paths, relative to the root with slashes, back in the working tree as Source holds them,
 	// removing those it does not hold.
 	Restore []string
@@ -65,8 +67,8 @@ func (s Step) Valid() error {
 		return errors.New("a restore needs its paths and the tree they come from")
 	case s.Run != nil && len(s.Run) == 0:
 		return errors.New("a run needs a command")
-	case s.Programs != nil && len(s.Programs) == 0:
-		return errors.New("a lookup needs its programs")
+	case s.Programs != nil && len(s.Programs) == 0, s.Variables != nil && len(s.Variables) == 0:
+		return errors.New("a lookup needs its names")
 	}
 	return nil
 }
@@ -78,7 +80,7 @@ func (s Step) None() bool { return s.asks() == 0 }
 func (s Step) asks() int {
 	n := 0
 	for _, asks := range []bool{s.Branch, s.Refs, s.Hash, s.Changed, s.Diff, s.Commit, s.Files != nil, s.Rules, s.State, s.Ignored != "",
-		s.Real != nil, s.Foreign != "", s.Programs != nil, s.Contains != nil, s.Read != "", s.Run != nil,
+		s.Real != nil, s.Foreign != "", s.Programs != nil, s.Variables != nil, s.Contains != nil, s.Read != "", s.Run != nil,
 		s.Check != nil, s.Append != nil, s.Compare != "", s.Restore != nil} {
 		if asks {
 			n++

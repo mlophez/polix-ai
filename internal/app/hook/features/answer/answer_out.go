@@ -195,6 +195,19 @@ func (a *Adapter) Missing(_ context.Context, programs []string) []string {
 	return missing
 }
 
+// Unset returns the environment variables, of variables, that the environment polix runs with leaves undefined or
+// empty, in their order. Each value is only tested for emptiness, never kept; the lookup follows the rules of the
+// system, so Windows finds a variable whatever the case of its name.
+func (a *Adapter) Unset(_ context.Context, variables []string) []string {
+	var unset []string
+	for _, v := range variables {
+		if os.Getenv(v) == "" {
+			unset = append(unset, v)
+		}
+	}
+	return unset
+}
+
 // Read returns the content of a file of the repository.
 func (a *Adapter) Read(_ context.Context, path string) (string, error) {
 	data, err := os.ReadFile(filepath.Join(a.Repo.Root, filepath.FromSlash(path)))

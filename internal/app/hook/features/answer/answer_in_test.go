@@ -44,6 +44,7 @@ type fakePort struct {
 	refs      string          // what Refs gives
 	foreign   map[string]bool // the folders inside another git repository
 	absent    map[string]bool // the programs the PATH does not run
+	unset     map[string]bool // the environment variables not set
 	rules     []rule.Rule
 	calls     []string
 	appended  []state.Record
@@ -479,6 +480,17 @@ func TestPortErrors(t *testing.T) {
 	}
 }
 
+func (p *fakePort) Unset(_ context.Context, variables []string) []string {
+	p.calls = append(p.calls, "Unset "+strings.Join(variables, " "))
+	var unset []string
+	for _, v := range variables {
+		if p.unset[v] {
+			unset = append(unset, v)
+		}
+	}
+	return unset
+}
+
 // The shell looks the programs of requirements up through the port on a prompt and gives the AI the context of
 // the missing ones, without blocking; a start looks nothing up.
 func TestRequirementsMissing(t *testing.T) {
@@ -494,6 +506,19 @@ func TestRequirementsMissing(t *testing.T) {
 	if err != nil || res.Code != 0 || strings.Contains(res.Stdout, "not on the PATH") ||
 		slices.ContainsFunc(port.calls, func(c string) bool { return strings.HasPrefix(c, "Missing") }) {
 		t.Fatalf("start: %+v %v %q", res, err, port.calls)
+	}
+}
+
+// CUJ-02: the shell looks the variables of requirements up through the port on a prompt and tells the unset ones; with
+// only variables it looks no program up.
+func TestRequirementsMissingVariables(t *testing.T) {
+	port := &fakePort{yaml: "version: 1\nrequirements: {variables: [GITHUB_TOKEN, HOME]}\n",
+		unset: map[string]bool{"GITHUB_TOKEN": true}}
+	res, err := run(context.Background(), port, claudeRequest(`{"hook_event_name":"UserPromptSubmit","cwd":"/repo"}`))
+	if err != nil || res.Code != 0 || !slices.Contains(port.calls, "Unset GITHUB_TOKEN HOME") ||
+		slices.ContainsFunc(port.calls, func(c string) bool { return strings.HasPrefix(c, "Missing") }) ||
+		!strings.Contains(res.Stdout, "are not set: GITHUB_TOKEN. Before doing anything else") {
+		t.Fatalf("prompt: %+v %v %q", res, err, port.calls)
 	}
 }
 

@@ -146,6 +146,12 @@ func (e Evaluation) KnowMissing(programs []string) Evaluation {
 	return e
 }
 
+// KnowUnset returns the evaluation knowing the environment variables, of those looked up, that are not set.
+func (e Evaluation) KnowUnset(variables []string) Evaluation {
+	e.Facts = e.Facts.learnUnset(variables)
+	return e
+}
+
 // KnowContent returns the evaluation knowing the content of the file at epoch, or that it cannot be read.
 func (e Evaluation) KnowContent(epoch int, path, data string, err error) Evaluation {
 	e.Facts = e.Facts.learnContent(epoch, path, data, err)

@@ -54,8 +54,9 @@ Doctor progress:
 - **memory**: polix keeps the auto memory of Claude Code off, and `polix install` turns it off in the repository.
   When `CLAUDE_CODE_DISABLE_AUTO_MEMORY` is `0`, unset it; when `.claude/settings.local.json` sets
   `autoMemoryEnabled`, remove it.
-- **requirements**: a program that `requirements` of `polix.yaml` lists is not on the `PATH` the hooks use.
-  Propose how to install it, and install it only with the approval of the user.
+- **requirements**: a program that `requirements` of `polix.yaml` lists is not on the `PATH` the hooks use, or an
+  environment variable it lists is undefined or empty.
+  Propose how to install the program or set the variable, and do it only with the approval of the user.
 - **codex**: Codex support is not implemented and untested.
   The check appears only when polix was set up for Codex with `polix install --agent codex`.
   Codex skips new or changed hooks until the user trusts them with `/hooks`.

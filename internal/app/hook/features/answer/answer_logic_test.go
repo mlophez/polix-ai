@@ -55,6 +55,7 @@ type facts struct {
 	reals       map[string]string // the real path of a path, when it differs from the path
 	foreign     map[string]bool   // the folders inside another git repository
 	missing     []string          // the programs the PATH does not run
+	unset       []string          // the environment variables not set
 
 	took  time.Duration     // how long each run and check took
 	files map[string]string // the content of the files a read finds
@@ -241,6 +242,8 @@ func walk(t *testing.T, ev hook.Evaluation, f facts) (Output, []hook.Step) {
 			ev = ev.KnowForeign(s.Foreign, f.foreign[s.Foreign])
 		case s.Programs != nil:
 			ev = ev.KnowMissing(f.missing)
+		case s.Variables != nil:
+			ev = ev.KnowUnset(f.unset)
 		case s.Contains != nil:
 			ev = ev.KnowFound(s.Epoch, s.Contains, s.Text, f.found)
 		case s.Read != "":
@@ -2583,6 +2586,74 @@ on:
 	without := eval(t, "version: 1\non:\n  prompt:\n    - action: { inject: \"Hola\" }\n", workflow.Prompt)
 	if _, steps = walk(t, without, facts{branch: "main"}); len(lookups(steps)) != 0 {
 		t.Fatalf("without requirements: %+v", lookups(steps))
+	}
+}
+
+// variableLookups returns the variables each step looked up, in order.
+func variableLookups(steps []hook.Step) [][]string {
+	var out [][]string
+	for _, s := range steps {
+		if s.Variables != nil {
+			out = append(out, s.Variables)
+		}
+	}
+	return out
+}
+
+// CUJ-02 and CUJ-03: a prompt with required variables not set tells the AI once per session, again when the set
+// changes; with programs missing too, one context names both, the programs first, under one key. With only variables
+// no program is looked up.
+func TestRequirementsVariables(t *testing.T) {
+	const lit01 = "These environment variables that polix.yaml requires are not set: GITHUB_TOKEN, NPM_TOKEN. Before " +
+		"doing anything else, tell the user which ones are missing and propose how to install or set them; install or " +
+		"set nothing without the user's approval."
+	prompt := eval(t, "version: 1\nrequirements:\n  programs: [go]\n  variables: [GITHUB_TOKEN, NPM_TOKEN]\n",
+		workflow.Prompt)
+	var st state.State
+	step := func(ev hook.Evaluation, f facts) (Output, []hook.Step) {
+		t.Helper()
+		f.branch, f.state = "main", st
+		out, steps := walk(t, ev, f)
+		st = logged(t, st, steps)
+		return out, steps
+	}
+	out, steps := step(prompt, facts{unset: []string{"GITHUB_TOKEN", "NPM_TOKEN"}})
+	got := observed(steps)
+	if out.Answer.Block || !slices.Equal(out.Answer.Contexts, []string{lit01}) ||
+		!reflect.DeepEqual(variableLookups(steps), [][]string{{"GITHUB_TOKEN", "NPM_TOKEN"}}) || len(got) != 1 ||
+		got[0].Key != "requirements: GITHUB_TOKEN, NPM_TOKEN" {
+		t.Fatalf("first prompt: %+v %+v %+v", out.Answer, variableLookups(steps), got)
+	}
+	if out, steps = step(prompt, facts{unset: []string{"GITHUB_TOKEN", "NPM_TOKEN"}}); len(out.Answer.Contexts) != 0 ||
+		len(decided(steps, "skip")) != 1 {
+		t.Fatalf("second prompt: %+v", out.Answer)
+	}
+	if out, _ = step(prompt, facts{unset: []string{"GITHUB_TOKEN"}}); len(out.Answer.Contexts) != 1 ||
+		!strings.Contains(out.Answer.Contexts[0], "are not set: GITHUB_TOKEN. Before") {
+		t.Fatalf("another set: %+v", out.Answer)
+	}
+	// Programs and variables missing at once: one context, the programs first, one key.
+	st = state.State{}
+	both := eval(t, "version: 1\nrequirements: {programs: [does-not-exist], variables: [GITHUB_TOKEN]}\n",
+		workflow.Prompt)
+	out, steps = step(both, facts{missing: []string{"does-not-exist"}, unset: []string{"GITHUB_TOKEN"}})
+	if got = observed(steps); len(out.Answer.Contexts) != 1 || !strings.HasPrefix(out.Answer.Contexts[0],
+		"These programs that polix.yaml requires are not on the PATH: does-not-exist. These environment variables "+
+			"that polix.yaml requires are not set: GITHUB_TOKEN. Before doing anything else") ||
+		len(got) != 1 || got[0].Key != "requirements: does-not-exist, GITHUB_TOKEN" {
+		t.Fatalf("both: %+v %+v", out.Answer, got)
+	}
+	// Only variables: no program is looked up, not even git.
+	st = state.State{}
+	only := eval(t, "version: 1\nrequirements: {variables: [GITHUB_TOKEN]}\n", workflow.Prompt)
+	if out, steps = step(only, facts{unset: []string{"GITHUB_TOKEN"}}); len(lookups(steps)) != 0 ||
+		len(out.Answer.Contexts) != 1 {
+		t.Fatalf("only variables: %+v %+v", out.Answer, lookups(steps))
+	}
+	// Every variable set tells nothing.
+	st = state.State{}
+	if out, _ = step(prompt, facts{}); len(out.Answer.Contexts) != 0 {
+		t.Fatalf("all set: %+v", out.Answer)
 	}
 }
 

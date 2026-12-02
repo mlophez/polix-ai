@@ -73,6 +73,8 @@ func orderSection(key string) []string {
 		return workflow.RulesKeys
 	case "risk":
 		return workflow.RiskKeys
+	case "requirements":
+		return workflow.RequirementsKeys
 	}
 	return nil
 }

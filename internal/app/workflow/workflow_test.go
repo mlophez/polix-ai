@@ -128,6 +128,9 @@ func TestObservesStartRequirements(t *testing.T) {
 	if w.InjectsOnce() {
 		t.Fatal("requirements without injects: once")
 	}
+	if !(Workflow{Version: 1, Variables: []string{"GITHUB_TOKEN"}}).ObservesStart() {
+		t.Fatal("variables alone: start not observed")
+	}
 	if (Workflow{Version: 1, Requirements: []string{}}).ObservesStart() {
 		t.Fatal("an empty list of requirements: start observed")
 	}
@@ -148,6 +151,9 @@ func TestPrograms(t *testing.T) {
 		{[]string{}, ""},
 		{[]string{"go", "golangci-lint"}, "go,golangci-lint,git"},
 		{[]string{"git", "go"}, "git,go"},
+	}
+	if got := (Workflow{Version: 1, Variables: []string{"GITHUB_TOKEN"}}).Programs(); got != nil {
+		t.Errorf("variables alone: %q, want no program", got)
 	}
 	for _, c := range cases {
 		w := Workflow{Version: 1, Requirements: c.reqs}
@@ -174,6 +180,24 @@ func TestRequirementsValid(t *testing.T) {
 		"polix.yaml: requirements: \"bin\\\\tool\" is a path: write the program name alone, as the PATH finds it\n" +
 		"polix.yaml: requirements: \"go\" is repeated\n" +
 		"polix.yaml: requirements: \"go\" is repeated"
+	if got := strings.Join(w.Problems(), "\n"); got != want {
+		t.Fatalf("problems:\n%s\nwant:\n%s", got, want)
+	}
+}
+
+// CUJ-06: an environment variable name of requirements that is empty, not a POSIX name or repeated within its list
+// is a problem of the whole file, once per name; the case counts, and a name in both lists is no repetition.
+func TestRequirementsValidVariables(t *testing.T) {
+	ok := Workflow{Version: 1, Requirements: []string{"GITHUB_TOKEN"}, Variables: []string{"GITHUB_TOKEN", "_x1", "A", "a"}}
+	if err := ok.Valid(); err != nil {
+		t.Fatal(err)
+	}
+	w := Workflow{Version: 1, Variables: []string{"", "$GITHUB_TOKEN", "MY-VAR", "1A", "A", "A"}}
+	want := "polix.yaml: requirements: an environment variable name cannot be empty\n" +
+		"polix.yaml: requirements: \"$GITHUB_TOKEN\" is not a valid environment variable name\n" +
+		"polix.yaml: requirements: \"MY-VAR\" is not a valid environment variable name\n" +
+		"polix.yaml: requirements: \"1A\" is not a valid environment variable name\n" +
+		"polix.yaml: requirements: \"A\" is repeated"
 	if got := strings.Join(w.Problems(), "\n"); got != want {
 		t.Fatalf("problems:\n%s\nwant:\n%s", got, want)
 	}

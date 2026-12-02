@@ -130,6 +130,12 @@ func (a Adapter) Latest(ctx context.Context) (string, error) {
 	return github.New(releases, "polix-update").Latest(ctx)
 }
 
+// VariableSet reports whether the environment polix runs with sets name to a non-empty value. The value is only tested
+// for emptiness, never kept; the lookup follows the rules of the system, so Windows finds a variable whatever its case.
+func (a Adapter) VariableSet(_ context.Context, name string) bool {
+	return os.Getenv(name) != ""
+}
+
 // LookPath finds name on the PATH, with its symlinks resolved.
 func (a Adapter) LookPath(_ context.Context, name string) (string, error) {
 	found, err := a.Look(name)

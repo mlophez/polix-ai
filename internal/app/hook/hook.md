@@ -38,7 +38,7 @@ only reads, nor the log (`state.State`), whose records it only prepares (`Facts.
   of a step cannot be negative"), a search has its text: `Contains` and `Text` ("a search needs its text"), a
   comparison both trees: `Compare` and `Tree` ("a comparison needs both trees"), a restore its paths and tree:
   `Restore` and `Source` ("a restore needs its paths and the tree they come from"), a run a command: `Run` ("a run
-  needs a command"), a lookup its programs: `Programs` ("a lookup needs its programs").
+  needs a command"), a lookup its names: `Programs` or `Variables` ("a lookup needs its names").
 - An outcome has no invariant beyond its types: any output and error may come from a step.
 
 The errors are plain texts joined with `errors.Join`; the domain declares no named error.
@@ -51,7 +51,7 @@ The errors are plain texts joined with `errors.Join`; the domain declares no nam
   the state below the git directory, whether the file names of the system ignore case (darwin, windows), whether it
   runs on Windows.
 - `Evaluation.KnowBranch`, `KnowHash`, `KnowChanged`, `KnowDiff`, `KnowCommit`, `KnowExists`, `KnowRules`, `KnowState`,
-  `KnowIgnored`, `KnowReal`, `KnowForeign`, `KnowMissing`, `KnowContent`, `KnowFound`, `KnowTreeDiff`, `KnowRefs`:
+  `KnowIgnored`, `KnowReal`, `KnowForeign`, `KnowMissing`, `KnowUnset`, `KnowContent`, `KnowFound`, `KnowTreeDiff`, `KnowRefs`:
   return the copy that knows the fact; an error of the hash, the diff or the commit becomes a warning of the call.
 - `Evaluation.Note(output, err)`: the copy with the outcome of the step that acted last appended to a copy of the
   journal.

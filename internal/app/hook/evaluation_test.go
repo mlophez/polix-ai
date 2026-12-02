@@ -64,6 +64,23 @@ func TestEvaluationKnow(t *testing.T) {
 	}
 }
 
+// The unset variables are kept on a copy, without sharing the slice with the caller nor touching the original.
+func TestEvaluationKnowUnset(t *testing.T) {
+	var ev Evaluation
+	variables := []string{"A", "B"}
+	got := ev.KnowUnset(variables)
+	variables[0] = "changed"
+	if !got.Facts.HasUnset || !slices.Equal(got.Facts.Unset, []string{"A", "B"}) {
+		t.Fatalf("facts: %+v", got.Facts)
+	}
+	if none := ev.KnowUnset(nil); !none.Facts.HasUnset || len(none.Facts.Unset) != 0 {
+		t.Fatalf("every variable set: %+v", none.Facts)
+	}
+	if ev.Facts.HasUnset || ev.Facts.Unset != nil {
+		t.Fatal("the original changed")
+	}
+}
+
 // The missing programs are kept on a copy, without sharing the slice with the caller nor touching the original.
 func TestEvaluationKnowMissing(t *testing.T) {
 	var ev Evaluation

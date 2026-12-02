@@ -173,9 +173,16 @@ risk:
 # shell. On Windows the lookup tries the extensions of PATHEXT, so write the names without extension (`golangci-lint`,
 # never `golangci-lint.exe`, which is missing on macOS and Linux). A shell alias or function, a script without
 # extension that only Git Bash runs, and a program found only in the current folder count as missing.
-# `polix config check` reports a single name, a map or an item that is not a name, showing the form, and an empty
+# `polix config check` reports a single name, a key of the map that is not a list or an item that is not a name, showing the form, and an empty
 # name; `polix config fmt` puts the key right before guardrails. A polix older than the key reports it as unknown, so
 # set `requires` to a release that knows it.
+# The key also takes a map: `programs`, the list, and `variables`, the environment variables the sessions need set (a
+# variable undefined or empty is missing; its value is never read, logged or shown). Missing variables join the same
+# once-only context, and `polix doctor` warns about each after the programs. Windows finds a variable whatever the
+# case of its name. The map form needs `requires: 0.20.0`:
+#   requirements:
+#     programs: [go, golangci-lint]
+#     variables: [GITHUB_TOKEN]
 requirements: [go, golangci-lint]
 
 # Optional. The guardrails every project wants from the first minute, each a short list in exactly one form, in three

@@ -59,6 +59,8 @@ type Port interface {
 	Latest(ctx context.Context) (string, error)
 	// LookPath returns the real path of the program name the PATH runs.
 	LookPath(ctx context.Context, name string) (string, error)
+	// VariableSet reports whether the environment variable name is set to a non-empty value; never its value.
+	VariableSet(ctx context.Context, name string) bool
 	// SameFile reports whether the paths a and b are the same file.
 	SameFile(ctx context.Context, a, b string) bool
 	// OpenRepo returns the root and the git directory of the repository that holds dir.
@@ -103,6 +105,7 @@ type repository struct {
 	found        bool
 	wfErr        error
 	requirements map[string]error
+	variables    map[string]bool
 	rules        []rule.Rule
 	invalid      []string
 	rulesErr     error
@@ -178,7 +181,7 @@ func run(ctx context.Context, port Port, req Request) (Response, error) {
 	installed, enabled, folder, claudeErr := askClaude(ctx, port, req, s, plugin)
 	i := setup.Inspection{Setup: s, Exe: exe, ExeErr: exeErr, Latest: latest, LatestErr: latestErr, Path: path,
 		PathErr: pathErr, SamePath: port.SameFile(ctx, path, exe), GitErr: gitErr, RepoErr: repoErr,
-		Workflow: repo.wf, Found: repo.found, WorkflowErr: repo.wfErr, Requirements: repo.requirements,
+		Workflow: repo.wf, Found: repo.found, WorkflowErr: repo.wfErr, Requirements: repo.requirements, Variables: repo.variables,
 		Rules: repo.rules, Invalid: repo.invalid, RulesErr: repo.rulesErr, Missing: repo.missing,
 		Runnable: repo.runnable, BaseErr: repo.baseErr,
 		ClaudeHooks: claudeHooks, AutoMemoryEnv: port.AutoMemoryEnv(ctx), CodexHooks: codexHooks, CodexEnabled: codexEnabled, Plugin: plugin,
@@ -222,6 +225,7 @@ func inspectRepository(ctx context.Context, port Port, req Request, root, gitDir
 	r := repository{wf: wf, found: found, wfErr: wfErr, baseErr: baseErr}
 	if wfErr == nil {
 		r.requirements = lookRequirements(ctx, port, wf.Programs())
+		r.variables = lookVariables(ctx, port, wf.Variables)
 	}
 	loaded, missing, runnable := port.LoadRules(ctx, root, r.wf.RulesPath())
 	r.rules, r.invalid, r.rulesErr, r.missing, r.runnable = loaded.Rules, loaded.Problems, loaded.Err, missing, runnable
@@ -238,6 +242,15 @@ func lookRequirements(ctx context.Context, port Port, programs []string) map[str
 		_, why[p] = port.LookPath(ctx, p)
 	}
 	return why
+}
+
+// lookVariables tells, by environment variable the workflow requires, whether it is set, never reading its value.
+func lookVariables(ctx context.Context, port Port, variables []string) map[string]bool {
+	set := make(map[string]bool, len(variables))
+	for _, v := range variables {
+		set[v] = port.VariableSet(ctx, v)
+	}
+	return set
 }
 
 // readPlugin returns the plugin embedded in the binary against the one written in the local marketplace of s.

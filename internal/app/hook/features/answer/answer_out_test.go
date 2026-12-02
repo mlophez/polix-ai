@@ -18,6 +18,7 @@ import (
 	ruleadapters "github.com/mlophez/polix-ai/internal/app/rule/adapters"
 	"github.com/mlophez/polix-ai/internal/app/state"
 	stateadapters "github.com/mlophez/polix-ai/internal/app/state/adapters"
+	"github.com/mlophez/polix-ai/internal/app/workflow"
 	workflowadapters "github.com/mlophez/polix-ai/internal/app/workflow/adapters"
 	"github.com/mlophez/polix-ai/internal/platform/build"
 	"github.com/mlophez/polix-ai/internal/platform/cli"
@@ -2369,5 +2370,34 @@ func TestChangedLeavesOutIgnored(t *testing.T) {
 	expect(t, "stop with an ignored change", code, 0, stderr)
 	if strings.Contains(stderr, "build cambiado") {
 		t.Fatalf("stderr = %q", stderr)
+	}
+}
+
+// CUJ-02: a variable undefined or empty is not set, and one with a value is; the names come back in their order.
+func TestUnsetVariables(t *testing.T) {
+	t.Setenv("POLIX_TEST_SET", "value")
+	t.Setenv("POLIX_TEST_EMPTY", "")
+	got := (&Adapter{}).Unset(context.Background(), []string{"POLIX_TEST_UNDEFINED_X", "POLIX_TEST_SET", "POLIX_TEST_EMPTY"})
+	if !slices.Equal(got, []string{"POLIX_TEST_UNDEFINED_X", "POLIX_TEST_EMPTY"}) {
+		t.Fatalf("unset: %q", got)
+	}
+}
+
+// AC-05: the hook never reads a value of a variable: the evaluation only learns which names are unset, so a value of
+// the environment never reaches the answer nor the log.
+func TestRequirementsVariablesNoValue(t *testing.T) {
+	const secret = "s3cr3t-value-never-shown"
+	t.Setenv("POLIX_TEST_SECRET", secret)
+	t.Setenv("POLIX_TEST_EMPTY", "")
+	prompt := eval(t, "version: 1\nrequirements: {variables: [POLIX_TEST_SECRET, POLIX_TEST_EMPTY]}\n",
+		workflow.Prompt)
+	a := &Adapter{}
+	unset := a.Unset(context.Background(), prompt.Workflow.Variables)
+	out, steps := walk(t, prompt, facts{branch: "main", unset: unset})
+	if dump := fmt.Sprintf("%+v %+v", out, steps); strings.Contains(dump, secret) {
+		t.Fatalf("the value leaked: %+v %+v", out, steps)
+	}
+	if !strings.Contains(strings.Join(out.Answer.Contexts, ""), "are not set: POLIX_TEST_EMPTY.") {
+		t.Fatalf("the empty variable: %+v", out.Answer)
 	}
 }

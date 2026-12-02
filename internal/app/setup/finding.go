@@ -38,6 +38,7 @@ type Inspection struct {
 	Found           bool             // whether polix.yaml exists
 	WorkflowErr     error            // why polix.yaml cannot be read, parsed or is not valid (workflow.InvalidError)
 	Requirements    map[string]error // by program the workflow requires, why the PATH does not run it (nil if it does)
+	Variables       map[string]bool  // by environment variable the workflow requires, whether it is set (never its value)
 	Rules           []rule.Rule
 	Invalid         []string             // the problems of the invalid rules (rule.Loaded.Problems)
 	RulesErr        error                // why the rules cannot be read

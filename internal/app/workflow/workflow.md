@@ -81,7 +81,10 @@ The errors are `InvalidError`, `TooOldError`, `UnknownKeyError` and plain errors
   or the one asked.
 - `Workflow.PolixPath()` and `Workflow.RulesPath()`: the folder of the AI cleaned, and its folder rules.
 - `Workflow.ProtectedGlobs()`: the globs of the protected files.
-- `Workflow.Programs()`: the required programs and git; nil without requirements.
+- `Workflow.Programs()`: the required programs and git; nil without programs in requirements, also with only variables.
+- `Workflow.Variables`: the required environment variables, from the map form of `requirements` (`programs` and
+  `variables`, `workflow.RequirementsKeys`); the list form holds only programs. `Valid` reports an empty name, a name
+  that is not POSIX and a name repeated within its list.
 - `Workflow.ObservedSubagents()`, `Workflow.ObservesStart()`, `Workflow.CountsAgents()` and `Workflow.InjectsOnce()`:
   what polix writes to its log for the workflow.
 - `Workflow.CheckCommand(check, id)` and `Workflow.CheckCommands(files, ids)`: the argv of the check of a rule, and the

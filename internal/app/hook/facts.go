@@ -49,6 +49,8 @@ type Facts struct {
 	Foreign    map[string]bool   // per absolute folder, whether it is inside another git repository
 	Missing    []string          // the programs the PATH does not run, of those looked up
 	HasMissing bool              // whether the programs were looked up
+	Unset      []string          // the environment variables not set, undefined or empty, of those looked up
+	HasUnset   bool              // whether the variables were looked up
 	Contents   map[string]string // per epoch and path, see contentKey
 	Unreadable map[string]bool   // per epoch and path, see contentKey
 	Searches   map[string]bool   // per epoch, patterns and text: whether a matching file holds the text
@@ -320,6 +322,11 @@ func (f Facts) learnForeign(dir string, foreign bool) Facts {
 
 func (f Facts) learnMissing(programs []string) Facts {
 	f.Missing, f.HasMissing = slices.Clone(programs), true
+	return f
+}
+
+func (f Facts) learnUnset(variables []string) Facts {
+	f.Unset, f.HasUnset = slices.Clone(variables), true
 	return f
 }
 

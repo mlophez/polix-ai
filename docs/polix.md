@@ -599,13 +599,44 @@ names without extension: `golangci-lint` finds `golangci-lint.exe` there, while 
 missing on macOS and Linux. A shell alias or function, a script without extension that only Git Bash runs, and a
 program found only in the current folder count as missing.
 
-`polix config check` reports a single name, a map or an item that is not a name, at its line, with the form the
-key takes (`requirements takes a list of program names, as [go, golangci-lint]`), an empty name as
+`polix config check` reports a single name, a key of the map that is not a list or an item that is not a name, at its line, with the form the
+key takes (`requirements takes a list of programs, as [go,
+golangci-lint], or a map with programs and variables, as {programs: [go], variables: [GITHUB_TOKEN]}`), an empty name as
 `requirements: a program name cannot be empty`, and a name with spaces around it, a path (`bin/tool`, which the
 lookup would resolve against the working folder instead of the PATH) or a repeated name, each with its own message.
 `polix config fmt` places the key right before `guardrails`,
 keeping the order of its programs. A polix older than the key rejects it as an unknown key, so a file that uses it
 sets `requires` to a release that knows it. `polix graph` does not draw it, since it enforces nothing.
+
+#### Environment variables
+
+`requirements` also takes a map, whose `programs` is the list above and whose `variables` lists the environment
+variables the sessions need set, such as a token. Both keys are optional, and the list is the short form of
+`programs`. A polix older than 0.20.0 rejects the map form, so a file that uses it sets `requires: 0.20.0`.
+
+```yaml
+requirements:
+  programs: [go, golangci-lint]
+  variables: [GITHUB_TOKEN]
+```
+
+- A variable is missing when it is undefined or empty. polix never reads its value beyond that, nor logs nor shows
+  it. With only `variables`, no program is looked up, not even `git`.
+- On the first `prompt`, the missing variables join the once-only context of the programs, after them, in one
+  context keyed by every missing name: `These environment variables that polix.yaml requires are not set: <names>.`,
+  which then ends with `Before doing anything else, tell the user which ones are missing and propose how to install
+  or set them; install or set nothing without the user's approval.` With only programs missing, the context is the
+  one above.
+- `polix doctor` warns, in the area `requirements` and after the lines of the programs, once per variable not set
+  in file order, `<VAR> is not set: polix.yaml requires it`, or gives one OK line, `<n> environment variables of
+  requirements are set`. It never fails because of them.
+- A variable is looked up in the environment polix runs with, the one the hooks give it, with the case rules of the
+  system: Windows finds a variable whatever the case of its name, while Linux and macOS do not.
+- `polix config check` reports an empty name (`requirements: an environment variable name cannot be empty`), a name
+  that is not a POSIX name, such as `$GITHUB_TOKEN` (`requirements: "<name>" is not a valid environment variable
+  name`), and a name repeated within its list; a name in both lists is no repetition. A key other than `programs` and
+  `variables` is `requirements: unknown key "<key>": use programs or variables`. `polix config fmt` writes
+  `programs` before `variables` and keeps the form written.
 
 ### Guardrails
 
