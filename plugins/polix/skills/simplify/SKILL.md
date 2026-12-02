@@ -4,7 +4,7 @@ description: >
   Prunes a Markdown file or folder in place by the Pareto principle, cutting the information and wording that do not
   change what its reader does, and lists every cut.
   It runs only when the user asks for it.
-  It loses information on purpose: to condense without losing any, use the skill synthesize.
+  It loses information on purpose.
 user-invocable: true
 disable-model-invocation: true
 argument-hint: "[path of a Markdown file or folder, e.g. AGENTS.md, ai/plans/; empty asks for it]"
@@ -31,9 +31,9 @@ Its reader is usually an agent: a piece of text has value only when it changes w
 
 - Only edit the files of `Input`, and never stage nor commit them.
 - Never touch the floor (see `Floor`).
-- Never add information, advice nor opinion, nor change what a kept sentence means.
-- Keep the language, terminology and layout of each file: never translate nor rename a term.
-- List every cut of information in `Cuts`: a cut the report does not show is a defect.
+- Never add information, advice nor opinion, nor change what a kept sentence means; rewording a kept instruction
+  as an action (what, when, never) is allowed.
+- Keep the language, terminology and layout of each file.
 
 ## How to operate
 
@@ -44,7 +44,8 @@ Simplify progress:
 - [ ] Step 1: Resolve the path (see `Input`) and list its Markdown files.
 - [ ] Step 2: Make sure each file can be restored (see Step 2).
 - [ ] Step 3: For each file, find its reader and what fixes its text (see Step 3).
-- [ ] Step 4: For each file, rank each piece of information by `Value` and rewrite it keeping only the high value.
+- [ ] Step 4: For each file, apply `Criteria`, rank each piece of information by `Value` and rewrite it keeping only
+  the high value: merge or cut sections and steps too.
 - [ ] Step 5: Verify the floor of each file (see Step 5).
 - [ ] Step 6: Report (see `Output`).
 ```
@@ -61,11 +62,21 @@ Simplify progress:
 
 ### Step 5: Verify the floor of each file
 
-1. Compare the headings and the frontmatter of both versions with `git diff`: they must be identical.
-2. Compare the fenced code blocks and the text of Step 3: they must be identical.
+1. Compare the frontmatter and the headings of the floor of both versions with `git diff`: they must be identical.
+2. Compare the fenced code blocks, but the checklist, and the text of Step 3: they must be identical.
 3. Run the tests or tools of Step 3 that read the file, and restore every piece of the floor that broke.
 
 ## References
+
+### Criteria
+
+- **Pareto**: keep the 20% of the text that gives 80% of its value.
+- **Conciseness**: every instruction must change the agent's behavior; remove the explanations that do not.
+- **No duplication**: global rules belong in the system context (`AGENTS.md`, `CLAUDE.md`), not in each skill;
+  cut them, and cut the mentions of other skills: each skill stands alone.
+- **Action-oriented**: say what to do, when to do it and what must never happen.
+- **Minimal context**: keep only the information the current task requires.
+- **Single responsibility**: the file does one thing; cut what serves another.
 
 ### Value
 
@@ -85,7 +96,8 @@ Low value, cut:
 
 ### Floor
 
-- The frontmatter and the fenced code blocks, byte for byte.
-- The headings: their text, level and order.
+- The frontmatter, byte for byte.
+- The fenced code blocks, byte for byte, except the checklist of steps, which follows the steps kept.
+- The headings of the required sections, their text, level and order; the headings of the steps follow the steps kept.
 - Links with their target, and the text another file or a test matches.
 - Quotes, legal or normative text, verbatim.

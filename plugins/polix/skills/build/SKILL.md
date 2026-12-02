@@ -11,9 +11,6 @@ argument-hint: "[plan, e.g. add-retries.md; empty to take the plan or the brief 
 # Building
 
 Implement the whole change yourself, in this session, then check it once at the end.
-You build every task, launch `reviewer` and `verifier` together on the whole change, and triage their findings with
-the user once: you fix what they pick, and nothing is reviewed again.
-You never commit: the user asks for the commit.
 For a plan built task by task by the subagent `builder`, with commits and passes, the skill is `build-with-agents`.
 The folders of plans and rules are those the project names in `AGENTS.md`, `CLAUDE.md` or the session.
 Without one, they are `ai/plans/` and `ai/rules/` below the root.
@@ -59,7 +56,6 @@ Without one, they are `ai/plans/` and `ai/rules/` below the root.
 - Launch the subagents only at Step 4, in one message, and never again.
 - Never run a command that installs, generates or formats unless the plan, the brief or `AGENTS.md` asks for it.
 - Add the findings of the subagents as they are: none of your own, none dropped.
-- Talk to the user in the language of the session.
 
 ## How to operate
 
