@@ -90,7 +90,6 @@ A check that fails goes to `Pending` with its output: the code may not follow th
 ### Step 8: Remove the migrated rules
 
 Remove from its source each rule the user confirmed as migrated, and only that rule, once it is written and parsed.
-A rule must never stay in two places.
 When an edit is denied, as for a protected file, leave the rule there and list it with its lines in `Pending`.
 Without a document to migrate, skip this step.
 

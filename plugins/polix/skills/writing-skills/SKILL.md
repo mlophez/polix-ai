@@ -74,7 +74,7 @@ The style of every skill and subagent, also of those `writing-agents` writes:
   Bold only for field names.
 - Examples only for an exact format (a command, a message, the prompt for a subagent), one code block per format.
 - Concrete over vague: paths, commands, tool names and field names, never "the relevant files".
-- Lines of at most 120 characters, no tables, no emojis.
+- No tables, no emojis.
 - At most 500 lines per file.
   Beyond that, move reference material to supporting files (`<skill>/<topic>.md`).
   The step that needs it says when to read it.
@@ -93,8 +93,8 @@ Never write `effort` nor `model`: they hold only for the turn that invokes the s
 - `description`: at most 3 sentences and 400 characters, starting with a verb in third person.
   It is the only part always in context: it says what and when, never how.
   If it needs more, the skill does more than one task: split it.
-- `user-invocable`: written even with its default value; `true` unless only the model may use the skill.
-- `disable-model-invocation`: written even with its default value, `false` by default.
+- `user-invocable`: `true` unless only the model may use the skill.
+- `disable-model-invocation`: `false` by default.
   Set it to `true` only for a skill that the user alone launches and no other skill invokes.
   When rewriting, keep the current value.
 - `paths`: a glob of the files the skill works on, only when the model should see it only while on them.

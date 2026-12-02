@@ -42,7 +42,6 @@ Without one, they are `ai/reports/` and `ai/rules/` below the root.
 
 - Never edit a file of the project: the report file is the only file you write.
 - Add no findings of your own; drop only duplicates.
-- Talk to the user in the language of the session.
 
 ## How to operate
 

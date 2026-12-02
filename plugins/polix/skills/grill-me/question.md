@@ -60,5 +60,5 @@ Never use `AskUserQuestion` nor any dialog of the agent.
   to reply.
 - The answer `yes` takes the recommended option, a letter takes that option, and any other text is a valid answer:
   record it as given and ask about it only when ambiguous.
-- Keep it short: every line holds one idea, and the whole question fits in one screen.
+- Every line holds one idea, and the whole question fits in one screen.
 - An unanswered question is asked again; never fill it with a default.

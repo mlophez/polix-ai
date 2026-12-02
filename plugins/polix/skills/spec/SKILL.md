@@ -111,11 +111,11 @@ When adjusting a plan, follow `Adjusting a plan` at every step.
 ### Step 4: Create the branch of a new plan
 
 1. When adjusting a plan, skip this step: the plan keeps its `branch`.
-2. Choose the plan file's path (see `Plan file`) before writing it.
-3. Name the branch as the plan file without its extension, unless `AGENTS.md` or `CLAUDE.md` names a convention.
-4. When the branch exists locally (`git branch --list <name>`) or on a remote (`git branch -r --list '*/<name>'`),
+2. Name the branch as the plan file's path (see `Plan file`) without its extension, unless `AGENTS.md` or
+   `CLAUDE.md` names a convention.
+3. When the branch exists locally (`git branch --list <name>`) or on a remote (`git branch -r --list '*/<name>'`),
    stop and ask the user whether to switch to it or take another name, which the plan file takes too.
-5. Create it from the current branch with `git switch -c <name>`, so the uncommitted changes go with it.
+4. Create it from the current branch with `git switch -c <name>`, so the uncommitted changes go with it.
    Switch to an existing branch the user chose with `git switch <name>`.
 
 ### Step 5: Write the plan file from the brief and the code
@@ -158,7 +158,7 @@ When adjusting a plan, follow `Adjusting a plan` at every step.
 
 ### Project context
 
-- Read `AGENTS.md` and `CLAUDE.md` when they are not in context: purpose, stack, commands, layout and testing.
+- Read `AGENTS.md` and `CLAUDE.md` when they are not in context.
   Run a command as they write it, narrowing it only with the options they document.
 - Read every `yaml` file of the folder of rules.
 - A rule applies when the trigger of its `description` holds and the files touched match its `scope`.
@@ -174,7 +174,7 @@ When adjusting a plan, follow `Adjusting a plan` at every step.
 ### Request
 
 - Every requirement of the request, and of each free-text answer that changes it, goes to `Outcome`.
-  Never drop nor weaken one: the review checks the work against `Outcome`.
+  Never drop nor weaken one.
 - A decision of the brief goes to `Decisions`, with `On: outcome` when it is `what` and `On: approach` when `how`.
 - The literals quote verbatim the strings, messages, commands and data of the request.
 - Never add a requirement the user did not ask for.
@@ -206,7 +206,7 @@ Each section of spec.md comes from a section of the brief of `grill-me`, or from
 
 ### Outcome
 
-- Write `Outcome` before the criteria and the tasks: the criteria prove it and the tasks build it.
+- Write `Outcome` before the criteria and the tasks.
 - It describes the result as its users and callers see it, never how it is built.
   What a caller notices goes to `Interface`.
   What only a reader of the code notices goes to `Design`, which names `Interface` without restating it.
@@ -352,8 +352,6 @@ Plan: <the path of the plan file>
 
 ### Readability
 
-A reviewer reads `Overview` and `Specification` to approve the plan; the executor reads the parts it needs.
-
 - `Overview` is an executive summary for a reader who reads nothing else.
   It opens with one sentence with the outcome, then `What changes`, `What does not change` and `Risk and size`.
   Its `Example` is the id of the simplest journey, never its data again.
@@ -384,7 +382,6 @@ Only the literals keep their language: the strings, messages, commands and data 
 Write each text one sentence per line, never wrapped, with no line over 120 characters.
 Rewrite a sentence longer than 120 characters as two whole sentences, never cut it into fragments.
 The text of a literal keeps its lines as the code must reproduce them, at any length.
-Describe in prose what changes and why, naming the paths, symbols and contracts involved.
 
 The frontmatter is the contract the build reads and writes:
 
@@ -431,7 +428,6 @@ The fields of the frontmatter, beyond what their placeholders say:
 - `stats`: each of its fields `none`, and `timeline` `[]`; the build sets them.
 
 The plan holds no derived data: no count of tasks or iterations, no list of progress, no checklist of criteria.
-The build writes the evidence, the iterations and their findings in the files of its passes, never in the plan.
 Reference code by path and symbol (function, type, method), never by line number.
 
 Never write placeholders:

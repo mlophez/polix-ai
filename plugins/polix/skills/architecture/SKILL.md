@@ -52,7 +52,6 @@ Without one, they are `ai/reports/` and `ai/rules/` below the root.
 - Mark each metric with the command that produced it, or `approximate` when it comes from searching the code.
 - Report only findings of architecture: leave the bugs to the audits and the style to the linters.
   A missing check inside one function is a bug; a case no module has a place to handle is an unmodeled case.
-- Talk to the user in the language of the session.
 
 ## How to operate
 
@@ -62,14 +61,14 @@ Copy this checklist and track your progress:
 Architecture progress:
 - [ ] Step 1: Resolve the scope and the dimensions (see `Input`) and map the modules (see Step 1).
 - [ ] Step 2: Read the declared architecture (see Step 2).
-- [ ] Step 3: Compute the metrics of the graph of the whole repository (see `Graph metrics` in rubric.md).
-- [ ] Step 4: Compute the metrics of the history (see `History metrics` in rubric.md).
-- [ ] Step 5: Read the code the metrics point to (see Step 5).
-- [ ] Step 6: Judge and score each dimension of the input (see Step 6).
-- [ ] Step 7: Find the agent traps and the unmodeled cases (see Step 7).
-- [ ] Step 8: Write the strengths and the recommendations (see `Recommendations`).
-- [ ] Step 9: Write the report file from template.md (see `Report file`).
-- [ ] Step 10: Relay the `Output` and stop.
+- [ ] Step 3: Compute the metrics of the graph of the whole repository and of the history (see `Graph metrics` and
+  `History metrics` in rubric.md).
+- [ ] Step 4: Read the code the metrics point to (see Step 5).
+- [ ] Step 5: Judge and score each dimension of the input (see Step 6).
+- [ ] Step 6: Find the agent traps and the unmodeled cases (see Step 7).
+- [ ] Step 7: Write the strengths and the recommendations (see `Recommendations`).
+- [ ] Step 8: Write the report file from template.md (see `Report file`).
+- [ ] Step 9: Relay the `Output` and stop.
 ```
 
 ### Step 1: Map the modules
@@ -85,7 +84,7 @@ tests or linters (dependency rules of `golangci-lint`, `import-linter`, `depende
 Note each layer, module and allowed dependency they declare, and whether a check enforces it.
 Without any, `conformance` is `unscored` (see `Conformance` in rubric.md).
 
-### Step 5: Read the code the metrics point to
+### Step 4: Read the code the metrics point to
 
 1. Read whole the modules with the highest fan-in, the highest fan-out, every cycle and the top hotspots.
 2. In every other module of the scope, read its public surface and one entry point that uses it.
@@ -93,7 +92,7 @@ Without any, `conformance` is `unscored` (see `Conformance` in rubric.md).
    message, each with an area, the metrics of its modules and the questions of the dimensions.
 4. A report of a subagent is a lead: read yourself each file a finding cites before it reaches the report.
 
-### Step 6: Judge and score each dimension
+### Step 5: Judge and score each dimension
 
 1. For each dimension, gather its metrics and answer its questions of rubric.md with findings at `file:line`.
 2. Give it the level of rubric.md whose description it meets whole; between two levels, take the lower and say why.
@@ -101,7 +100,7 @@ Without any, `conformance` is `unscored` (see `Conformance` in rubric.md).
 4. In `conformance`, challenge the declared architecture itself (see `Conformance` in rubric.md).
 5. With a scope smaller than the repository, say in the report that the scores hold only for that scope.
 
-### Step 7: Find the agent traps and the unmodeled cases
+### Step 6: Find the agent traps and the unmodeled cases
 
 1. Walk the scope against each kind of `Agent traps` and each family of `Unmodeled cases` of rubric.md, starting
    from the fix concentration, the co-change pairs without an import and the conventions no check enforces.
@@ -118,7 +117,7 @@ Without any, `conformance` is `unscored` (see `Conformance` in rubric.md).
 
 - Write one recommendation per root cause, with the dimensions it improves, its evidence at `file:line`, its impact
   and its effort (`low`, `medium` or `high`).
-- Ground each one on a finding of Step 6; never recommend a practice the code gives no reason for.
+- Ground each one on a finding of Step 5; never recommend a practice the code gives no reason for.
 - A trap or an unmodeled case the history confirms, or with `no mechanical guard`, is also a recommendation, grouped
   with the others of its root cause.
 - Give each a priority:

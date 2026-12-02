@@ -59,8 +59,7 @@ Brainstorming progress:
 3. Read `git log --oneline -n 100` for where the project is moving.
 4. Look in the code of the focus with `rg` for what `Signals` lists.
 
-Delegate a sweep to an `Explore` subagent only when reading it yourself would flood the context.
-A report is a lead: read yourself each file an idea rests on.
+Read yourself each file an idea rests on, even after a subagent sweep.
 
 ### Step 3: Generate the ideas
 

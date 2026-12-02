@@ -37,7 +37,6 @@ Without one, they are `ai/reports/` and `ai/rules/` below the root.
 
 - Never edit a file of the project: the report file is the only file you write.
 - Relay the findings of the subagent as they are: add none of your own and drop none.
-- Talk to the user in the language of the session.
 
 ## How to operate
 

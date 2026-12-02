@@ -40,7 +40,6 @@ The folder of rules is the one the project names in `AGENTS.md`, `CLAUDE.md` or 
 - Ask one decision per message, as text with [question.md](question.md), and wait for its answer.
   Never two decisions in one message, nor a list of them, nor `AskUserQuestion` or any dialog of the agent.
 - Ask only the decisions of the how that `What and how` names; leave the rest to whoever builds the change.
-- Never end while the frontier has a decision: every branch is visited, none silently assumed.
 
 ## How to operate
 
@@ -64,7 +63,7 @@ Grilling progress:
 
 1. Read `AGENTS.md` and `CLAUDE.md` when they are not in context, and the rules of the folder of rules.
 2. Find with `rg` the areas the subject touches: the modules, packages or commands.
-3. Explore each area with `rg` and targeted reads, never whole directories, for what `Explore prompt` lists.
+3. Explore each area with `rg` and targeted reads for what `Explore prompt` lists.
 4. The code wins over the docs when they disagree, and the gap goes to `Facts`.
 
 Delegate a sweep to an `Explore` subagent only when reading it yourself would flood the context.
@@ -103,7 +102,6 @@ A report is a lead, never a fact: read yourself each file a fact of `Facts` name
   first, saying the `Brief` is just above it.
 - An adjustment reopens the decisions it touches: go back to Step 6 for them.
 - When a skill invoked this one, return the confirmed `Brief` to it and go on with that skill's checklist.
-  Skip Step 10: that skill decides what comes next.
 
 ### Step 10: Ask the user the next step and follow it
 
@@ -193,7 +191,6 @@ Return, with paths and symbols, never whole files nor what Known already says:
 
 ### Questions
 
-- Ask every question with [question.md](question.md), in the language the user writes in.
 - Never put a decision with fewer than two alternatives or more than four, nor an alternative without its pros and cons.
   With more than four, drop or merge the weakest: the user may still answer with any alternative of their own.
 - A fact only the user knows is a decision too: who suffers the problem, a threshold, the steps of a manual check.

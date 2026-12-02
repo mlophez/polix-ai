@@ -55,15 +55,15 @@ Synthesize progress:
 - [ ] Step 2: Make sure the original can be restored (see Step 2).
 - [ ] Step 3: Find what fixes its text: its reader, the links to it and the tools that parse it (see Step 3).
 - [ ] Step 4: List every piece of information of the file, section by section (see `Keep`).
-- [ ] Step 5: Rewrite each section, cutting what `Cuts` lists and keeping what `Keep` lists.
-- [ ] Step 6: Write the result over the file.
-- [ ] Step 7: Verify that nothing was lost (see Step 7).
-- [ ] Step 8: Report (see `Output`).
+- [ ] Step 5: Rewrite each section, cutting what `Cuts` lists and keeping what `Keep` lists, and write the result
+  over the file.
+- [ ] Step 6: Verify that nothing was lost (see Step 6).
+- [ ] Step 7: Report (see `Output`).
 ```
 
 ### Step 2: Make sure the original can be restored
 
-- Copy the file to a temporary file made with `mktemp`, to compare against in Step 7.
+- Copy the file to a temporary file made with `mktemp`, to compare against in Step 6.
 - If git does not track the file or it has uncommitted changes, ask the user before overwriting it.
 
 ### Step 3: Find what fixes its text
@@ -78,7 +78,7 @@ Synthesize progress:
 - Work one section at a time, in order, for a file over 300 lines.
 - When nothing of `Cuts` applies, leave the file untouched and say so.
 
-### Step 7: Verify that nothing was lost
+### Step 6: Verify that nothing was lost
 
 1. Compare the headings, links and inline code of both files:
    ```sh

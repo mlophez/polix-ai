@@ -10,7 +10,6 @@ findings: {}  # FND-NN: noted, for the reviewer's; open, fixed or skipped, for o
 <!--
 Template of the file of one pass of the build on a task or on the final verification.
 Every <...> is replaced, every comment of this template is deleted, and a section with nothing to hold says "None.".
-The frontmatter is what the build reads to resume; the body is the text of the reports, in their own words.
 -->
 
 # <T3, or Final>, <round 0 as "first pass", else "iteration <N>">: <title of the task, or of the plan>

@@ -12,7 +12,6 @@ argument-hint: "[the task to add, e.g. the export times out with 10,000 rows; em
 # Adding a task
 
 Turn a request into a task file of the backlog: what is wrong or missing, the outcome wanted and when it is done.
-A task says what and why, never how: the plan that the skill `spec` writes from it decides the approach and the steps.
 The folders of tasks and of plans are those the project names in `AGENTS.md`, `CLAUDE.md` or the session.
 Without one, they are `ai/tasks/` and `ai/plans/` below the root.
 

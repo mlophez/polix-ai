@@ -13,7 +13,6 @@ argument-hint: "[plan and optional first task, e.g. add-retries.md T3; empty to 
 
 Run a plan to its end, unattended, until it reaches `review`, or `blocked` for what only a person can solve.
 You coordinate and never build: each task runs its own cycle, so every agent sees one task.
-Only the verifier's findings are fixed in a loop; the reviewer's wait for the user's triage.
 The folders of plans, rules, reports and tasks are those the project names in `AGENTS.md`, `CLAUDE.md` or the session.
 Without one, they are `ai/plans/`, `ai/rules/`, `ai/reports/` and `ai/tasks/` below the root.
 
@@ -137,12 +136,9 @@ Each pass of the builder on the task has its own file (see `Passes`).
    Never launch the verifier in a task, whatever its `risk`.
    Note each finding of its report in the file of the last pass of the task, as it is, with the status `noted`
    (see `Iteration`).
-   A noted finding reopens nothing, and no builder works on it.
    Set that file to `status: checked`.
 5. **Close**: stop any subagent still running (see `Limits`), commit the task (see `Commits`), and go on with the
    next task.
-
-The criteria stay `pending` through the cycles of the tasks: only the final verification evaluates them.
 
 ### Final verification
 
@@ -209,8 +205,7 @@ A finding goes in the file of a pass as an item of its `Findings`, with its stat
 - Its `Evidence`: "None." while it is `noted` or `open`; for a fixed or skipped one, the builder's report.
 
 Copy each finding from its report as it is, its `Repeats` included: never merge, reword nor judge it.
-The criteria go to `acceptance` of the plan and to the file of `final`, never to the findings, and the rest of the
-reports goes to `Output`.
+The criteria go to `acceptance` of the plan and to the file of `final`, never to the findings.
 
 An iteration is one pass of the builder on findings to fix, in a new file with a round past the last one.
 It opens `status: open`, with each finding to fix `open`: the verifier's in an iteration of `final`, or the failure
@@ -432,7 +427,7 @@ Every pass of the task, its retry and the fix of a rejected commit included, get
 
 ### Builder report
 
-Write the builder's report, once it returns, in the file of the pass the builder worked on: a pass of the task, or an iteration (see `Iteration`).
+Write the builder's report in the file of the pass it worked on (see `Iteration`).
 
 - **Task**: set the task's status in `tasks` of the plan as the builder reports it, `done`, `departed` or `blocked`.
   Write its evidence under `Task` of the file; a task `not started` keeps its status, and `Task` says why.
@@ -523,7 +518,7 @@ Only the final verification evaluates the criteria; after each of its checks, ta
 
 ### Stats
 
-Gather the figures of this run from the plan and from git, and give them as a short list:
+Give the figures of this run, from the plan and git, as a short list:
 
 - **Iterations**: those of this run, and the plan's total, the files of the plan's passes from round 1 on.
 - **Tasks**: done, departed and blocked, of the total, and the commits of the run.

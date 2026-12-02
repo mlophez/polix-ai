@@ -138,7 +138,7 @@ Improve progress:
 
 - Show `Conflicts`, `Inconsistencies` and `Misplaced` first, each with the side written and its evidence.
 - Show the diff of each copy, marking each `on demand` cut with the phases it would leave.
-- Name the files with uncommitted changes, which git cannot restore once overwritten.
+- Name the files with uncommitted changes.
 - Name the files the workflow or a hook protects from edits: the user applies their diff by hand.
 - Ask once which files to write and which side wins each open conflict.
 - In the same question, ask whether to cut each `on demand` duplicate, keep it or replace it with a pointer.
@@ -153,7 +153,6 @@ Improve progress:
 - When a hook denies an edit, as for a protected file, leave the original and give its diff in `Pending`.
 - Run the tests or tools of Step 6 that read the files; restore the original of a file that breaks them.
 - After editing the file of the workflow or the folder of rules, run the checks `AGENTS.md` or `CLAUDE.md` give.
-- Report (see `Output`).
 
 ## References
 

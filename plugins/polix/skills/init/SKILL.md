@@ -59,7 +59,6 @@ State the origin of each proposal (e.g. "inferred from pyproject.toml").
 - Show the proposals and ask for what the project does not answer, never one question at a time.
   Use `AskUserQuestion` for closed questions, at most 4 per call, and grouped free text for open ones.
 - List the sections of the current `AGENTS.md` that [context.md](context.md) lacks, and ask which ones to keep.
-- Apply the corrections of the user.
 - Confirm once before writing, listing the existing files that will be overwritten.
 
 ### Step 3: Write `AGENTS.md`, `CLAUDE.md` and `README.md`
@@ -70,7 +69,7 @@ State the origin of each proposal (e.g. "inferred from pyproject.toml").
 - Keep the first comment of [context.md](context.md) as is in `AGENTS.md`: it says only this skill or a human edits it.
 - Keep verbatim, after the last section, the sections of the current `AGENTS.md` the user kept at Step 2.
   A tool may have added one, such as how to install it; they are the only sections outside [context.md](context.md).
-- Write in English, concise and brief: cut every word that adds no fact.
+- Write in English; cut every word that adds no fact.
 - Write every list item of `AGENTS.md` and `README.md` as a short summary on one line of at most 120 characters.
   Never wrap it; the detail belongs in `docs/`.
 - Fill `README.md` from the facts of `AGENTS.md`, with the valid content of the current `README.md` as the proposal.

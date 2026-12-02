@@ -54,7 +54,7 @@ Copy this checklist and track your progress:
 
 ```text
 Build progress:
-- [ ] Step 1: Resolve the task (see `Input`) and read it whole.
+- [ ] Step 1: Resolve the task and read it whole (see `Input`).
 - [ ] Step 2: Build it and run the tests it names, until they pass.
 - [ ] Step 3: Check each criterion of the task (see `Criteria`).
 - [ ] Step 4: Launch `reviewer` in change mode and wait for it (see `Check`).
