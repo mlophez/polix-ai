@@ -62,7 +62,7 @@ on:
           ## SESSION
           - Be concise: answer what was asked, without preamble, summaries or suggestions nobody asked for.
           - Do not be proactive: do only what the user asks, and ask before anything beyond it.
-          - Never invoke a skill proactively: only when the user or a message of polix asks for it.
+          - Never invoke a skill proactively: only when the user or a prompt asks for it.
 
   skill:
     - when:
