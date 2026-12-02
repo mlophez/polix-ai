@@ -677,7 +677,7 @@ func TestShortcutsRenamed(t *testing.T) {
 	src := "version: 1\nguardrails:\n  run_on_stop:\n    - run: go test ./...\n      changed: \"*.go\"\n"
 	_, err := parse(t, src, "dev")
 	want := `polix.yaml: line 3: unknown key "run_on_stop" in guardrails (builtin, protected_files, protected_branches, ` +
-		`forbidden_commands, exec_on_start, format_on_edit, format_on_save, check_on_stop, check_on_save): use check_on_stop`
+		`forbidden_commands, forbidden_skills, exec_on_start, format_on_edit, format_on_save, check_on_stop, check_on_save): use check_on_stop`
 	var invalid workflow.InvalidError
 	if err == nil || errors.As(err, &invalid) || err.Error() != want {
 		t.Fatalf("got  %v\nwant %s", err, want)
@@ -844,5 +844,38 @@ guardrails:
 	if f := w.ForbiddenCommands; len(f) == 0 || f[len(f)-1].Reason != "Apply through the pipeline." ||
 		len(writtenForbidden(f)) != 1 || f[0].From != "guardrails.builtin.forbid_commit_no_verify" {
 		t.Errorf("forbidden commands: %+v", f)
+	}
+}
+
+// CUJ-05 and AC-05 of plan 006: a wrong item of forbidden_skills is a problem at its line and expands into no entry;
+// a value that is not a list of maps fails with the form it takes; a valid item expands first on skill.
+func TestDecodeForbiddenSkills(t *testing.T) {
+	cases := map[string]string{
+		"- reason: \"x\"\n":           "polix.yaml:4: guardrails.forbidden_skills: an item needs a pattern",
+		"- pattern: \"\"\n":           "polix.yaml:4: guardrails.forbidden_skills: an item needs a pattern",
+		"- pattern: [a]\n":            "polix.yaml:4: guardrails.forbidden_skills: pattern must be a text",
+		"- pattern: \"/simplify\"\n":  "polix.yaml:4: guardrails.forbidden_skills: a pattern names a skill without its leading /",
+		"- { pattern: a, name: x }\n": `polix.yaml:4: unknown key "name" in guardrails.forbidden_skills (pattern, reason)`,
+	}
+	for item, want := range cases {
+		w, err := parse(t, "version: 1\nguardrails:\n  forbidden_skills:\n    "+item, "dev")
+		var invalid workflow.InvalidError
+		if !errors.As(err, &invalid) || !strings.Contains(err.Error(), want) {
+			t.Errorf("%q: got %v, want %s", item, err, want)
+		}
+		if len(w.On[workflow.Skill]) != 0 {
+			t.Errorf("%q: a wrong item expanded: %+v", item, w.On[workflow.Skill])
+		}
+	}
+	_, err := parse(t, "version: 1\nguardrails:\n  forbidden_skills: simplify\n", "dev")
+	want := `polix.yaml: line 3: guardrails.forbidden_skills takes a list of maps, each as { pattern: "engineering:*", reason: "..." }`
+	if err == nil || err.Error() != want {
+		t.Errorf("not a list:\ngot  %v\nwant %s", err, want)
+	}
+	w, err := parse(t, "version: 1\nguardrails:\n  builtin: { format_polix_files: false }\n  forbidden_skills:\n"+
+		"    - { pattern: \"engineering:*\", reason: \"Use polix:review.\" }\n", "dev")
+	if err != nil || len(w.On[workflow.Skill]) != 1 || w.On[workflow.Skill][0].From != "guardrails.forbidden_skills" ||
+		w.On[workflow.Skill][0].Line != 5 {
+		t.Fatalf("valid item: %v %+v", err, w.On[workflow.Skill])
 	}
 }

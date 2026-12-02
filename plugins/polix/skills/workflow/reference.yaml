@@ -35,8 +35,8 @@
 #
 # Cheat sheet (each one is explained where it is first used below):
 # - Shortcuts of guardrails, each in its one form but protected_files: protected_branches takes a list of
-#   strings, protected_files a list of strings or maps of path and reason; forbidden_commands, exec_on_start,
-#   format_on_edit, format_on_save, check_on_stop and check_on_save a list of maps.
+#   strings, protected_files a list of strings or maps of path and reason; forbidden_commands, forbidden_skills,
+#   exec_on_start, format_on_edit, format_on_save, check_on_stop and check_on_save a list of maps.
 # - Events, in lifecycle order: start, prompt, skill, subagent_start, pre_edit, post_edit, pre_command, post_command,
 #   pre_commit, post_commit, subagent_stop, stop.
 # - Verbs, exactly one per action, only where Claude Code and Codex both support them:
@@ -188,7 +188,8 @@ requirements: [go, golangci-lint]
 # Optional. The guardrails every project wants from the first minute, each a short list in exactly one form, in three
 # groups that `polix config fmt` writes in the order below:
 # - builtin, the good practices polix applies by itself, without writing them, unless the repository turns them off.
-# - The protections, what no actor may do: protected_files, protected_branches and forbidden_commands.
+# - The protections, what no actor may do: protected_files, protected_branches, forbidden_commands and
+#   forbidden_skills.
 #   protected_files and forbidden_commands are applied by the engine itself, before every entry of `on`, to every
 #   actor, without exceptions, also to the files git ignores, and only with a valid file.
 # - The lifecycle shortcuts, each a command run at one moment of the work, in the order the work reaches them; the
@@ -292,6 +293,22 @@ guardrails:
 
     - pattern: "kubectl delete*"
       reason: "Los recursos de Kubernetes se borran desde el pipeline: pídele al usuario que lo haga él."
+  # forbidden_skills: skills no one starts, typed by the person (with its prompt) or called by the agent, whatever the
+  # actor. A list of maps with:
+  # - pattern: required, a skill glob as the condition `skill` takes it, without the / that types it: `*` matches any
+  #   text, colons included, compared with the whole name, so `simplify` forbids only the generic skill and not
+  #   polix:simplify;
+  # - reason: optional, the message of the block ({skill} expands); without it, a message in English that says the
+  #   skill is forbidden by polix.yaml.
+  # Each item expands into a block first on skill, before the entries written there, from
+  # `guardrails.forbidden_skills` at the line of the item. A typed skill comes as typed (/code-review as code-review,
+  # even for the skill of a plugin), so engineering:* does not refuse it: write *code-review for both. polix only sees a skill that starts: Codex has no event
+  # skill, and a subagent that imitates a skill without starting it goes through. A polix older than the shortcut
+  # reports it as unknown, so a file that writes it sets `requires` to the release that ships it.
+  # It is commented out because a polix older than the shortcut reports it as an unknown key of guardrails:
+  # forbidden_skills:
+  #   - pattern: "engineering:*"
+  #     reason: "Usa polix:review."
   # exec_on_start: the commands that prepare the environment on every start of a session (startup, resume, clear and
   # compaction), such as the dependencies of the tests. A list of maps with:
   # - run: required, the command, as the short form of the verb `run` takes it: a string split on spaces or a list
@@ -445,10 +462,10 @@ on:
   # A YAML comment above the entry is the place for its reason, for people; the message of a block or a run is the
   # reason the AI reads.
   #
-  # The shortcuts protected_branches, exec_on_start, format_on_edit, format_on_save and check_on_stop add their
-  # entries to these events, before the entries written here (see `guardrails`); `polix graph` draws each event with
-  # all of them, each named by its shortcut. protected_files and forbidden_commands are no entries: they apply before
-  # all of them.
+  # The shortcuts forbidden_skills, protected_branches, exec_on_start, format_on_edit, format_on_save and
+  # check_on_stop add their entries to these events, before the entries written here (see `guardrails`); `polix graph`
+  # draws each event with all of them, each named by its shortcut. protected_files and forbidden_commands are no
+  # entries: they apply before all of them.
   #
   # The entries of `on` skip the edits outside the repository, but not those of files git ignores: a plan, a build
   # output or a local .env fires them like any other file, so an entry that must leave them out says it with
@@ -571,11 +588,11 @@ on:
 
   # skill: a skill starts, typed by the user (/spec, /tmp is full) or invoked by the agent through the tool Skill. It
   # comes right after the prompt of a typed skill, and a block refuses the skill (a typed one, with its prompt). Its
-  # conditions: skill, a name or a list of names, literal and not globs, that holds when one equals the name of the
-  # skill as it came (polix:spec) or its bare name after the last colon (spec), so `spec` also matches other:spec; a
-  # blank name never holds. {skill} expands to the name as it came, and polix config check rejects it on any other event. Every
-  # inject acts every time the skill starts, as on start and post_commit, so always has no effect and a skill run many
-  # times repeats its context.
+  # conditions: skill, a name or a list of names, each a skill glob compared with the whole full name of the skill as
+  # it came (polix:spec): * matches any text, colons included, with case, so `spec` matches only spec, `*:spec` any
+  # prefixed spec and `*spec` both; a blank name never holds. {skill} expands to the name as it came, and polix config
+  # check rejects it on any other event. Every inject acts every time the skill starts, as on start and post_commit,
+  # so always has no effect and a skill run many times repeats its context.
   # Two limits. A typed skill is detected by the shape of the prompt, never by looking skills up on disk: a slash,
   # then a name without slashes, then a space or the end, so a prompt such as `/tmp is full` fires the event as the
   # skill tmp. And a forked skill (context: fork) fires the event like any other, but its inject reaches the caller,

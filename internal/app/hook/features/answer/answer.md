@@ -216,7 +216,7 @@ The rules it follows, as before this use case:
    so its real path and `hook.Step.Foreign` resolve a `..` after a link as git does. The hook skips only when every
    folder is outside the root, symlinks resolved, and inside another existing repository (`hook.Step.Foreign`, a linked
    worktree of this one excluded). Anything else is a commit of this repository. The other shortcuts of `guardrails`
-   (`protected_branches`, `exec_on_start`, `format_on_edit`, `format_on_save`, `check_on_stop`) reach the hook already
+   (`forbidden_skills`, `protected_branches`, `exec_on_start`, `format_on_edit`, `format_on_save`, `check_on_stop`) reach the hook already
    expanded into entries (`workflow.Entry.From` names the shortcut), before those written in `on`.
 4. On `start`, the session context (`workflow.Workflow.SessionContext`) is always injected as one context first, so the
    contexts of the entries come after it: the template `templates/session_start.md.tmpl` rendered with the root of the
@@ -226,9 +226,10 @@ The rules it follows, as before this use case:
 5. The entries of the event run in order: one runs when every condition of `when` holds and, with `unless`, not every
    condition of `unless` holds, and carries out the verb of its action (`workflow.Action.Verb`). The condition `path`
    ignores case where file names ignore it (`anyPathFold`), as the protection of the state and `writes` do. The
-   condition `skill` (a name or a list, `skillMatches`) holds when one name equals the name of the skill of the event
-   (`agent.Event.Skill`) as it came, plugin prefix included, or that name without the prefix, the part after its last
-   colon (`spec` for `polix:spec`); a blank name never holds, nor does an event without a skill. It only makes sense
+   condition `skill` (a name or a list, `skillMatches`) holds when one name, read as a skill glob (`*` matches any
+   text, colons included, with case), matches the whole name of the skill of the event (`agent.Event.Skill`) as it
+   came, plugin prefix included; a bare name never matches a prefixed skill, a blank name never holds, nor does an
+   event without a skill. It only makes sense
    on `skill`, and costs nothing, ranked with `actor` and `path` (`cost`). `block`
    blocks with its message; `run` runs a command or the checks of the rules (`changed`, or a path), and a failure, its
    `message`, a blank line and the output, blocks the event or, on `start`, `subagent_start`, `post_edit`,
@@ -337,7 +338,7 @@ The rules it follows, as before this use case:
    such a line or with a log that cannot be read (with the warning of rule 6). It is ranked with `finished` among the
    conditions.
    `started: <skill>` (or a list, any holds) holds when the log of the current session has a `started` of the event
-   `skill` whose key matches a name as the condition `skill` does (`skillMatches`: the name as it came or its bare name),
+   `skill` whose key matches a name as the condition `skill` does (`skillMatches`: a skill glob of the full name),
    on any event, branch and HEAD (`condStarted`). It reads the log as it was before the event, so the start in
    progress never counts for itself, and never holds with a log that cannot be read (with the warning of rule 6). It is
    ranked with `finished` among the conditions.

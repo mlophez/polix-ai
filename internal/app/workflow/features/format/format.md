@@ -60,7 +60,7 @@ vocabulary of the domain:
   conditions of their `when` and `unless`, which follow `workflow.GithookConditions` (`branch`, `changed`, `message`).
   An unknown key goes after the known ones, in its order in the source.
 - One blank line separates two entries of an event of `on` or of `githooks`, and two items of every shortcut of
-  `guardrails` that takes a list of maps (`forbidden_commands` and the lifecycle shortcuts), above the comments of the
+  `guardrails` that takes a list of maps (`forbidden_commands`, `forbidden_skills` and the lifecycle shortcuts), above the comments of the
   later one, unless both are written on one line each, without comments above or below them (a comment at the end of the
   line is allowed), as `- pattern: "git clean -f*"`. The lists of texts (`protected_files`, whose map items
   follow the order `path`, `reason`, and `requirements`) and the lists inside an entry stay together, and the blank

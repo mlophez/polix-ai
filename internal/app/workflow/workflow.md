@@ -54,7 +54,9 @@ applying, and a name of the old vocabulary is reported with its new spelling. It
 - An invocation covers at least one check, each once, and a command when it covers several: `Invocation.Valid` reads
   `Checks` and `Argv`.
 - The section guardrails has valid items: `Guardrails.Valid` reads its items; `GuardrailItem.Valid` reads `Problems`
-  and `Text`, `GuardrailForbidden.Valid` reads `Problems` and `Pattern`, `GuardrailCheck.Valid` reads `Problems` and
+  and `Text`, `GuardrailForbidden.Valid` reads `Problems` and `Pattern`, an item of forbidden_skills
+  (`GuardrailForbidden.skillValid`) reads `Problems` and `Pattern`, not blank and without a leading `/`,
+  `GuardrailCheck.Valid` reads `Problems` and
   `Run`, `Builtin.Valid` reads `Problems`, and `GuardrailProblem.Valid` reads `Text` and `Line`.
 - What polix.yaml loads is never an error without the file, nor a workflow with an error that stops the reading, nor
   a workflow with problems without them: `Loaded.Valid` reads `Workflow`, `Exists` and `Err`.
@@ -73,9 +75,10 @@ The errors are `InvalidError`, `TooOldError`, `UnknownKeyError` and plain errors
 - `Workflow.ExpandGithooks()`: the copy with an entry first in start that runs `polix install --githooks` when
   githooks has entries; the workflow as it is otherwise.
 - `Guardrails.Expand(on, rules)` and `Guardrails.Githooks(githooks)`: the entries of `on` and of githooks with those the
-  shortcuts expand into; an item with problems expands into nothing.
+  shortcuts expand into, those of forbidden_skills first on `skill`; an item with problems expands into nothing.
 - `Guardrails.Protected()` and `Guardrails.Forbidden()`: the valid items of protected_files and forbidden_commands.
-- `Guardrails.Problems(w)`: the problems of the shortcuts together with those of `w`, in file order; nil without any.
+- `Guardrails.Problems(w)`: the problems of the shortcuts, a blank pattern or a leading `/` of forbidden_skills
+  included, together with those of `w`, in file order; nil without any.
 - `Workflow.Problems()`: every problem of the workflow, in file order.
 - `Workflow.BaseBranches()` and `Workflow.Bases(base)`: the branches a change may merge into, `DefaultBase` without any,
   or the one asked.

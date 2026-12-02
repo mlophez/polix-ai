@@ -134,7 +134,7 @@ on:
 	if again, err := formatData(got); err != nil || string(again) != want {
 		t.Fatalf("not idempotent: %v\n%s", err, again)
 	}
-	lit09 := "builtin, protected_files, protected_branches, forbidden_commands, exec_on_start, format_on_edit, " +
+	lit09 := "builtin, protected_files, protected_branches, forbidden_commands, forbidden_skills, exec_on_start, format_on_edit, " +
 		"format_on_save, check_on_stop, check_on_save"
 	if keys := strings.Join(order([]string{"guardrails"}), ", "); keys != lit09 {
 		t.Fatalf("the order of guardrails: %s", keys)
@@ -499,6 +499,29 @@ requirements:
 requirements:
   programs: [golangci-lint, go]
   variables: [GITHUB_TOKEN, NPM_TOKEN]
+`
+	got, err := formatData([]byte(src))
+	if err != nil || string(got) != want {
+		t.Fatalf("got: %v\n%s\nwant:\n%s", err, got, want)
+	}
+}
+
+// CUJ-08 and AC-06 of plan 006: forbidden_skills goes right after forbidden_commands, and the keys of its items in
+// the order pattern, reason.
+func TestFormatForbiddenSkills(t *testing.T) {
+	src := `version: 1
+guardrails:
+  forbidden_skills:
+    - { reason: "Use polix:review.", pattern: "engineering:*" }
+  forbidden_commands:
+    - pattern: "git push --force*"
+`
+	want := `version: 1
+guardrails:
+  forbidden_commands:
+    - pattern: "git push --force*"
+  forbidden_skills:
+    - { pattern: "engineering:*", reason: "Use polix:review." }
 `
 	got, err := formatData([]byte(src))
 	if err != nil || string(got) != want {

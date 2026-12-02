@@ -118,7 +118,7 @@ func TestCheckRenamed(t *testing.T) {
 	r := testenv.GitRepo(t)
 	testenv.Write(t, filepath.Join(r, "polix.yaml"), "version: 1\nguardrails:\n  run_on_stop:\n    - run: go test ./...\n")
 	want := `line 3: unknown key "run_on_stop" in guardrails (builtin, protected_files, protected_branches, forbidden_commands, ` +
-		`exec_on_start, format_on_edit, format_on_save, check_on_stop, check_on_save): use check_on_stop`
+		`forbidden_skills, exec_on_start, format_on_edit, format_on_save, check_on_stop, check_on_save): use check_on_stop`
 	code, _, stderr := runCommand(r)
 	if code != 1 || !strings.Contains(stderr, want) || strings.Contains(stderr, "newer polix") {
 		t.Fatalf("%d %q, want %s", code, stderr, want)
@@ -216,5 +216,17 @@ func TestRunNoWorkflow(t *testing.T) {
 	code, stdout, stderr := runCommand(testenv.GitRepo(t))
 	if code != 0 || stdout != "ok: no polix.yaml (only the built-in protections apply)\n" || stderr != "" {
 		t.Fatalf("%d %q %q", code, stdout, stderr)
+	}
+}
+
+// CUJ-05 and AC-05 of plan 006: polix config check reports a wrong item of forbidden_skills at its line and exits 1.
+func TestCheckForbiddenSkills(t *testing.T) {
+	r := testenv.GitRepo(t)
+	testenv.Write(t, filepath.Join(r, "polix.yaml"), "version: 1\nguardrails:\n  forbidden_skills:\n"+
+		"    - pattern: simplify\n    - pattern: \"/simplify\"\n")
+	code, _, stderr := runCommand(r)
+	want := "polix.yaml:5: guardrails.forbidden_skills: a pattern names a skill without its leading /"
+	if code != 1 || !strings.Contains(stderr, want) {
+		t.Fatalf("%d %q, want %s", code, stderr, want)
 	}
 }

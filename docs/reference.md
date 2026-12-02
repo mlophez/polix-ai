@@ -18,8 +18,8 @@ runs. Then the lifecycle shortcuts, a command run at each moment of the work: th
 formatter of each edited file, the formatter run before the agent stages files, the checks that must pass before
 the agent ends its turn and the checks of every commit. [`on`](#on) is where the team orchestrates its flow (the
 review subagents, the builder, the plan, the ticket), as entries per event. Files no agent writes and commands no
-agent runs are protections of the engine, applied before every entry; the other six shortcuts of `guardrails`
-(`protected_branches` and the five lifecycle shortcuts) are only sugar: polix expands them into entries of `on`, or
+agent runs are protections of the engine, applied before every entry; the other seven shortcuts of `guardrails`
+(`protected_branches`, `forbidden_skills` and the five lifecycle shortcuts) are only sugar: polix expands them into entries of `on`, or
 of `githooks` for `check_on_save`, when it reads the file, and `polix graph` draws them, those of `githooks` in a
 subgraph `githooks.<event>` after the events, with the name of their shortcut. Apart from both, [`githooks`](#githooks) holds the gates git itself runs on every commit, whoever
 makes it, with a small vocabulary of its own.
@@ -53,6 +53,9 @@ guardrails:                      # the basics every project wants
   forbidden_commands:                           # commands no agent runs, before every entry
     - pattern: "git push --force*"
       reason: "No force pushes"
+  forbidden_skills:                             # skills no one starts, blocked first on skill
+    - pattern: "engineering:*"
+      reason: "Use polix:review."
   exec_on_start:                                # runs on every session start
     - run: "uv sync --locked"
   format_on_edit:                               # runs after each edit of its path
@@ -376,7 +379,8 @@ The protections, what no actor may do:
 
 - [`protected_files`](#protected_files): a list of path globs, each a string or a map with `path` and `reason`;
 - [`protected_branches`](#protected_branches): a list of branch names;
-- [`forbidden_commands`](#forbidden_commands): a list of maps with `pattern` and `reason`.
+- [`forbidden_commands`](#forbidden_commands): a list of maps with `pattern` and `reason`;
+- [`forbidden_skills`](#forbidden_skills): a list of maps with `pattern` and `reason`.
 
 The lifecycle shortcuts, each a command run at one moment of the work, in the order the work reaches them. The verb
 says what the command does, `exec_` prepares, `format_` changes files and `check_` gates; the suffix says when:
@@ -423,11 +427,12 @@ outside the repository, to every actor, the main session included, without excep
 `guardrails.protected_files` or `guardrails.forbidden_commands`, or from `guardrails.builtin.<key>` for an item a
 preset of `builtin` adds, and `polix graph` draws both lists in a subgraph `guardrails` before the events.
 
-`protected_branches` and the lifecycle shortcuts are only sugar: when polix reads the file it expands each one into
-ordinary entries of `on`, or of `githooks` for `check_on_save`, and from then on the hook, `polix graph`, the repeat
-rules and the loop guard see only entries. Each expanded entry takes the line of the item it comes from and the path
-of its shortcut as its origin (`guardrails.format_on_edit`), which `polix graph` labels `from guardrails.<shortcut>`.
-When a shortcut falls short, write the entries it expands into in `on` or `githooks` and tune them.
+`protected_branches`, `forbidden_skills` and the lifecycle shortcuts are only sugar: when polix reads the file it
+expands each one into ordinary entries of `on`, or of `githooks` for `check_on_save`, and from then on the hook,
+`polix graph`, the repeat rules and the loop guard see only entries. Each expanded entry takes the line of the item it
+comes from and the path of its shortcut as its origin (`guardrails.format_on_edit`), which `polix graph` labels `from
+guardrails.<shortcut>`. When a shortcut falls short, write the entries it expands into in `on` or `githooks` and tune
+them.
 
 `polix config check` reports, each at the line of its item:
 
@@ -435,6 +440,7 @@ When a shortcut falls short, write the entries it expands into in `on` or `githo
   `protected_branches`, or a string where a list of maps or a map goes in the others;
 - an unknown key inside `guardrails`, with the list of its keys, and an unknown key of an item, with its keys;
   `run_on_stop`, the old name of `check_on_stop`, with the hint `use check_on_stop`;
+- a `pattern` of `forbidden_skills` that starts with `/`;
 - an empty glob, pattern or branch name, an item without `path`, `pattern` or `run`, a `path`, `pattern`, `reason`
   or `message` that is not a text, a `run` that is not a command, and the problems of the entry an item expands into (an
   unknown placeholder in `run`, say).
@@ -545,6 +551,41 @@ guardrails:
     - pattern: "rm -rf /*"
     - pattern: "git push --force*"
       reason: "No force pushes: open a pull request"
+```
+
+### forbidden_skills
+
+- Type: a list of maps, each with:
+  - `pattern`: required, a [skill glob](#skill-globs), without the `/` that types the skill;
+  - `reason`: optional, the message of the block; `{skill}` and the other placeholders of `skill` expand in it.
+- Skills no one starts, typed by the person or called by the agent, whatever the actor: a typed skill is refused
+  with its prompt. Without `reason` the message is `The skill {skill} is forbidden by polix.yaml.`
+- A typed skill comes as typed: `/code-review` comes as `code-review`, even when it is the skill of a plugin, so
+  `engineering:*` does not refuse it. Forbid that name too, or write `*code-review` for both.
+- Expands into one entry per item, first on the event `skill`, before the entries written there and in the order of
+  the file: a `block` with `when: { skill: <pattern> }`, from `guardrails.forbidden_skills` at the line of the item.
+- polix only sees a skill that starts through the tool `Skill` or a typed prompt: Codex has no event `skill`, so it
+  never blocks there, and a subagent that imitates a skill without starting it goes through.
+- A polix older than the shortcut reports `forbidden_skills` as an unknown key of `guardrails`: a file that writes
+  it sets `requires` to the release that ships it.
+
+```yaml
+guardrails:
+  forbidden_skills:
+    - pattern: "engineering:*"
+      reason: "Use polix:review."
+    - pattern: simplify          # the generic skill, not polix:simplify
+```
+
+expands into
+
+```yaml
+on:
+  skill:
+    - when: { skill: "engineering:*" }
+      action: { block: "Use polix:review." }
+    - when: { skill: simplify }
+      action: { block: "The skill {skill} is forbidden by polix.yaml." }
 ```
 
 ### exec_on_start
@@ -737,8 +778,8 @@ githooks:
 
 In each event the entries come in this order, each group in the order of the file:
 
-1. the entries of `builtin.format_polix_files`, `protected_branches`, `exec_on_start`, `format_on_edit`,
-   `format_on_save` and `check_on_stop`;
+1. the entries of `forbidden_skills`, `builtin.format_polix_files`, `protected_branches`, `exec_on_start`,
+   `format_on_edit`, `format_on_save` and `check_on_stop`;
 2. the entries written in `on`;
 3. the `notify` of the items of `check_on_stop` that wait, when there is one.
 
@@ -1007,6 +1048,30 @@ when: { command: "npm install*", exit: 0 }
 
 ```yaml
 unless: { actor: [acme:builder, acme:builder-ui] }
+```
+
+### skill
+
+- Value: a [skill glob](#skill-globs), or a list of them.
+- Holds when any of them matches the full name of the skill that starts: as it came, with the prefix of its plugin
+  (`polix:spec`); a typed skill comes as typed, so `/spec` comes as `spec`. A blank name never holds.
+- Events: `skill`.
+
+```yaml
+when: { skill: "polix:spec" }
+when: { skill: ["*:code-review", code-review] }
+```
+
+### started
+
+- Value: a [skill glob](#skill-globs), or a list of them.
+- Holds when a skill whose full name matches any of them started earlier in this session, on any event, branch and
+  HEAD, so a commit never resets it. The start of the current event does not count for itself, and a start a block
+  refused never counts. Codex has no event `skill`, so it never holds there.
+- Events: all.
+
+```yaml
+when: { not: { started: "polix:build" } }
 ```
 
 ### finished
@@ -1345,10 +1410,19 @@ surrounding spaces trimmed:
   of git. `git add*` matches `git -C x add .` and `sudo env FOO=1 git add .`, but not `git commit -m "add foo"`.
 - A line the bash parser rejects, such as a PowerShell one, is split by a heuristic instead, without its nested commands.
 
+### Skill globs
+
+Used by `skill`, `started` and the `pattern` of `forbidden_skills`. A skill glob is compared with the whole full name
+of the skill, with case on every platform:
+
+- `*` matches any text, colons included; every other character matches itself.
+- `spec` matches only `spec`, `polix:spec` only `polix:spec`, `*:spec` any prefixed `spec`, and `*spec` both.
+- A name without the prefix of its plugin never matches the skill inside the plugin: write `*name` to match both.
+
 ## How an event is evaluated
 
-The shortcuts `protected_branches`, `exec_on_start`, `format_on_edit`, `format_on_save` and `check_on_stop` are
-already entries of `on` by then, in the [order of the expanded entries](#order-of-the-expanded-entries), and those of
+The shortcuts `forbidden_skills`, `protected_branches`, `exec_on_start`, `format_on_edit`, `format_on_save` and
+`check_on_stop` are already entries of `on` by then, in the [order of the expanded entries](#order-of-the-expanded-entries), and those of
 `check_on_save` are entries of `githooks.pre_commit`.
 
 1. The built-in protection comes first: nobody writes the state of polix, even without a workflow.

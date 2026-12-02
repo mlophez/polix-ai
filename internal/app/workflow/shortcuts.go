@@ -2,6 +2,7 @@ package workflow
 
 import (
 	"errors"
+	"fmt"
 	"maps"
 	"slices"
 	"strings"
@@ -18,6 +19,7 @@ type Guardrails struct {
 	ProtectedFiles    []GuardrailItem      // the path globs of protected_files
 	ProtectedBranches []GuardrailItem      // the branch names of protected_branches
 	ForbiddenCommands []GuardrailForbidden // the items of forbidden_commands
+	ForbiddenSkills   []GuardrailForbidden // the items of forbidden_skills
 	ExecOnStart       []GuardrailCheck     // the items of exec_on_start
 	FormatOnEdit      []GuardrailCheck     // the items of format_on_edit
 	FormatOnSave      []GuardrailCheck     // the items of format_on_save
@@ -36,8 +38,8 @@ type GuardrailItem struct {
 	Problems []string
 }
 
-// GuardrailForbidden is an item of forbidden_commands: the pattern of a command and its reason, optional. Problems
-// holds what is wrong with its values, reported at its line.
+// GuardrailForbidden is an item of forbidden_commands or forbidden_skills: the pattern of a command or a skill glob,
+// and its reason, optional. Problems holds what is wrong with its values, reported at its line.
 type GuardrailForbidden struct {
 	Pattern  string
 	Reason   string
@@ -66,6 +68,7 @@ const (
 	ShortcutProtectedFiles    = "protected_files"
 	ShortcutProtectedBranches = "protected_branches"
 	ShortcutForbiddenCommands = "forbidden_commands"
+	ShortcutForbiddenSkills   = "forbidden_skills"
 	ShortcutExecOnStart       = "exec_on_start"
 	ShortcutFormatOnEdit      = "format_on_edit"
 	ShortcutFormatOnSave      = "format_on_save"
@@ -76,6 +79,9 @@ const (
 // branchMessage is the message of the entry of protected_branches, in English since polix writes it.
 const branchMessage = "{branch} is protected in " + File + ": create a branch for this change and commit there."
 
+// skillMessage is the message of an entry of forbidden_skills without reason, in English since polix writes it.
+const skillMessage = "The skill {skill} is forbidden by " + File + "."
+
 // waitMessage is the notice of the stops that hold back the items of check_on_stop that wait while subagents run, in
 // English since polix writes it.
 const waitMessage = ShortcutCheckOnStop + " waits for the subagents still running: its checks run on the next stop " +
@@ -85,14 +91,14 @@ const waitMessage = ShortcutCheckOnStop + " waits for the subagents still runnin
 // what polix applies by itself, then the protections, then the lifecycle shortcuts in the order the work reaches
 // them.
 var GuardrailsKeys = []string{ShortcutBuiltin, ShortcutProtectedFiles, ShortcutProtectedBranches,
-	ShortcutForbiddenCommands, ShortcutExecOnStart, ShortcutFormatOnEdit, ShortcutFormatOnSave, ShortcutCheckOnStop,
-	ShortcutCheckOnSave}
+	ShortcutForbiddenCommands, ShortcutForbiddenSkills, ShortcutExecOnStart, ShortcutFormatOnEdit,
+	ShortcutFormatOnSave, ShortcutCheckOnStop, ShortcutCheckOnSave}
 
 // ProtectedKeys are the keys of an item of protected_files written as a map. ForbiddenKeys, ExecOnStartKeys,
 // FormatOnEditKeys, FormatOnSaveKeys, CheckOnStopKeys and CheckOnSaveKeys are the keys of an item of
-// forbidden_commands, exec_on_start, format_on_edit, format_on_save, check_on_stop and check_on_save. git runs the
-// hooks without knowing the subagents of a session, so check_on_save has no wait_agents, nor also_on_save, which only
-// an item of check_on_stop needs.
+// forbidden_commands and forbidden_skills, exec_on_start, format_on_edit, format_on_save, check_on_stop and
+// check_on_save. git runs the hooks without knowing the subagents of a session, so check_on_save has no wait_agents,
+// nor also_on_save, which only an item of check_on_stop needs.
 var (
 	ProtectedKeys    = []string{"path", "reason"}
 	ForbiddenKeys    = []string{"pattern", "reason"}
@@ -114,6 +120,9 @@ func (g Guardrails) Valid() error {
 	}
 	for _, f := range g.ForbiddenCommands {
 		errs = append(errs, f.Valid())
+	}
+	for _, f := range g.ForbiddenSkills {
+		errs = append(errs, f.skillValid())
 	}
 	for _, c := range g.checks() {
 		errs = append(errs, c.Valid())
@@ -141,6 +150,26 @@ func (f GuardrailForbidden) Valid() error {
 	return c.Valid()
 }
 
+// skillValid tells why the item of forbidden_skills is not valid: the problems of its values, a blank pattern, or
+// a pattern with the / that types a skill, which would never match.
+func (f GuardrailForbidden) skillValid() error {
+	if len(f.Problems) > 0 {
+		return InvalidError(f.Problems)
+	}
+	return f.skillPattern()
+}
+
+// skillPattern tells why the pattern of the item of forbidden_skills is not one: blank, or with a leading /.
+func (f GuardrailForbidden) skillPattern() error {
+	switch {
+	case strings.TrimSpace(f.Pattern) == "":
+		return fmt.Errorf("guardrails.%s: an item needs a pattern", ShortcutForbiddenSkills)
+	case strings.HasPrefix(f.Pattern, "/"):
+		return fmt.Errorf("guardrails.%s: a pattern names a skill without its leading /", ShortcutForbiddenSkills)
+	}
+	return nil
+}
+
 // Valid tells why the item is not valid: the problems of its values, or no command to run.
 func (c GuardrailCheck) Valid() error {
 	if len(c.Problems) > 0 {
@@ -152,11 +181,13 @@ func (c GuardrailCheck) Valid() error {
 	return nil
 }
 
-// Expand returns the entries of on with those builtin and the shortcuts protected_branches, exec_on_start,
-// format_on_edit, format_on_save and check_on_stop expand into, before the entries written in on in each event, each
+// Expand returns the entries of on with those builtin and the shortcuts forbidden_skills, protected_branches,
+// exec_on_start, format_on_edit, format_on_save and check_on_stop expand into, before the entries written in on in each event, each
 // group in file order; rules is the folder of the rules, below path. An item with problems expands into nothing:
 // Problems reports them. check_on_save and check_polix_files expand into entries of githooks instead (Githooks).
 //
+//   - forbidden_skills: an entry first on skill per item that blocks when the condition skill holds on its pattern,
+//     with its reason or the default message (skillMessage).
 //   - builtin.format_polix_files: two entries first on post_edit, before those of format_on_edit, that run polix
 //     config fmt on the edits of the root polix.yaml and polix rules fmt on those of the yaml files of rules
 //     (Builtin.formatEntries).
@@ -238,9 +269,14 @@ func (g Guardrails) Problems(w Workflow) []string {
 			v.add(it.Line, "guardrails.%s: a path glob cannot be empty", ShortcutProtectedFiles)
 		}
 	}
-	for _, f := range g.ForbiddenCommands {
+	for _, f := range slices.Concat(g.ForbiddenCommands, g.ForbiddenSkills) {
 		for _, p := range f.Problems {
 			v.add(f.Line, "%s", p)
+		}
+	}
+	for _, f := range g.ForbiddenSkills {
+		if err := f.skillPattern(); len(f.Problems) == 0 && err != nil {
+			v.add(f.Line, "%s", err)
 		}
 	}
 	for _, it := range g.ProtectedBranches {

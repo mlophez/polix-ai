@@ -18,6 +18,7 @@ type guardrailsYAML struct {
 	protectedFiles    []itemYAML
 	protectedBranches []itemYAML
 	forbiddenCommands []forbiddenYAML
+	forbiddenSkills   []forbiddenYAML
 	execOnStart       []checkYAML
 	formatOnEdit      []checkYAML
 	formatOnSave      []checkYAML
@@ -31,15 +32,6 @@ type itemYAML struct {
 	Text     string
 	Line     int
 	Reason   string
-	Problems []string
-}
-
-// forbiddenYAML is an item of forbidden_commands, with the fields of workflow.GuardrailForbidden in its order, so it
-// converts to one: Problems holds what is wrong with its values.
-type forbiddenYAML struct {
-	Pattern  string
-	Reason   string
-	Line     int
 	Problems []string
 }
 
@@ -98,11 +90,9 @@ func (y *guardrailsYAML) shortcut(k *yaml.Node, val nodeYAML) error {
 	case workflow.ShortcutProtectedBranches:
 		y.protectedBranches, err = val.items(k.Value, `branch names, as [main, "release/*"]`)
 	case workflow.ShortcutForbiddenCommands:
-		var items []placedYAML
-		items, err = val.maps(k.Value, `{ pattern: "git push --force*", reason: "..." }`)
-		for _, item := range items {
-			y.forbiddenCommands = append(y.forbiddenCommands, item.forbidden())
-		}
+		y.forbiddenCommands, err = val.forbiddenItems(k.Value, `{ pattern: "git push --force*", reason: "..." }`)
+	case workflow.ShortcutForbiddenSkills:
+		y.forbiddenSkills, err = val.forbiddenItems(k.Value, `{ pattern: "engineering:*", reason: "..." }`)
 	case workflow.ShortcutExecOnStart:
 		y.execOnStart, err = val.checkItems(k.Value, workflow.ExecOnStartKeys, `{ run: "uv sync --locked" }`)
 	case workflow.ShortcutFormatOnEdit:
@@ -130,7 +120,8 @@ func (y *guardrailsYAML) guardrails() (workflow.Guardrails, error) {
 		Builtin:           builtin,
 		ProtectedFiles:    y.items(y.protectedFiles),
 		ProtectedBranches: y.items(y.protectedBranches),
-		ForbiddenCommands: y.forbidden(),
+		ForbiddenCommands: y.forbidden(y.forbiddenCommands),
+		ForbiddenSkills:   y.forbidden(y.forbiddenSkills),
 		ExecOnStart:       y.checks(y.execOnStart),
 		FormatOnEdit:      y.checks(y.formatOnEdit),
 		FormatOnSave:      y.checks(y.formatOnSave),
@@ -149,10 +140,10 @@ func (*guardrailsYAML) items(items []itemYAML) []workflow.GuardrailItem {
 	return out
 }
 
-// forbidden converts the items of forbidden_commands; nil without them.
-func (y *guardrailsYAML) forbidden() []workflow.GuardrailForbidden {
+// forbidden converts the items of forbidden_commands or forbidden_skills; nil without them.
+func (*guardrailsYAML) forbidden(items []forbiddenYAML) []workflow.GuardrailForbidden {
 	var out []workflow.GuardrailForbidden
-	for _, f := range y.forbiddenCommands {
+	for _, f := range items {
 		out = append(out, workflow.GuardrailForbidden(f))
 	}
 	return out
@@ -240,30 +231,6 @@ func (n nodeYAML) checkItems(key string, keys []string, example string) ([]check
 		out = append(out, item.check(key, keys))
 	}
 	return out, err
-}
-
-// forbidden reads the item n of forbidden_commands, a map at its line, with the problems of its values.
-func (n placedYAML) forbidden() forbiddenYAML {
-	y := forbiddenYAML{Line: n.line}
-	badPattern := false
-	y.Problems = n.fields(workflow.ShortcutForbiddenCommands, workflow.ForbiddenKeys, func(k string, val nodeYAML) string {
-		s, ok := val.text()
-		if !ok {
-			badPattern = badPattern || k == "pattern"
-			return k + " must be a text"
-		}
-		if k == "pattern" {
-			y.Pattern = s
-		} else {
-			y.Reason = s
-		}
-		return ""
-	})
-	if strings.TrimSpace(y.Pattern) == "" && !badPattern {
-		y.Problems = append(y.Problems, fmt.Sprintf("guardrails.%s: an item needs a pattern",
-			workflow.ShortcutForbiddenCommands))
-	}
-	return y
 }
 
 // check reads the item n of a lifecycle shortcut (the shortcut key, whose items take keys), a map at its line, with

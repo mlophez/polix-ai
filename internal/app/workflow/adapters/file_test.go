@@ -207,7 +207,7 @@ func TestStopRetriesRenamed(t *testing.T) {
 // nothing.
 func TestDecodeGuardrails(t *testing.T) {
 	var invalid workflow.InvalidError
-	shortcuts := "builtin, protected_files, protected_branches, forbidden_commands, exec_on_start, format_on_edit, " +
+	shortcuts := "builtin, protected_files, protected_branches, forbidden_commands, forbidden_skills, exec_on_start, format_on_edit, " +
 		"format_on_save, check_on_stop, check_on_save"
 	for src, want := range map[string]string{
 		"version: 1\nguardrails:\n  protected_file: [.env]\n": `polix.yaml: line 3: unknown key "protected_file" in guardrails (` + shortcuts + ")",

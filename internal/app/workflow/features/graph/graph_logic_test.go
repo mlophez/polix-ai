@@ -343,3 +343,22 @@ func TestDecideEmpty(t *testing.T) {
 		t.Fatalf("got %q", out.Mermaid)
 	}
 }
+
+// CUJ-08 and AC-06 of plan 006: an item of forbidden_skills is drawn on skill, labelled from its shortcut.
+func TestGraphForbiddenSkills(t *testing.T) {
+	wf, err := parseWorkflow(t, `version: 1
+guardrails:
+`+builtinOff+`  forbidden_skills:
+    - { reason: "Use polix:review.", pattern: "engineering:*" }
+`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := "flowchart TD\n" +
+		"  subgraph skill\n" +
+		"    n0[\"when skill=engineering:*<br/>block: Use polix:review.<br/>from guardrails.forbidden_skills\"]\n" +
+		"  end\n"
+	if out := Decide(wf, true); out.Mermaid != want {
+		t.Fatalf("got:\n%s\nwant:\n%s", out.Mermaid, want)
+	}
+}

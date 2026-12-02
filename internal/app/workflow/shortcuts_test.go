@@ -244,3 +244,77 @@ func TestShortcutsBranchExpr(t *testing.T) {
 		t.Fatal(got, line)
 	}
 }
+
+// AC-03 of plan 006: each item of forbidden_skills without problems expands into a block first on skill, before the
+// entries written there, in file order, with the condition skill on its pattern, its reason or the default message,
+// the line of its item and the origin guardrails.forbidden_skills.
+func TestExpandForbiddenSkills(t *testing.T) {
+	written := map[string][]Entry{Skill: {{Action: Action{Block: &Block{Message: "regular"}}, Line: 25}}}
+	g := Guardrails{ForbiddenSkills: []GuardrailForbidden{
+		{Pattern: "engineering:*", Reason: "Use polix:review.", Line: 4},
+		{Pattern: "/x", Line: 5, Problems: []string{"guardrails.forbidden_skills: a pattern names a skill without its leading /"}},
+		{Pattern: "simplify", Line: 6},
+	}}
+	want := []string{
+		`guardrails.forbidden_skills line=4 when=map[skill:engineering:*] block "Use polix:review."`,
+		`guardrails.forbidden_skills line=6 when=map[skill:simplify] block "The skill {skill} is forbidden by polix.yaml."`,
+		` line=25 when=map[] block "regular"`,
+	}
+	on := g.Expand(written, DefaultRulesPath)
+	got := make([]string, len(on[Skill]))
+	for i, e := range on[Skill] {
+		got[i] = shortcutsSummary(e)
+	}
+	if strings.Join(got, "\n") != strings.Join(want, "\n") {
+		t.Fatalf("got:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
+	}
+	for _, e := range on[Skill][:2] {
+		if err := e.Valid(); err != nil {
+			t.Fatalf("entry at line %d: %v", e.Line, err)
+		}
+	}
+}
+
+// CUJ-05 and AC-05 of plan 006: the problems of the items of forbidden_skills are reported at their lines, the
+// section is not valid, and a wrong item expands into no entry.
+func TestProblemsForbiddenSkills(t *testing.T) {
+	g := Guardrails{ForbiddenSkills: []GuardrailForbidden{
+		{Line: 4, Problems: []string{"guardrails.forbidden_skills: an item needs a pattern"}},
+		{Line: 5, Problems: []string{"guardrails.forbidden_skills: pattern must be a text"}},
+		{Pattern: "/simplify", Line: 6,
+			Problems: []string{"guardrails.forbidden_skills: a pattern names a skill without its leading /"}},
+	}}
+	want := []string{
+		"polix.yaml:4: guardrails.forbidden_skills: an item needs a pattern",
+		"polix.yaml:5: guardrails.forbidden_skills: pattern must be a text",
+		"polix.yaml:6: guardrails.forbidden_skills: a pattern names a skill without its leading /",
+	}
+	if got := g.Problems(Workflow{Version: 1}); strings.Join(got, "\n") != strings.Join(want, "\n") {
+		t.Fatalf("got:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
+	}
+	if g.Valid() == nil {
+		t.Fatal("valid with wrong items")
+	}
+	if (Guardrails{ForbiddenSkills: []GuardrailForbidden{{Pattern: " ", Line: 4}}}).Valid() == nil {
+		t.Fatal("valid with a blank pattern")
+	}
+	if on := g.Expand(nil, DefaultRulesPath); len(on[Skill]) != 0 {
+		t.Fatalf("a wrong item expanded: %v", on[Skill])
+	}
+}
+
+// FND-01 of the review: the domain itself reports an item of forbidden_skills with a blank pattern or a leading /,
+// without problems of the decoding, at its line, and expands it into no entry.
+func TestProblemsForbiddenSkillsDomain(t *testing.T) {
+	g := Guardrails{ForbiddenSkills: []GuardrailForbidden{{Pattern: " ", Line: 4}, {Pattern: "/simplify", Line: 5}}}
+	want := []string{
+		"polix.yaml:4: guardrails.forbidden_skills: an item needs a pattern",
+		"polix.yaml:5: guardrails.forbidden_skills: a pattern names a skill without its leading /",
+	}
+	if got := g.Problems(Workflow{Version: 1}); strings.Join(got, "\n") != strings.Join(want, "\n") {
+		t.Fatalf("got:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
+	}
+	if on := g.Expand(nil, DefaultRulesPath); len(on[Skill]) != 0 {
+		t.Fatalf("a wrong item expanded: %v", on[Skill])
+	}
+}

@@ -7,7 +7,21 @@ A 0.x release may still change the format of `polix.yaml`; `requires:` lets a re
 
 ## [Unreleased]
 
+### Changed
+
+- Breaking: the names of the conditions `skill` and `started` are skill globs compared with the whole full name of
+  the skill, prefix of its plugin included: `*` matches any text, colons included, with case. A name without prefix
+  no longer matches the same skill inside a plugin, so `spec` matches only `spec`: rewrite it as `*spec` to match
+  both, or as `*:spec` for any plugin.
+
 ### Added
+
+- `guardrails.forbidden_skills` lists the skills no one starts, each a `pattern`, a skill glob of the full name, and
+  an optional `reason`: each item expands into a `block` first on `skill`, so a typed skill is refused with its
+  prompt and a skill the agent calls is refused with the reason. A typed skill comes as typed, so `/code-review`
+  comes as `code-review` even for the skill of a plugin: forbid it with `*code-review`. Without reason the message is
+  `The skill {skill} is forbidden by polix.yaml.` polix only sees skills that start, so Codex never blocks one. A
+  file that writes it sets `requires` to this release.
 
 - `/polix:build` implements an approved plan, or a brief `/polix:grill-me` confirmed, in the session itself, without
   `polix:builder`: once every task is built it launches `polix:reviewer` and `polix:verifier` (only `polix:reviewer`

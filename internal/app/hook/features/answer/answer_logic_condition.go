@@ -84,19 +84,29 @@ func (r *pass) condAgents(k string, all workflow.Cond, scope []string) bool {
 	return false
 }
 
-// skillMatches reports whether one of names equals the name of the skill or its bare name, the part after its last
-// colon (spec for polix:spec); a blank name, or a skill without a name, never matches.
+// skillMatches reports whether one of names, read as a skill glob, matches the whole full name of the skill: `*`
+// matches any text, colons included, and every other character itself, with case on every platform, since skill names
+// are not file names. So spec matches only spec, *:spec any prefixed spec and *spec both. A blank name, or a skill
+// without a name, never matches.
 func skillMatches(names []string, skill string) bool {
 	if strings.TrimSpace(skill) == "" {
 		return false
 	}
-	bare := skill[strings.LastIndex(skill, ":")+1:]
 	for _, n := range names {
-		if strings.TrimSpace(n) != "" && (n == skill || n == bare) {
+		if strings.TrimSpace(n) != "" && skillGlob(n).MatchString(skill) {
 			return true
 		}
 	}
 	return false
+}
+
+// skillGlob returns the regular expression of the skill glob name, anchored at both ends.
+func skillGlob(name string) *regexp.Regexp {
+	parts := strings.Split(name, "*")
+	for i := range parts {
+		parts[i] = regexp.QuoteMeta(parts[i])
+	}
+	return regexp.MustCompile(`^(?s:` + strings.Join(parts, ".*") + `)$`)
 }
 
 // condStarted holds when one of the skills of the started of all started earlier in the session, on any event, branch

@@ -1077,7 +1077,7 @@ func TestSkillEventAgentCall(t *testing.T) {
 // CUJ-12 and AC-01: a subagent that calls the tool Skill is the actor of the event, so an entry for its type applies
 // to its call and not to the same call of the main session.
 func TestSkillEventActor(t *testing.T) {
-	port := &fakePort{yaml: skillInject("{ actor: polix:builder, skill: spec }")}
+	port := &fakePort{yaml: skillInject(`{ actor: polix:builder, skill: "polix:spec" }`)}
 	res, err := run(context.Background(), port, claudeRequest(skillCall(`{"skill":"polix:spec"}`, "polix:builder")))
 	if err != nil || res.Code != 0 || additionalContext(t, res.Stdout) != "Skill polix:spec started." {
 		t.Fatalf("polix:builder: %+v %v", res, err)
@@ -1088,16 +1088,18 @@ func TestSkillEventActor(t *testing.T) {
 	}
 }
 
-// CUJ-03 and AC-03: through the tool Skill, the condition skill matches the name with or without its prefix, and any
-// name of a list; never a name that only starts with it.
-func TestSkillEventMatchesBareName(t *testing.T) {
+// CUJ-06 and AC-01 of plan 006: through the tool Skill, the condition skill matches each name as a skill glob of the
+// full name, and any name of a list; a bare name never matches the prefixed skill, nor a name that only starts with it.
+func TestSkillEventMatchesFullName(t *testing.T) {
 	cases := []struct {
 		when, skill, want string
 	}{
-		{"{ skill: spec }", "polix:spec", "Skill polix:spec started."},
+		{"{ skill: spec }", "polix:spec", ""},
+		{`{ skill: "*:spec" }`, "polix:spec", "Skill polix:spec started."},
+		{`{ skill: "*spec" }`, "polix:spec", "Skill polix:spec started."},
 		{`{ skill: "polix:spec" }`, "polix:spec", "Skill polix:spec started."},
-		{"{ skill: [polix:build, spec] }", "polix:spec", "Skill polix:spec started."},
-		{"{ skill: spec }", "polix:spectre", ""},
+		{`{ skill: [polix:build, "*:spec"] }`, "polix:spec", "Skill polix:spec started."},
+		{`{ skill: "*:spec" }`, "polix:spectre", ""},
 	}
 	for _, c := range cases {
 		port := &fakePort{yaml: skillInject(c.when)}
@@ -1263,18 +1265,18 @@ func TestSkillEventNotASkill(t *testing.T) {
 	}
 }
 
-// CUJ-03 and AC-03: through a typed prompt, the condition skill matches the name as typed, and a name with a prefix
-// does not match the bare name typed.
-func TestSkillEventTypedMatchesBareName(t *testing.T) {
-	port := &fakePort{yaml: skillInject("{ skill: spec }")}
-	res, err := run(context.Background(), port, claudeRequest(promptCall(t, "/spec")))
-	if err != nil || res.Code != 0 || additionalContext(t, res.Stdout) != "Skill spec started." {
-		t.Fatalf("spec: %+v %v", res, err)
-	}
-	port = &fakePort{yaml: skillInject(`{ skill: "polix:spec" }`)}
-	res, err = run(context.Background(), port, claudeRequest(promptCall(t, "/spec")))
-	if err != nil || res.Code != 0 || res.Stdout != "" {
-		t.Fatalf("polix:spec: %+v %v", res, err)
+// CUJ-06 and AC-01 of plan 006: through a typed prompt, the full name is the name as typed, so spec and *spec match
+// /spec, and neither polix:spec nor *:spec does.
+func TestSkillEventTypedMatchesFullName(t *testing.T) {
+	for when, want := range map[string]string{
+		"{ skill: spec }": "Skill spec started.", `{ skill: "*spec" }`: "Skill spec started.",
+		`{ skill: "polix:spec" }`: "", `{ skill: "*:spec" }`: "",
+	} {
+		port := &fakePort{yaml: skillInject(when)}
+		res, err := run(context.Background(), port, claudeRequest(promptCall(t, "/spec")))
+		if err != nil || res.Code != 0 || additionalContext(t, res.Stdout) != want {
+			t.Errorf("%s: %+v %v", when, res, err)
+		}
 	}
 }
 
@@ -1400,8 +1402,8 @@ func editInS1(t *testing.T, port *fakePort) Response {
 }
 
 // CUJ-03, CUJ-04 and AC-03: the gate of started refuses the edit before a start of polix:build and lets it through
-// after it, even once HEAD moved; the start in progress never counts for its own event (DEC-08), the bare name
-// matches, and started holds on another branch inside an any.
+// after it, even once HEAD moved; the start in progress never counts for its own event (DEC-08), a glob of the full
+// name matches and the bare name does not (plan 006), and started holds on another branch inside an any.
 func TestStartedCondition(t *testing.T) {
 	port := &fakePort{yaml: startedGate}
 	if res := editInS1(t, port); res.Code != 2 || res.Stderr != "Start polix:build before editing the code.\n" {
@@ -1432,14 +1434,16 @@ func TestStartedCondition(t *testing.T) {
 			}
 		}
 	})
-	t.Run("the bare name matches", func(t *testing.T) {
-		port := &fakePort{yaml: "version: 1\non:\n  pre_edit:\n    - when: { not: { started: build } }\n" +
-			"      action: { block: \"no\" }\n"}
-		if _, err := run(context.Background(), port, claudeRequest(skillCall(`{"skill":"polix:build"}`, ""))); err != nil {
-			t.Fatal(err)
-		}
-		if res := editInS1(t, port); res.Code != 0 {
-			t.Fatalf("bare name: %+v", res)
+	t.Run("a glob of the full name matches and the bare name does not", func(t *testing.T) {
+		for name, code := range map[string]int{`"*:build"`: 0, `"*build"`: 0, "build": 2} {
+			port := &fakePort{yaml: "version: 1\non:\n  pre_edit:\n    - when: { not: { started: " + name + " } }\n" +
+				"      action: { block: \"no\" }\n"}
+			if _, err := run(context.Background(), port, claudeRequest(skillCall(`{"skill":"polix:build"}`, ""))); err != nil {
+				t.Fatal(err)
+			}
+			if res := editInS1(t, port); res.Code != code {
+				t.Errorf("started %s: %+v", name, res)
+			}
 		}
 	})
 	t.Run("any holds after the start on another branch", func(t *testing.T) {
@@ -1497,5 +1501,57 @@ func TestSkillStartBlockedPromptNotRecorded(t *testing.T) {
 	}
 	if got := startedOf(port.appended); len(got) != 0 {
 		t.Fatalf("started %q after a blocked prompt", got)
+	}
+}
+
+// forbiddenSkills is a polix.yaml whose guardrails forbid the skills of items, written as yaml items of a list.
+func forbiddenSkills(items string) string {
+	return "version: 1\nguardrails:\n  forbidden_skills:\n" + items
+}
+
+// CUJ-01, CUJ-02, CUJ-04 and AC-03 of plan 006: an item of forbidden_skills blocks the agent call of a skill that
+// matches its pattern with its reason, logs the block at the line of its item and records no start; it blocks a typed
+// skill with its prompt; and without reason it blocks with the default message, {skill} expanded.
+func TestForbiddenSkills(t *testing.T) {
+	port := &fakePort{yaml: forbiddenSkills("    - pattern: \"engineering:*\"\n      reason: \"Use polix:review.\"\n")}
+	res, err := run(context.Background(), port, claudeRequest(skillCall(`{"skill":"engineering:code-review"}`, "")))
+	if err != nil || res.Code != 2 || !strings.Contains(res.Stderr, "Use polix:review.") {
+		t.Fatalf("agent call: %+v %v", res, err)
+	}
+	blocked := false
+	for _, rec := range port.appended {
+		for _, a := range rec.Actions {
+			blocked = blocked || (rec.Event == workflow.Skill && a.Action == "block" && a.Line == 4)
+		}
+	}
+	if !blocked {
+		t.Fatalf("no block of the item at line 4 in the log: %+v", port.appended)
+	}
+	if got := startedOf(port.appended); len(got) != 0 {
+		t.Fatalf("started %q after a forbidden skill", got)
+	}
+
+	port = &fakePort{yaml: forbiddenSkills("    - pattern: simplify\n      reason: \"Use polix:simplify.\"\n")}
+	res, err = run(context.Background(), port, claudeRequest(promptCall(t, "/simplify")))
+	if err != nil || res.Code != 2 || !strings.Contains(res.Stderr, "Use polix:simplify.") {
+		t.Fatalf("typed: %+v %v", res, err)
+	}
+
+	port = &fakePort{yaml: forbiddenSkills("    - pattern: code-review\n")}
+	res, err = run(context.Background(), port, claudeRequest(skillCall(`{"skill":"code-review"}`, "")))
+	if err != nil || res.Code != 2 || res.Stderr != "The skill code-review is forbidden by polix.yaml.\n" {
+		t.Fatalf("default message: %+v %v", res, err)
+	}
+}
+
+// CUJ-03 and AC-04 of plan 006: the pattern simplify forbids only the generic skill, so polix:simplify starts.
+func TestForbiddenSkillsPrefixed(t *testing.T) {
+	port := &fakePort{yaml: forbiddenSkills("    - pattern: simplify\n      reason: \"Use polix:simplify.\"\n")}
+	res, err := run(context.Background(), port, claudeRequest(skillCall(`{"skill":"polix:simplify"}`, "")))
+	if err != nil || res.Code != 0 || res.Stderr != "" {
+		t.Fatalf("polix:simplify: %+v %v", res, err)
+	}
+	if got := startedOf(port.appended); !slices.Equal(got, []string{"polix:simplify"}) {
+		t.Fatalf("started %q", got)
 	}
 }

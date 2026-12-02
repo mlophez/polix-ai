@@ -238,21 +238,59 @@ func skillEval(t *testing.T, yaml, name string) hook.Evaluation {
 	return ev
 }
 
-// AC-03: the condition skill holds when one of its names equals the name of the skill or its bare name, the part
-// after its last colon; never on another name, on a name that only starts with one of them, nor with a prefixed name
-// on a skill without that prefix.
+// AC-01 of plan 006: a name is a skill glob compared with the whole full name, where * matches any text, colons
+// included, with case; a blank name or a blank skill never matches.
+func TestSkillMatches(t *testing.T) {
+	cases := []struct {
+		name, skill string
+		want        bool
+	}{
+		{"spec", "spec", true},
+		{"spec", "polix:spec", false},
+		{"polix:spec", "polix:spec", true},
+		{"polix:spec", "spec", false},
+		{"*:spec", "polix:spec", true},
+		{"*:spec", "spec", false},
+		{"*spec", "spec", true},
+		{"*spec", "polix:spec", true},
+		{"*spec", "polix:spectre", false},
+		{"engineering:*", "engineering:code-review", true},
+		{"engineering:*", "polix:review", false},
+		{"*", "a:b:c", true},
+		{"a*c", "a:b:c", true},
+		{"Spec", "spec", false},
+		{"spec", "Spec", false},
+		{"spe.", "spec", false},
+		{"", "spec", false},
+		{" ", "spec", false},
+		{"*", "", false},
+		{"*", " ", false},
+	}
+	for _, c := range cases {
+		if got := skillMatches([]string{c.name}, c.skill); got != c.want {
+			t.Errorf("%q on %q: %v, want %v", c.name, c.skill, got, c.want)
+		}
+	}
+	if !skillMatches([]string{"", "polix:build", "*:spec"}, "polix:spec") {
+		t.Error("a list holds when any name matches")
+	}
+}
+
+// AC-01 of plan 006: the condition skill holds when one of its names, read as a skill glob, matches the whole full
+// name; never on another name, on a name that only starts with one of them, nor with a bare name on a prefixed skill.
 func TestConditionSkill(t *testing.T) {
 	cases := []struct {
 		cond, skill string
 		want        bool
 	}{
 		{`"polix:spec"`, "polix:spec", true},
-		{"spec", "polix:spec", true},
+		{"spec", "polix:spec", false},
 		{"spec", "spec", true},
-		{"[polix:build, spec]", "polix:spec", true},
-		{"[polix:build, spec]", "other:spec", true},
+		{`[polix:build, "*:spec"]`, "polix:spec", true},
+		{`[polix:build, "*:spec"]`, "other:spec", true},
+		{`"*spec"`, "spec", true},
 		{`"polix:spec"`, "spec", false},
-		{"spec", "polix:spectre", false},
+		{`"*:spec"`, "polix:spectre", false},
 		{"spec", "polix:build", false},
 		{"spe", "polix:spec", false},
 		{"polix", "polix:spec", false},

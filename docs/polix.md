@@ -517,6 +517,9 @@ guardrails:           # the basics every project wants (optional)
   forbidden_commands:                             # commands no agent runs, each command of the line as written
     - pattern: "git push*--force*"
       reason: "No force pushes"
+  forbidden_skills:                               # skills no one starts, typed or called; a block first on skill
+    - pattern: "engineering:*"
+      reason: "Use polix:review."
   exec_on_start:                                  # runs on every session start; a failure informs
     - run: "uv sync --locked"
   format_on_edit:                                 # runs on each edited file of its path; a failure informs
@@ -647,7 +650,8 @@ three groups, which `polix config fmt` writes in this order:
 
 - `builtin`, what polix applies by itself unless the repository turns it off (see
   [Built-in good practices](#built-in-good-practices)).
-- The protections, what no actor may do: `protected_files`, `protected_branches` and `forbidden_commands`.
+- The protections, what no actor may do: `protected_files`, `protected_branches`, `forbidden_commands` and
+  `forbidden_skills`.
 - The lifecycle shortcuts, each a command run at one moment of the work, in the order the work reaches them:
   `exec_on_start`, `format_on_edit`, `format_on_save`, `check_on_stop` and `check_on_save`. The verb says what the
   command does, `exec_` prepares, `format_` changes files and `check_` gates; the suffix says when.
@@ -669,10 +673,21 @@ files git ignores, to every actor and without exceptions (see [Protections](#pro
   pattern; the reason is the `reason` of the first matching item, or `This command is forbidden by polix.yaml: a person
   must run it.`, followed by the line.
 
-The other six are only sugar: the loading of polix.yaml (`internal/app/workflow/adapters`, through
+The other seven are only sugar: the loading of polix.yaml (`internal/app/workflow/adapters`, through
 `workflow.Guardrails.Expand` and `workflow.Guardrails.Githooks`) expands each one into entries of `on`, or of
 `githooks` for `check_on_save`, so the hook, `polix graph`, the repeat rules and the loop guard see them as any
 entry.
+
+`forbidden_skills`, a list of items with `pattern`, a skill glob as the condition `skill` takes it, and an optional
+`reason`, expands each item without problems into a `block` first on `skill`, before the entries written there, with
+`when: { skill: <pattern> }`, its `reason` or `The skill {skill} is forbidden by polix.yaml.`, the line of its item
+and the origin `guardrails.forbidden_skills`. It refuses typed skills too, with their prompt; a typed skill comes as typed, so `/code-review` comes as
+`code-review` even for the skill of a plugin, and `engineering:*` does not refuse it: forbid that name too, or
+`*code-review` for both. `polix config check`
+reports at its line an item without pattern (`guardrails.forbidden_skills: an item needs a pattern`), a pattern or
+reason that is not a text, and a pattern that starts with `/` (`guardrails.forbidden_skills: a pattern names a skill
+without its leading /`). polix only sees skills that start, so Codex, without the event `skill`, never blocks one. A
+polix older than it reports the key as unknown: a file that writes it sets `requires` to the release that ships it.
 
 - `protected_branches: [<name>, ...]`: a regular entry on `pre_commit` with `branch`, the anchored regular
   expression of the names (`*` matches any text), and the message
@@ -720,7 +735,7 @@ entry.
   `{risk_score}`) may. An item makes every session start install the hooks of git, as an entry of `githooks`
   does.
 
-In each event the entries of `builtin`, `protected_branches`, `exec_on_start`, `format_on_edit`, `format_on_save`
+In each event the entries of `forbidden_skills`, `builtin`, `protected_branches`, `exec_on_start`, `format_on_edit`, `format_on_save`
 and `check_on_stop` come first, then the entries written in `on`, each group in the order of the file, the notify of
 `check_on_stop` aside; on `githooks.pre_commit`, those of `check_polix_files`, `check_on_save` and the items of
 `check_on_stop` with `also_on_save` come before the entries written there. Each expanded entry takes the line of its
@@ -883,10 +898,11 @@ the method of the builder does not reach it.
 Conditions:
 
 - `branch`: the current branch matches a regular expression.
-- `skill`: the name of the skill that starts equals one of the names given (a text or a list of literal names, no
-  globs), either as it came (`polix:spec`) or without the prefix of its plugin, the part after the last colon
-  (`spec`), so `spec` also matches the skill `other:spec`, and `polix:spec` does not match a typed `/spec`; a blank
-  name never holds. Only on `skill`.
+- `skill`: one of the names given (a text or a list) matches the full name of the skill that starts, as it came
+  with the prefix of its plugin (`polix:spec`). Each name is a skill glob compared with the whole full name: `*`
+  matches any text, colons included, and the rest matches itself, with case. So `spec` matches only `spec`,
+  `polix:spec` only `polix:spec`, `*:spec` any prefixed `spec` and `*spec` both; `polix:spec` does not match a typed
+  `/spec`, which comes as `spec`. A blank name never holds. Only on `skill`.
 - `var`: a variable of `vars` has a value.
 - `path`: the edited path matches a glob (or a list), also of a file git ignores; only on `pre_edit` and
   `post_edit`. On macOS and Windows,
@@ -924,8 +940,8 @@ Conditions:
   heuristic as `protected_files` (see [Protections](#protections)); reading does not count. Only on `pre_command`, `post_command` and `pre_commit`.
 - `actor`: who acts, `session` or the subagent type. An agent of a plugin is named with its prefix, as
   `polix:reviewer`; an agent of `.claude/agents/` by its bare name.
-- `started`: a skill name, or a list of them (any holds), as `skill` matches it (the name as it came or its bare
-  name), literal and without globs, started earlier in this session. It holds on every event, whatever the branch,
+- `started`: a skill name, or a list of them (any holds), matched as `skill` matches it (a skill glob of the full
+  name), started earlier in this session. It holds on every event, whatever the branch,
   HEAD or content, so a commit never resets it; the start of the current event does not count for itself. A start
   blocked by polix never counts, but a `Skill` call polix let through and Claude Code or the user refused afterwards
   does, since polix answers before that refusal. `polix config check` rejects an empty list, a blank name and a value

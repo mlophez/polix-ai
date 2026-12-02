@@ -97,7 +97,7 @@ func orderShortcut(key string) []string {
 	switch key {
 	case workflow.ShortcutProtectedFiles:
 		return workflow.ProtectedKeys
-	case workflow.ShortcutForbiddenCommands:
+	case workflow.ShortcutForbiddenCommands, workflow.ShortcutForbiddenSkills:
 		return workflow.ForbiddenKeys
 	case workflow.ShortcutExecOnStart:
 		return workflow.ExecOnStartKeys
