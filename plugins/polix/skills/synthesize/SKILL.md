@@ -4,7 +4,7 @@ description: >
   Condenses a Markdown file in place, cutting filler, repetition and what its reader does not need, keeping its format,
   its readability and every instruction and fact.
   It runs only when the user asks for it.
-  It never changes what the file says nor adds to it: to cut information too, use the skill simplify.
+  It never changes what the file says nor adds to it.
 user-invocable: true
 disable-model-invocation: true
 argument-hint: "[path of a Markdown file, e.g. AGENTS.md, ai/plans/hooks.md; empty asks for it]"
