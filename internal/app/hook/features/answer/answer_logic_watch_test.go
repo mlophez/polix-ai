@@ -293,6 +293,35 @@ func TestWatchTooManyEdits(t *testing.T) {
 	}
 }
 
+// AC-06, CUJ-06: past 25 changed paths the block of a pre_edit still puts its path back among 31 and refuses the
+// command with the reason of the entry, the inject of the Markdown files is not evaluated, the Markdown files stay,
+// no post_edit nor entry of post_command runs, and the agent still gets the notice of the count.
+func TestWatchTooManyEditsBlocks(t *testing.T) {
+	yaml := strings.Replace(blockYAML, "on:\n  pre_edit:\n",
+		"on:\n  pre_edit:\n    - when: { path: \"*.md\" }\n      action: { inject: \"md rule\" }\n", 1)
+	trees := []string{"a.go"}
+	for i := 1; i <= 30; i++ {
+		trees = append(trees, "f"+strconv.Itoa(i)+".md")
+	}
+	ev := command(t, yaml, workflow.PostCommand, "make gen", "toolu_1")
+	f := facts{branch: "main", head: "c1", hashes: []string{"new"}, trees: trees,
+		state: stateOf(snapshotLine("toolu_1", "old"))}
+	ans, steps, _ := wholeCall(t, ev, f)
+
+	lit1 := "a.go needs /polix:grill-me first. A command changed a.go and polix put it back."
+	if r := restoresOf(steps); !ans.Block || !slices.Equal(ans.Reasons, []string{lit1}) || len(r) != 1 ||
+		!slices.Equal(r[0].Restore, []string{"a.go"}) {
+		t.Fatalf("answer %+v, restores %+v", ans, r)
+	}
+	count := "A command changed 31 files, more than 25: polix did not evaluate them as edits"
+	if len(ans.Contexts) != 1 || !strings.HasPrefix(ans.Contexts[0], count) {
+		t.Fatalf("contexts %q", ans.Contexts)
+	}
+	if slices.Contains(ans.Contexts, "md rule") || slices.Contains(ans.Contexts, "command done") || len(runs(steps)) > 0 {
+		t.Fatalf("something past the blocks was evaluated: %+v", ans)
+	}
+}
+
 // derivedYAML protects src/a.go, formats every edit, and before an edit injects the rules of its path and blocks.
 const derivedYAML = `version: 1
 guardrails:
