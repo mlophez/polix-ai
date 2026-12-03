@@ -3,7 +3,7 @@ name: writing-skills
 description: >
   Writes or rewrites a skill of Claude Code in a fixed format: frontmatter, fixed sections and a short, imperative body.
   It runs only when the user or the workflow of the project asks for it.
-  It never writes a subagent: that is the skill writing-agents.
+  It never writes a subagent.
 user-invocable: true
 disable-model-invocation: false
 paths: "**/skills/**"
@@ -60,9 +60,9 @@ Skill progress:
 
 ### Style
 
-Style of every skill and subagent, also those `writing-agents` writes:
+Style of every skill:
 
-- Body prose in caveman style, as skill `build` and agent `reviewer`: drop articles and filler, short imperative
+- Body prose in caveman style: drop articles and filler, short imperative
   clauses, condition then colon then action ("Missing: stop, tell user.").
 - Cut every word that adds no instruction.
 - Each sentence on single line, never wrapped; over 120 characters: split it.

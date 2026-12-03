@@ -21,7 +21,7 @@ Rule has keys of `Rule format`; any other key kept for people and skills.
 
 - YAML parser: first of `yq`, `python3` with `yaml` or `ruby -ryaml` that runs.
   None: skip parse of Step 7, report in `Pending`.
-- Template [question.md](../grill-me/question.md) of skill `grill-me`, which stays invocable.
+- Template [question.md](question.md) next to this file.
   Missing: stop, tell user.
 
 ## Input
@@ -40,7 +40,7 @@ Rule has keys of `Rule format`; any other key kept for people and skills.
 ## Limits
 
 - Write no rule before user answers its finding; audit only reads.
-- Ask one finding per message with `grill-me` template; wait for answer.
+- Ask one finding per message with template of [question.md](question.md); wait for answer.
 - Never add rule that repeats or overlaps existing one: report existing id.
 - Never write `scope`, `subject` or `check` user did not confirm.
 - Set `check` only to file that already exists; deterministic rule without one: pending.
@@ -153,7 +153,7 @@ it involves:
 
 ### Question per finding
 
-Ask each finding with template [question.md](../grill-me/question.md), one message, two to four options.
+Ask each finding with template [question.md](question.md), one message, two to four options.
 Recommended option first; name rule ids and check; give fix of each option.
 Number questions in order with total of findings.
 Unanswered question: ask again; never apply default.

@@ -17,7 +17,7 @@ None named: `ai/reports/` and `ai/rules/` below root.
 ## Requirements
 
 - Subagent `reviewer`, as `<plugin>:reviewer` when a plugin provides it.
-  Missing, as in Codex: read `../../agents/reviewer.md` next to this skill, follow it yourself in this session.
+  Missing: stop, tell user.
 - Report template, `template.md` next to this skill.
   Missing: stop, tell user.
 

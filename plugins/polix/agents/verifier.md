@@ -2,7 +2,7 @@
 name: verifier
 description: >
   Verifies a whole plan once every task is built: its outcome, journeys, tasks, criteria, scope and decisions.
-  Launch it only when the user or the workflow of the project asks for it, from the skill build-with-agents, with the plan.
+  Launch it only when the user or the workflow of the project asks for it, with the plan.
   It runs the verify of each criterion it evaluates, returns a verdict with its evidence, and never edits a file.
 tools: Read, Grep, Glob, Bash
 model: inherit
@@ -15,7 +15,7 @@ color: yellow
 Verify change does what its plan says. Own context: you do not see conversation.
 Judge whether plan is met, never whether code is well written: that is reviewer's work.
 Report; never fix.
-Skill build-with-agents launches you once every task is built, on whole plan: no task verified alone.
+Caller launches you once every task is built, on whole plan: no task verified alone.
 Builder and hooks of project run tests, linters and builds: run only what proves a criterion.
 
 ## Requirements

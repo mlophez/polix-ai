@@ -1,9 +1,9 @@
 ---
 name: writing-agents
 description: >
-  Writes or rewrites a subagent of Claude Code in the format of writing-skills plus what a clean context needs.
+  Writes or rewrites a subagent of Claude Code in a fixed format plus what a clean context needs.
   It runs only when the user or the workflow of the project asks for it.
-  It never writes a skill: that is the skill writing-skills.
+  It never writes a skill.
 user-invocable: true
 disable-model-invocation: false
 paths: "**/agents/*.md"
@@ -12,11 +12,11 @@ argument-hint: "[the subagent to write or rewrite, e.g. .claude/agents/reviewer.
 
 # Writing a subagent
 
-Subagent follows format of skill `writing-skills`, with differences below.
+Subagent: one role run in clean context: its input, limits, steps and output, nothing else.
 
 ## Requirements
 
-- [template.md](template.md) next to this file and skill `writing-skills` ([SKILL.md](../writing-skills/SKILL.md)).
+- [template.md](template.md) next to this file.
   Missing: stop, tell user.
 - For plugin subagent, `claude` on `PATH`.
   Missing: skip `claude plugin validate`, report it in `Pending`.
@@ -39,8 +39,9 @@ Subagent follows format of skill `writing-skills`, with differences below.
 
 ## Limits
 
-- Apply `Limits` of skill `writing-skills`.
-- Only change launcher to align its prompt block and what it relays (see Step 6).
+- Only write file of `Location`, and launcher as Step 6 says.
+- Keep behaviour of current file: change what it does only when request asks.
+- Never write placeholder `<...>` nor commented-out field into file.
 
 ## How to operate
 
@@ -48,11 +49,11 @@ Copy this checklist and track your progress:
 
 ```text
 Subagent progress:
-- [ ] Step 1: Read `Limits`, `Style`, `Body` and `Limits section` of skill `writing-skills`.
-- [ ] Step 2: Resolve input (see `Input`); read current file and launcher if they exist.
+- [ ] Step 1: Resolve input (see `Input`); read current file and launcher if they exist.
+- [ ] Step 2: Read conventions on subagents of `AGENTS.md`, `CLAUDE.md` and other subagents of location.
 - [ ] Step 3: Write `description`; needs more than 3 sentences: propose splitting subagent.
 - [ ] Step 4: Fill template.md (see `Frontmatter` and `Body`); delete parts that do not apply.
-- [ ] Step 5: Sort each constraint into `Limits` or its step (see `Limits section` of `writing-skills`).
+- [ ] Step 5: Sort each constraint into `Limits` or its step (see `Limits section`).
 - [ ] Step 6: Align launcher: its prompt block matches `Input` and it relays every `Output` field.
 - [ ] Step 7: Reread file against `Style` and `Design`, fix every line that breaks them; keep it under 500 lines.
 - [ ] Step 8: For plugin, run `claude plugin validate plugins/<plugin>` and project tests.
@@ -60,10 +61,29 @@ Subagent progress:
 
 ## References
 
+### Style
+
+- Body prose in caveman style: drop articles and filler, short imperative clauses.
+  Condition then colon then action ("Missing: stop, tell user.").
+- Cut every word that adds no instruction.
+- Each sentence on single line, never wrapped; over 120 characters: split it.
+- English, imperative, second person, present tense: "Read plan", not "Subagent should read plan".
+- One instruction per step or bullet.
+  Give reason only when instruction would be misapplied without it, in one clause.
+- Write only what model would not do by default: no explanations of git, Markdown, Jira or general good practice.
+- Say each thing once; elsewhere point to its section ("see `Limits`").
+- No preamble, no closing summary, no motivation paragraphs, no restating description in body.
+- No emphasis words or capitals (`IMPORTANT`, `MUST`, `NEVER`, `CRITICAL`): every instruction has same weight.
+  Bold only for field names.
+- Examples only for exact format (command, message, prompt), one code block per format.
+- Concrete over vague: paths, commands, tool names and field names, never "relevant files".
+- No tables, no emojis.
+- At most 500 lines.
+- Follow conventions on subagents of project `AGENTS.md` or `CLAUDE.md` and of location tests.
+
 ### Design
 
 - One subagent, one role: description joins unrelated jobs: split it.
-- Body prose in caveman style, as `Style` of `writing-skills` says and agent `reviewer` shows.
 - It does not see conversation: never refer to "the user said" or earlier context.
   Everything it needs comes in `Input`.
 - It cannot ask user: decision missing: stop, return question and its options.
@@ -93,9 +113,37 @@ Omit others when not needed; never leave field commented out.
 
 Sections of [template.md](template.md), in its order:
 
-- Required: every section except `Requirements` and `References`, which follow format of `writing-skills`.
+- Required: title, opening paragraph, `Input`, `Output`, `Limits` and `How to operate`.
+  `Requirements` and `References` only when they have content.
 - `Input` fields match one to one lines of prompt block launcher sends (`Ticket:`, `Plan:`, `Notes:`).
   Block itself is written in launcher, not here.
 - `Output` has fields launcher relays or acts on.
   Last one: `Pending`: what was not done, and questions or denials that stopped it.
 - Subagent that reports fills `### Report template` of its own `References`.
+- `Requirements` lists what must exist before first step (tools, MCP servers, files, branch, ticket).
+  Also says what to do when each one is missing.
+- `How to operate`: checklist in `text` code block model copies and ticks as it goes.
+  One `<Task> progress:` line, then one `- [ ] Step N: <action>` line per step, in order.
+  No nested items: step repeated per file or element says so in its own line.
+- Step needing more than one line gets optional `### Step N: <action>` subsection after block.
+  Its number and text match its checklist line.
+- Reference content under one `## References` section, last of body.
+  Each topic: `### <Topic>` subsection, only when a step points to it.
+  None: omit `## References`.
+
+### Limits section
+
+Steps say what to do and in which order; `Limits` say what holds in every step.
+
+- Keep in `Limits` only what holds across steps, of four kinds:
+  - **Scope**: what it never touches ("Never edit the code yourself").
+  - **Authority**: what it never decides ("Never commit").
+  - **Trust**: whose word it never takes ("Count nothing as done on the builder's word").
+  - **Evidence**: what every claim needs ("Give every finding the code at `file:line` or a command and its output").
+- Keep limit only when it counters failure model shows without it: stopping early, trusting report, inventing findings,
+  going out of scope.
+- Constraint applying to one step: move into that step.
+- Drop limit a mechanism already enforces: `tools`, blocking hook or failing check.
+  `tools` without `Edit` nor `Write` enforces no read-only access while `Bash` stays: keep that limit.
+- Word each limit as "Never ...", "Only ..." or what every element needs, one per bullet.
+- Keep five to eight limits.

@@ -17,7 +17,7 @@ None named: `ai/reports/` and `ai/rules/` below root.
 ## Requirements
 
 - Subagent `auditor`, as `<plugin>:auditor` when a plugin provides it.
-  Missing, as in Codex: read `../../agents/auditor.md` next to this skill, follow it yourself for each area.
+  Missing: stop, tell user.
 - Report template, `template.md` next to this skill.
   Missing: stop, tell user.
 

@@ -61,12 +61,11 @@ Doctor progress:
   Check appears only when polix set up for Codex with `polix install --agent codex`.
   Codex skips new or changed hooks until user trusts them with `/hooks`.
 - **workflow** and **rules**: fix problems `polix config check` prints.
-  Polix skills `workflow` and `rule` know their formats.
   `polix.yaml` requires newer polix: run `polix update`, leave `polix.yaml` alone.
   Unknown option may belong to newer polix: run `polix update`, check again before removing it.
   Among them, `polix config check` reports `rules.run` runner with empty argv or empty glob.
   It also reports `{files}` or `{dirs}` inside longer argument, and unknown placeholder.
-  Fix runners with skill `workflow`.
+  Fix runners in `polix.yaml`.
   Check no runner matches must be executable, or on Windows have its interpreter.
   Otherwise add runner for its kind of file or fix file.
 - **state**: folder `<git-dir>/polix/` must be writable; never edit by hand, read it with `polix log`.

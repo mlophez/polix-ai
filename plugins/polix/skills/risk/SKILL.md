@@ -16,7 +16,7 @@ Measure past commits with `polix risk --commit`; tune `risk.weights` and measure
 ## Requirements
 
 - `polix` on `PATH` and `polix.yaml` that `polix config check` accepts.
-  Missing: stop, point to polix skill `doctor`.
+  Missing: stop, tell user to install polix or fix `polix.yaml`.
 - History of at least 30 commits without merges in scope of a gate.
   Fewer: stop, tell user numbers would be noise.
 
@@ -32,12 +32,12 @@ Measure past commits with `polix risk --commit`; tune `risk.weights` and measure
 - **Weights**: each glob added, changed or removed, with old and new weight and evidence; or "none".
 - **Thresholds**: per gate, each measure with old and new number and share of sample it catches.
 - **Caught**: share of sample each gate catches before and after.
-- **Pending**: gates to add with skill `workflow`, paths user should confirm as critical; or "none".
+- **Pending**: gates to add to `polix.yaml`, paths user should confirm as critical; or "none".
 
 ## Limits
 
 - Change only `risk.weights` and numbers of `changed_lines`, `changed_files` and `risk_score` of existing entries.
-  New gate, condition or verb: polix skill `workflow`.
+  New gate, condition or verb: never add it; list it in `Pending`.
 - Never write `polix.yaml` before confirmation of Step 7.
 - Never write temporary file inside working tree: use system temporary folder.
 

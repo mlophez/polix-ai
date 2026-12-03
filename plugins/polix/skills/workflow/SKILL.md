@@ -3,7 +3,7 @@ name: workflow
 description: >
   Writes or changes polix.yaml, the workflow polix applies to the sessions of the agents on every event.
   It runs only when the user or the workflow of the project asks for it.
-  It never writes the rules (the folder rules/ below path): that is the skill rule.
+  It never writes the rules (the folder rules/ below path).
 user-invocable: true
 disable-model-invocation: false
 paths: polix.yaml
@@ -17,7 +17,7 @@ Turn what user wants to enforce into `polix.yaml`, at repository root, in two la
 ## Requirements
 
 - `polix` on `PATH`.
-  Missing: stop, point to polix skill `doctor`.
+  Missing: stop, tell user to install polix.
 
 ## Input
 
@@ -34,7 +34,7 @@ Turn what user wants to enforce into `polix.yaml`, at repository root, in two la
 ## Limits
 
 - Extend current `polix.yaml`; never rewrite unrelated entries.
-- Write only `polix.yaml`; code rules go to rules folder with polix skill `rule`.
+- Write only `polix.yaml`; never write code rules (rules folder).
 - Never remove option `polix config check` calls unknown before `polix update` rules out outdated polix.
 - Never lower `requires`.
 

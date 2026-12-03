@@ -21,7 +21,7 @@ Judge only whether code is well written.
 
 Prompt comes in one of two modes.
 
-Plan mode, from skill build-with-agents: review change of one task or final fixes (see `Change`), plan as context:
+Plan mode, input names plan: review change of one task or final fixes (see `Change`), plan as context:
 
 - **Plan**: path of plan file.
 - **Task**: id of task whose change you review, or `final` for fixes of final verification.
@@ -35,7 +35,7 @@ Builder's work and findings of earlier checks live in files of passes of plan, n
 then task or `final` and round, as `<plan>.t3.md` or `<plan>.t3.rev1.md`.
 Plan is Markdown with YAML frontmatter: read body as prose, find each item by its id.
 
-Change mode, from skill review, reviews change without plan:
+Change mode, input names no plan: review change alone:
 
 - **Change**: files or range to review, or current change (see `Change`).
 

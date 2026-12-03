@@ -4,7 +4,7 @@ description: >
   Improves the context an agent receives in each phase of the flow, from the repository and from outside it: it
   detects duplicates, contradictions, inconsistencies and misplaced facts, and rewrites the sources the user confirms.
   It runs only when the user asks for it.
-  It never condenses text no finding touches: that is the skill synthesize.
+  It never condenses text no finding touches.
 user-invocable: true
 disable-model-invocation: true
 argument-hint: "[file or folder to fix, optionally against places, e.g. ai/ctx against AGENTS.md; empty for all]"
@@ -215,9 +215,9 @@ Source not reaching every phase a copy reaches keeps that copy only `on demand`.
 
 Source of each kind of fact; fact elsewhere is misplaced:
 
-- How to write code: rules folder, which skill `rule` writes.
-- Agents' workflow, its phases and gates: workflow file, which skill `workflow` writes.
-  Never move fact into these two: leave it, name in `Misplaced` skill that writes it.
+- How to write code: rules folder.
+- Agents' workflow, its phases and gates: workflow file.
+  Never move fact into these two: leave it, name it in `Misplaced` with its home.
 - What applies to whole project: root `AGENTS.md`, or `CLAUDE.md` when no `AGENTS.md`.
 - What applies to one folder: its `AGENTS.md` or `CLAUDE.md`.
 - What applies to one phase only: skill or agent of that phase, or file workflow injects into it.

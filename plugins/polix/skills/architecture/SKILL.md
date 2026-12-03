@@ -63,9 +63,9 @@ Architecture progress:
 - [ ] Step 2: Read declared architecture (see Step 2).
 - [ ] Step 3: Compute graph metrics of whole repository and history metrics (see `Graph metrics` and
   `History metrics` in rubric.md).
-- [ ] Step 4: Read code metrics point to (see Step 5).
-- [ ] Step 5: Judge and score each dimension of input (see Step 6).
-- [ ] Step 6: Find agent traps and unmodeled cases (see Step 7).
+- [ ] Step 4: Read code metrics point to (see Step 4).
+- [ ] Step 5: Judge and score each dimension of input (see Step 5).
+- [ ] Step 6: Find agent traps and unmodeled cases (see Step 6).
 - [ ] Step 7: Write strengths and recommendations (see `Recommendations`).
 - [ ] Step 8: Write report file from template.md (see `Report file`).
 - [ ] Step 9: Relay `Output`, stop.

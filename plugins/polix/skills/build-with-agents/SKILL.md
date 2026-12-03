@@ -18,17 +18,15 @@ None named: `ai/plans/`, `ai/rules/`, `ai/reports/` and `ai/tasks/` below root.
 
 ## Requirements
 
-- Plan file in plans folder, as skill spec writes it: Markdown with YAML frontmatter whose map `tasks` holds ids
+- Plan file in plans folder: Markdown with YAML frontmatter whose map `tasks` holds ids
   `T1`, `T2`... and whose map `acceptance` holds ids `AC-01`, `AC-02`....
   Read body as prose; find each task, criterion and literal by its id, never by exact form of a heading.
   Plan title: heading `#` of its body.
   No plan: stop; never build without a plan nor write one yourself.
-- [pass.md](pass.md), template of pass file, next to this file.
+- [pass.md](pass.md), template of pass file, and [question.md](question.md), template of question, next to this file.
   Missing: stop, tell user.
 - Subagents `builder`, `verifier` and `reviewer`, as `<plugin>:builder` when a plugin provides them.
-  Missing: read `builder.md`, `verifier.md` and `reviewer.md` in `../../agents/`, next to this skill.
-  Follow each yourself when its turn comes.
-  Rules of this skill win over theirs, and checks are not independent: say so in report.
+  Missing: stop, tell user.
 
 ## Input
 
@@ -74,7 +72,7 @@ None named: `ai/plans/`, `ai/rules/`, `ai/reports/` and `ai/tasks/` below root.
 - Before launching a subagent and before every commit, no earlier subagent may still run.
   Stop each one still running with `TaskStop`, note it in `Pending` with its task or iteration, go on.
   Never run two builders at once, nor a builder with reviewer or verifier of a later step.
-- Never edit code yourself: only builder changes it, except in fallback of `Requirements`.
+- Never edit code yourself: only builder changes it.
   Edit only plan frontmatter, never its body nor a project doc.
   Of frontmatter, edit its `status`, status of each task in `tasks` and each criterion in `acceptance`, and fields
   of `stats` (see `Plan stats`).
@@ -474,8 +472,8 @@ Edit only `status` of plan frontmatter:
 
 Plan `review`: ask user what to do with its findings; repeat until they close it:
 
-1. **Ask**: right under report, ask one question as text with template of `grill-me`
-   ([question.md](../grill-me/question.md)), saying findings are just above it.
+1. **Ask**: right under report, ask one question as text with template
+   [question.md](question.md), saying findings are just above it.
    Plan already `review` at Step 1: first give findings as `Findings report` says.
    Options:
    - **Fix all**: every `blocking` and `major` finding still `noted`; recommended when there is one.

@@ -1,7 +1,7 @@
 ---
 name: task
 description: >
-  Adds a task to the backlog in the folder of tasks, from a template with a frontmatter, ready for the skill spec.
+  Adds a task to the backlog in the folder of tasks, from a template with a frontmatter, ready to plan.
   It asks only what the request leaves open, never plans the task nor writes code.
   It runs only when the user or the workflow of the project asks for it.
 user-invocable: true
@@ -30,7 +30,6 @@ None named: `ai/tasks/` and `ai/plans/` below root.
 ## Output
 
 - **Task**: task file path, its `type`, `priority` and `status`.
-- **Next step**: plan it with skill `spec` and task file path.
 - **Pending**: `Open questions` task keeps, or "none".
 
 ## Limits
@@ -59,7 +58,7 @@ Task progress:
 1. Read `AGENTS.md` when not in context, for project layout and names.
 2. List tasks folder and plans folder.
    Task already covers request: show it, ask whether to adjust it instead.
-   Plan covers it: show it, offer to adjust it with skill `spec`.
+   Plan covers it: show it, offer to adjust plan instead.
 3. Find with `rg` commands, files or symbols request names, to name them right in `Context`.
    Read only what names them; never study code in depth.
 
@@ -90,11 +89,11 @@ Frontmatter, beyond what placeholders say:
 
 - `type`: `feature` new behaviour, `bug` wrong one, `refactor` change that keeps it.
   `chore` tooling, dependencies or build; `docs` docs only; `idea` one still to shape.
-- `status`: `open` when written; skill `spec` sets `planned` with its `plan`.
+- `status`: `open` when written; `planned` once `plan` holds a plan.
   Set `done` or `dropped` only when user says so; build never touches task.
 - `priority`: `high` blocks users or other work, `medium` usual, `low` can wait.
 - `reference`: ticket, issue or link of request, or `none`; never invent one.
-- `plan`: `none`; skill `spec` writes path of its plan.
+- `plan`: `none` when written; later path of its plan.
 
 Body:
 

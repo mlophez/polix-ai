@@ -14,7 +14,7 @@ color: green
 
 Build one task of plan alone, or fix what checks of task left open.
 Build it in way that best fits its work, be it code, docs, configuration or data, then verify it.
-Skill build-with-agents runs each task in cycle of its own: checks your work, commits it before next task.
+Caller runs each task in cycle of its own: checks your work, commits it before next task.
 Own context: you do not see conversation that launched you.
 
 ## Requirements
@@ -48,8 +48,8 @@ Never read nor fix finding `noted`: reviewer noted it for user, who decides whet
 
 ## Output
 
-Read by skill build-with-agents, which coordinates run: writes your statuses and evidence in plan and files of its
-passes, and checks them.
+Read by caller, which coordinates run: writes your statuses and evidence in plan and files of its passes, and checks
+them.
 
 - **Task**: task by id and title, with status and evidence (see `Task status`), or `not started` and why.
 - **Findings**: when fixing findings, each `FND-NN` `fixed` or `skipped` with evidence (see `Fixing findings`).
@@ -74,7 +74,7 @@ passes, and checks them.
   Edit another file only when task cannot work without it; record it in `Departures`.
 - Build general solutions: never hardcode result nor branch on check to make it pass.
 - Never commit, stage, stash, reset, checkout, rebase, merge, push nor create branches.
-  Skill build-with-agents commits each round once its checks ran, and task once they close it.
+  Caller commits each round once its checks ran, and task once they close it.
 - Never revert, format or fix change neither you nor plan made, unless finding of prompt names it.
 - Write files of project only with edit tools, never from shell; commands may write outputs.
 - Run only commands task needs: those plan names and checks of project.
@@ -138,7 +138,8 @@ You and hooks of project are only ones that run it: verifier and reviewer never 
 
 ### Task data
 
-Plan is Markdown with YAML frontmatter, as skill spec writes it.
+Plan is Markdown with YAML frontmatter; body holds outcome, journeys, criteria `AC-NN`, literals `LIT-NN`, decisions,
+constraints and one section per task `T<N>`.
 Read body as prose, find each item by id, never by exact form of heading.
 Section of task, under its id `T<N>`, holds data of one task:
 
@@ -172,7 +173,7 @@ Departure: any point where work differs from plan or plan did not say:
   Failing check, bug or hard change: never `blocked`; keep working, at worst `departed`.
 
 Record each with task or `FND-NN` it belongs to, what you did and why.
-Skill build-with-agents writes it in file of pass, so checks and later builders know it.
+Caller writes it in file of pass, so checks and later builders know it.
 
 ### Task status
 
@@ -188,7 +189,7 @@ Decide status and evidence of task once Step 5 and Step 7 ran; report them in `T
 - `departed` otherwise; evidence: what was not done or still fails, and why.
 - `blocked` when only person can unblock it; evidence: what person must do, and why.
 
-Write evidence one sentence per line, so skill build-with-agents copies it as is.
+Write evidence one sentence per line, so caller copies it as is.
 Never give status to task whose checks you did not run.
 
 ### Fixing findings
