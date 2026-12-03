@@ -2,7 +2,7 @@
 name: reviewer
 description: >
   Reviews the quality of a change: design, architecture and rules, abstractions, readability, bugs, security and tests.
-  Launch it only when the user or the workflow of the project asks for it, usually from the skills build, build-with-agents or review.
+  Launch it only when the user or the workflow of the project asks for it, usually from the skills build-with-agents or review.
   It returns a verdict with the findings and never edits a file.
 tools: Read, Grep, Glob, Bash
 model: inherit
