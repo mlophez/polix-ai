@@ -15,6 +15,9 @@ type ProtectedFile struct {
 // polix writes it.
 const DefaultProtectedReason = "only a person changes it."
 
+// ProtectedFilesFrom is the origin of the entries guardrails.protected_files expands into (Entry.From).
+const ProtectedFilesFrom = "guardrails." + ShortcutProtectedFiles
+
 // ProtectedGlobs returns the globs of the protected files, in file order; nil without them.
 func (w Workflow) ProtectedGlobs() []string {
 	var out []string

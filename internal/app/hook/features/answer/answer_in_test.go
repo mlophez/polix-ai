@@ -48,8 +48,9 @@ type fakePort struct {
 	rules     []rule.Rule
 	calls     []string
 	appended  []state.Record
-	clock     func() time.Time // the time Now gives; the time of the machine when nil
-	delay     time.Duration    // how long Run and RunCheck take
+	clock     func() time.Time  // the time Now gives; the time of the machine when nil
+	delay     time.Duration     // how long Run and RunCheck take
+	links     map[string]string // the relative path Locate gives for a path that is a link; "" for one outside the root
 }
 
 var _ Port = (*fakePort)(nil)
@@ -83,6 +84,9 @@ func (p *fakePort) LoadWorkflow(_ context.Context, running string) (workflow.Wor
 
 func (p *fakePort) Locate(_ context.Context, path, _ string) (string, bool) {
 	p.calls = append(p.calls, "Locate "+filepath.ToSlash(path))
+	if to, ok := p.links[filepath.ToSlash(path)]; ok {
+		return to, to != ""
+	}
 	rel, ok := strings.CutPrefix(filepath.ToSlash(path), "/repo/")
 	return rel, ok
 }
@@ -755,18 +759,17 @@ func TestComparesTrees(t *testing.T) {
 	}
 }
 
-// snapshotState is a log with the snapshot of the command of the call toolUse, taken on the tree old and the commit
+// snapshotState is a log with the snapshot of the command of the call toolu_1, taken on the tree old and the commit
 // HEAD of the fake points to.
-func snapshotState(toolUse string) state.State {
+func snapshotState() state.State {
 	return stateOf(entry{Kind: kindObserved, Outcome: state.OutcomeSnapshot,
 		Agent: agent.Claude, Session: "s1", Event: workflow.PreCommand, Actor: agent.ActorSession, Branch: "main",
-		Key: toolUse, Hash: "old", Head: "c0ffee"})
+		Key: "toolu_1", Hash: "old", Head: "c0ffee"})
 }
 
-// postCommand is the input of Claude Code after the command line ran, in the call toolUse of the session s1.
-func postCommand(line, toolUse string) string {
-	return `{"hook_event_name":"PostToolUse","tool_name":"Bash","cwd":"/repo","session_id":"s1","tool_use_id":"` +
-		toolUse + `","tool_input":{"command":"` + line + `"},"tool_response":{"stdout":"ok"}}`
+// postCommand is the input of Claude Code after the command line ran, in the call toolu_1 of the session s1.
+func postCommand(line string) string {
+	return `{"hook_event_name":"PostToolUse","tool_name":"Bash","cwd":"/repo","session_id":"s1","tool_use_id":"toolu_1","tool_input":{"command":"` + line + `"},"tool_response":{"stdout":"ok"}}`
 }
 
 // The edits a command made, which the output of its post_command follows with, are evaluated in the same call, each
@@ -774,8 +777,8 @@ func postCommand(line, toolUse string) string {
 func TestEvaluatesFollowedEvents(t *testing.T) {
 	port := &fakePort{yaml: "version: 1\non:\n  pre_edit:\n    - action: { inject: { text: \"reglas de {path}\", " +
 		"always: true } }\n  post_edit:\n    - action: { inject: { text: \"editado {path}\", always: true } }\n",
-		state: snapshotState("toolu_1"), trees: []string{"src/a.go", "docs/b.md"}}
-	res, err := run(context.Background(), port, claudeRequest(postCommand("python3 gen.py", "toolu_1")))
+		state: snapshotState(), trees: []string{"src/a.go", "docs/b.md"}}
+	res, err := run(context.Background(), port, claudeRequest(postCommand("python3 gen.py")))
 	if err != nil || res.Code != 0 {
 		t.Fatalf("response %+v %v", res, err)
 	}
@@ -791,8 +794,8 @@ func TestEvaluatesFollowedEvents(t *testing.T) {
 	if out.HookSpecificOutput.AdditionalContext != want {
 		t.Fatalf("context %q", out.HookSpecificOutput.AdditionalContext)
 	}
-	if !slices.Contains(port.calls, "TreeDiff old h") || !slices.Contains(port.calls, "Locate /repo/src/a.go") ||
-		!slices.Contains(port.calls, "Locate /repo/docs/b.md") {
+	if !slices.Contains(port.calls, "TreeDiff old h") || slices.Contains(port.calls, "Locate /repo/src/a.go") ||
+		slices.Contains(port.calls, "Locate /repo/docs/b.md") {
 		t.Fatalf("calls %q", port.calls)
 	}
 }
@@ -801,17 +804,17 @@ func TestEvaluatesFollowedEvents(t *testing.T) {
 // logic, which refuses with it and warns the user.
 func TestCarriesTheRestore(t *testing.T) {
 	yaml := "version: 1\nguardrails:\n  protected_files: [AGENTS.md]\n"
-	port := &fakePort{yaml: yaml, state: snapshotState("toolu_1"), trees: []string{"AGENTS.md"}}
-	res, err := run(context.Background(), port, claudeRequest(postCommand("python3 x.py", "toolu_1")))
+	port := &fakePort{yaml: yaml, state: snapshotState(), trees: []string{"AGENTS.md"}}
+	res, err := run(context.Background(), port, claudeRequest(postCommand("python3 x.py")))
 	if err != nil || res.Code != 2 || !slices.Contains(port.calls, "Restore old AGENTS.md") ||
 		!strings.Contains(res.Stderr, "AGENTS.md is protected in polix.yaml: only a person changes it. A command changed "+
 			"AGENTS.md and polix put it back.") {
 		t.Fatalf("restored: %+v %v %q", res, err, port.calls)
 	}
 
-	port = &fakePort{yaml: yaml, state: snapshotState("toolu_1"), trees: []string{"AGENTS.md"},
+	port = &fakePort{yaml: yaml, state: snapshotState(), trees: []string{"AGENTS.md"},
 		restErr: errors.New("boom")}
-	res, err = run(context.Background(), port, claudeRequest(postCommand("python3 x.py", "toolu_1")))
+	res, err = run(context.Background(), port, claudeRequest(postCommand("python3 x.py")))
 	if err != nil || res.Code != 2 || !strings.Contains(res.Stderr, "could not put it back (boom)") {
 		t.Fatalf("failed restore: %+v %v", res, err)
 	}
@@ -1556,5 +1559,24 @@ func TestForbiddenSkillsPrefixed(t *testing.T) {
 	}
 	if got := startedOf(port.appended); !slices.Equal(got, []string{"polix:simplify"}) {
 		t.Fatalf("started %q", got)
+	}
+}
+
+// FND-09: the edits a command made keep the path of the comparison of the trees, which the port never relocates, so a
+// link the command changed is put back and refused by its own path, inside the repository or pointing outside it.
+func TestDerivedEditsKeepTheirPath(t *testing.T) {
+	yaml := "version: 1\nguardrails:\n  protected_files: [.env]\n"
+	for name, target := range map[string]string{"inside": ".env.example", "outside": ""} {
+		port := &fakePort{yaml: yaml, state: snapshotState(), trees: []string{".env"},
+			links: map[string]string{"/repo/.env": target}}
+		res, err := run(context.Background(), port, claudeRequest(postCommand("ln -sf x .env")))
+		if err != nil || res.Code != 2 || !slices.Contains(port.calls, "Restore old .env") ||
+			!strings.Contains(res.Stderr, ".env is protected in polix.yaml: only a person changes it. A command changed "+
+				".env and polix put it back.") {
+			t.Errorf("%s: %+v %v %q", name, res, err, port.calls)
+		}
+		if slices.Contains(port.calls, "Locate /repo/.env") {
+			t.Errorf("%s: the derived path was located %q", name, port.calls)
+		}
 	}
 }

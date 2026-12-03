@@ -800,3 +800,42 @@ func TestWatchRemovedBlock(t *testing.T) {
 		t.Fatalf("answer %+v, restores %+v", ans, restoresOf(steps))
 	}
 }
+
+// FND-11: a block with once on a pre_edit a command made refuses the first command and observes a `blocked` line on the
+// content the command left, so the same command, repeated on that content, is let through and logs the skip.
+func TestWatchDerivedBlockOnce(t *testing.T) {
+	yaml := "version: 1\non:\n  pre_edit:\n    - when: { path: \"docs/*.md\" }\n" +
+		"      action: { block: { message: \"{path} needs a review.\", once: true } }\n"
+	f := facts{branch: "main", head: "c1", hashes: []string{"new"}, trees: []string{"docs/old.md"},
+		removed: []string{"docs/old.md"}, state: stateOf(snapshotLine("toolu_1", "old"))}
+	ans, steps, _ := wholeCall(t, command(t, yaml, workflow.PostCommand, "rm docs/old.md", "toolu_1"), f)
+	want := "docs/old.md needs a review. A command changed docs/old.md and polix put it back."
+	blocked := asked2(observed(steps), state.OutcomeBlocked)
+	if !ans.Block || !slices.Equal(ans.Reasons, []string{want}) || len(blocked) != 1 || blocked[0].Hash != "new" ||
+		blocked[0].Line != 4 {
+		t.Fatalf("first command: answer %+v, blocked %+v", ans, blocked)
+	}
+
+	st := logged(t, stateOf(snapshotLine("toolu_1", "old")), steps)
+	st, err := st.Append(snapshotLine("toolu_2", "old").record())
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.state = st
+	ans, steps, _ = wholeCall(t, command(t, yaml, workflow.PostCommand, "rm docs/old.md", "toolu_2"), f)
+	if skips := decided(steps, "skip"); ans.Block || len(restoresOf(steps)) > 0 || len(skips) != 1 ||
+		skips[0].Action != workflow.VerbBlock {
+		t.Fatalf("second command: answer %+v, restores %+v, skips %+v", ans, restoresOf(steps), skips)
+	}
+}
+
+// asked2 returns the observations of entries with outcome.
+func asked2(entries []entry, outcome string) []entry {
+	var out []entry
+	for _, e := range entries {
+		if e.Outcome == outcome {
+			out = append(out, e)
+		}
+	}
+	return out
+}

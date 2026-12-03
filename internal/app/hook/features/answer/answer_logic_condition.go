@@ -231,9 +231,12 @@ func (r *pass) condExit(all workflow.Cond) bool {
 	return ev.ExitCode == n
 }
 
-// list reads the value of the condition k of c as a list of strings, expanded.
+// list reads the value of the condition k of c as a list of strings, expanded; those of protected_files are literal.
 func (r *pass) list(c workflow.Cond, k string) []string {
 	s, _ := c.Strings(k)
+	if r.entry.From == protectedFilesShortcut {
+		return s
+	}
 	out := make([]string, len(s))
 	for i := range s {
 		out[i] = r.expand(s[i])

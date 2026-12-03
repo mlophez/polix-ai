@@ -206,7 +206,9 @@ func run(ctx context.Context, port Port, req Request) (Response, error) {
 	for queue := h.Events; len(queue) != 0; {
 		e := queue[0]
 		queue = queue[1:]
-		if e.Edits() {
+		// A derived edit keeps the path of the comparison of the trees, located already (see derive): resolving its
+		// links would move it to the target, and what the command changed is the link.
+		if e.Edits() && !e.ByCommand {
 			e = e.Locate(port.Locate(ctx, e.AbsPath, e.Cwd))
 		}
 		ev := hook.Evaluation{Workflow: wf, Present: present, Invalid: problem, Root: root, GitDir: gitDir,

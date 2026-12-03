@@ -122,8 +122,9 @@ of the entries and their verbs (`answer_logic_entries.go`, `answer_logic_run.go`
 (`answer_logic_cmdline.go`, `answer_logic_writes.go`, `answer_logic_commit.go`), the files a command changed
 (`answer_logic_watch.go`), and the log (`answer_logic_log.go`). What differs per event reaches it as fields of the pass:
 `informed`, set by `Decide` for the events of `workflow.Informed` and for an edit a command made, turns a failing `run`
-into context; `byCommand`, set by `Decide` for an edit a command made (`agent.Event.ByCommand`), turns a `block` into
-context too; `always`, set by `session` on `start`, `skill` and `subagent_start` and by `command` on `post_commit`, makes every
+into context; `byCommand`, set by `Decide` for an edit a command made (`agent.Event.ByCommand`), makes a `block` of its `pre_edit`
+put its path back and refuse the command (`restoreBlock`), while a `block` of its `post_edit` and every other verb only
+inform; `always`, set by `session` on `start`, `skill` and `subagent_start` and by `command` on `post_commit`, makes every
 inject act every time; `every`, set by `command` on `post_commit`, makes every notify show every time; and `loop`, set
 by `stop`, sends every block through the loop guard.
 
@@ -190,8 +191,10 @@ The rules it follows, as before this use case:
    `forbidden`) on `pre_command` or `pre_commit`: the reason is its `reason`, or `reasonForbidden`, followed by the
    line, and it is logged from the origin of its item (`workflow.ForbiddenCommand.From`, `guardrails.builtin.<key>` for
    a preset, at the line of `builtin`, 0 when the file leaves it out) or as `guardrails.forbidden_commands`, with the
-   line of its item. An edit a command made (rule 16) gets none of the protections of an edit: its `post_command`
-   already put the protected files back, and the state of polix lives in the git directory, which no tree holds.
+   line of its item. The paths of `guardrails.protected_files` are also the first entries of `pre_edit`
+   (`workflow.Guardrails.Expand`, origin `workflow.ProtectedFilesFrom`), whose reason and glob stay literal (see
+   `expand`), so an edit a command made (rule 16) meets them as any block. An edit a command made gets none of the
+   protections of an edit: the state of polix lives in the git directory, which no tree holds.
 2. A workflow that cannot be used (it cannot be read or parsed, has problems or requires a newer polix) blocks
    edits and commands with its problems, logged as `invalid`, except an edit outside the repository or of a file git
    ignores (`skippedUnusable`), an edit of
@@ -429,7 +432,7 @@ The rules it follows, as before this use case:
     does not block logs its own after an earlier block; a warning of the call may then be logged once per event.
 16. The files a command changed (`answer_logic_watch.go`), found by their effect rather than by the command line. The
     workflow watches (`watches`) when it is valid and has `guardrails.protected_files` or an entry on `pre_edit` or
-    `post_edit`, `format_on_edit` already expanded into them; otherwise nothing below happens and no hash is
+    `post_edit`, `format_on_edit` and `protected_files` already expanded into them; otherwise nothing below happens and no hash is
     computed for it. The key of a command (`commandKey`) is `agent.Event.ToolUse`, else the command line.
     - `snapshot`: the last event of the call before a command line runs (`lastBefore`, `hook.Evaluation.Last`),
       the `pre_command` or, on a line that commits, its `pre_commit`, writes, when its protections passed and
@@ -446,23 +449,32 @@ The rules it follows, as before this use case:
       a `git am` stopped on its conflicts; a merge or a revert with `--no-commit`; a merge with `--squash`; all of which
       rewrite the working tree without moving HEAD), the changes are git's: nothing is restored nor evaluated, and a
       `skip` decision of `builtin` names both values (`gitMoved`). Otherwise it computes the current hash and asks for
-      the paths that differ from the tree of the snapshot (`hook.Step.Compare`), and splits them with `anyPathFold` into
-      those of `guardrails.protected_files` and the others, each in the order of the comparison.
-    - Each protected path goes to a `Restore` step of its own with the tree of the snapshot as `Source`, so each
-      gets its own outcome, the paths the command removed last: on a file system that folds case, a path the command
-      renamed only in case is removed before its own name is written back. The restores start one new epoch, and the
-      command is refused once per path, `<path> is protected in polix.yaml: a command changed it and polix put it
-      back.` or `... could not put it back (<cause>).`, followed by the `reason` of its first matching item when it
-      has one, each logged as a `deny` of
-      `guardrails.protected_files`. The restore is not bounded.
-    - The other paths the current content still holds, a removed one left out, up to `maxCommandEdits` (25), become
-      `Output.Follow` (`derive`): a `pre_edit` and then a `post_edit` per path, with `agent.Event.ByCommand`, the
-      session, the actor, its agent id, the agent and the cwd of the `post_command` and the path located inside the
-      root, which the shell evaluates next in the same call (rules 1 and 5 say how they differ from an edit of the edit
-      tool). Past 25 paths none is derived: the AI gets one context, `A command changed <n> files, more than 25: polix
-      did not evaluate them as edits, so the entries of pre_edit and post_edit did not apply to them.`, logged as an
-      `inform` of `builtin`.
-    - The entries of the `post_command` run after the watch, its refusals and context merged before theirs.
+      the paths that differ from the tree of the snapshot (`hook.Step.Compare`), in the order of the comparison.
+    - Every changed path, removed ones included, becomes `Output.Follow` (`derive`): a `pre_edit` per path, the removed
+      ones last (on a file system that folds case, a path the command renamed only in case is removed before its own
+      name is written back), then a `post_edit` per path the current content still holds, and last the `post_command`
+      itself, flagged `agent.Event.Watched` so its entries are evaluated after the edits and not watched again. Each
+      edit carries `agent.Event.ByCommand`, the session, the actor, its agent id, the agent and the cwd of the
+      `post_command` and the path of the comparison, inside the root, which the shell never relocates (its links are
+      not resolved): what the command changed is that path. A `pre_edit` also carries the tree of the snapshot
+      (`Snapshot`), whether the command removed the path (`Removed`) and whether only its blocks are evaluated
+      (`BlocksOnly`). Rules 1 and 5 say how they differ from an edit of the edit tool.
+    - A `block` that matches a derived `pre_edit` (`restoreBlock`) asks for a `Restore` step of its path with the tree
+      of the snapshot as `Source`, which recreates it when the command removed it, starts a new epoch and refuses the
+      command with the expanded message, a space and `A command changed <path> and polix put it back.`, or `A command
+      changed <path> and polix could not put it back (<cause>).` with the warning `polix could not put back <path> after
+      a command changed it (<cause>): put it back by hand`. It is logged as a `deny` of the origin of the entry,
+      `guardrails.protected_files` or the entry of `on.pre_edit`, and it ends the evaluation of that event; each blocked
+      path is refused on its own, the other paths stay as the command left them. A block with `once` writes its observed
+      `blocked` line first, with the hash of the content the command left, so the same command repeated on that content
+      is let through (`reminded`). The restore is not bounded.
+    - Once a derived `pre_edit` blocked (`hook.Facts.Blocked`), no derived `post_edit` and no entry of the `post_command`
+      is evaluated. The other verbs of a derived edit inform as context, logged as `inform`.
+    - Past `maxCommandEdits` (25) paths every path still gets its `pre_edit`, flagged `BlocksOnly` so only its `block`
+      entries are evaluated, and no `post_edit` follows: the AI gets one context, `A command changed <n> files, more
+      than 25: polix did not evaluate them as edits, so the entries of pre_edit and post_edit did not apply to them,
+      but for the blocks of pre_edit.`, logged as an `inform` of `builtin`.
+    - The entries of the `post_command` run after the derived edits, its refusals and context merged after theirs.
 17. `agents_are_running: true|false` holds when whether subagents of the session other than the one that acts are
     still running is its value, on any event (`agentsRunning`), ranked with `finished` among the conditions. On a
     `stop` or `subagent_stop` whose list of subagents in flight is known (`agent.Event.InFlightKnown`), it counts
@@ -611,9 +623,9 @@ The failure policy of the hook, so a broken polix never traps the agent:
   compared, with an unknown hash or with a log that cannot be read, the `post_command` answers as without it; two
   trees that cannot be compared (a tree pruned by `git gc`, git failing) evaluate nothing and warn: `polix cannot
   compare the content before and after the command (<cause>): it did not check the files it changed`. A path that
-  could not be put back is refused with its error, `<path> is protected in polix.yaml: a command changed it and polix
-  could not put it back (<cause>).`, logs the `deny` with it and warns, for that path alone: `polix could not put
-  back <path>, protected in polix.yaml, after a command changed it (<cause>): put it back by hand`.
+  could not be put back is refused with the message of its block and its error, `<message> A command changed <path> and
+  polix could not put it back (<cause>).`, logs the `deny` with it and warns, for that path alone: `polix could not put
+  back <path> after a command changed it (<cause>): put it back by hand`.
 
 ## Flow
 
@@ -630,11 +642,12 @@ The failure policy of the hook, so a broken polix never traps the agent:
    from one call site: it asks `Decide` for the next step, carries it out through the port and feeds the result back to
    the evaluation (`Know*` for a fact, `Note` for an outcome), until the step is none; the unexported functions `carry`
    (the facts of git), `lookup` (the facts of a path, a folder or the programs) and `act` (the steps that act, the
-   `Restore` of protected files a command changed among them) of `answer_in.go` carry out each step. Each pass routes
+   `Restore` of a path a command changed among them) of `answer_in.go` carry out each step. Each pass routes
    the event to its family, which walks its protections, whether git ignores an edited path (for an unusable workflow)
    or where the commits of a `pre_commit` land, and the entries, in that order (Logic, rules 1 to 5). The events of
-   `Output.Follow`, the `pre_edit` and `post_edit` of each file a command changed, join the end of the queue, so they
-   are located and evaluated in the same call, their answers merged with the others; they never block, so the records of
+   `Output.Follow`, the `pre_edit` and `post_edit` of each file a command changed and the watched `post_command`, join
+   the end of the queue, so they are evaluated in the same call, their answers merged with the others, without being
+   located again; a block of a derived `pre_edit` refuses the call, so the records of
    the call are appended by the last event of the queue, which asks one `Append` step for each, in the order of the
    events.
 5. It merges the answers of the events (`agent.Answer.Merge`) and renders them with the `format` of the agent

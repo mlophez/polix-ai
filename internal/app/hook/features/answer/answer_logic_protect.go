@@ -25,7 +25,7 @@ const reasonForbidden = "This command is forbidden by " + workflow.File + ": a p
 // shortcut of guardrails it applies.
 const (
 	builtinProtection         = "builtin"
-	protectedFilesShortcut    = "guardrails.protected_files"
+	protectedFilesShortcut    = workflow.ProtectedFilesFrom
 	forbiddenCommandsShortcut = "guardrails.forbidden_commands"
 )
 

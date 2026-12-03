@@ -16,8 +16,17 @@ import (
 // is read only when s holds a measure placeholder, and measured over the globs of the `changed` of the `when` of the
 // entry, else whole. {commit} and {subject} are the short hash and the subject of the commit just made on
 // post_commit, read only when s holds one of them, and an empty text when the commit cannot be read.
+//
+// The text of an entry of guardrails.protected_files is literal, its glob and its reason as written: only the {path}
+// its message starts with expands.
 func (r *pass) expand(s string) string {
 	if !strings.Contains(s, "{") {
+		return s
+	}
+	if r.entry.From == protectedFilesShortcut {
+		if rest, ok := strings.CutPrefix(s, "{path}"); ok {
+			return r.ev.Event.Path + rest
+		}
 		return s
 	}
 	branch := r.branch()

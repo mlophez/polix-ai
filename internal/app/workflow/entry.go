@@ -173,6 +173,12 @@ func (n Notify) Valid() error {
 
 // entry reports the problems of the entry e of event ev; an empty ev skips what depends on the event.
 func (v *validator) entry(ev string, e Entry) {
+	if e.From == ProtectedFilesFrom {
+		// The reason and the glob of protected_files are literal text: only the {path} its message starts with
+		// expands, so no placeholder is checked.
+		defer func(w *Workflow) { v.w = w }(v.w)
+		v.w = nil
+	}
 	old := false
 	for _, k := range e.Keys {
 		if slices.Contains(EntryKeys, k) {

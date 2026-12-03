@@ -132,9 +132,20 @@ func (r *pass) apply(e workflow.Entry, ans agent.Answer) (agent.Answer, bool) {
 // epoch, and refuses the command with the reason, a space and the sentence of the restore, logged as a denial of
 // the origin of the entry, guardrails.protected_files or the entry itself. A path that could not be put back, or with
 // no snapshot to put it back from, is refused with the error and the user is warned to put it back by hand. It
-// reports that the evaluation of the event stops.
+// reports that the evaluation of the event stops. A block with once writes its observed `blocked` line, as block does,
+// with the hash of the content the command left, before the restore.
 func (r *pass) restoreBlock(e workflow.Entry, ans agent.Answer, reason string) (agent.Answer, bool) {
 	ev := r.ev.Event
+	var hash string
+	var known, usable bool
+	if e.Action.Block != nil && e.Action.Block.Once {
+		hash, known = r.hash()
+		_, err := r.currentState()
+		usable = err == nil
+		if r.waiting() {
+			return ans, false
+		}
+	}
 	err := errors.New("the content before the command is unknown")
 	if ev.Snapshot != "" {
 		s := hook.Step{Restore: []string{ev.Path}, Source: ev.Snapshot}
@@ -145,6 +156,14 @@ func (r *pass) restoreBlock(e workflow.Entry, ans agent.Answer, reason string) (
 		err = o.Err
 	}
 	r.epoch++
+	if known && usable {
+		// As block does for a block with once: the line carries the content the command left, which reminded compares
+		// with the one the same command leaves next, so it is let through then.
+		_ = r.writeBlocked(e.Line, "", hash, "")
+		if r.waiting() {
+			return ans, false
+		}
+	}
 	sentence := fmt.Sprintf("A command changed %s and polix put it back.", ev.Path)
 	if err != nil {
 		sentence = fmt.Sprintf("A command changed %s and polix could not put it back (%v).", ev.Path, err)

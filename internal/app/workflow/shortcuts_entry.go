@@ -54,7 +54,7 @@ func (g Guardrails) entries(rules string) map[string][]Entry {
 		}
 		when := Cond{"path": f.Glob}
 		message := "{path} is protected in " + File + ": " + f.Advice()
-		e, _ := when.shortcutBlock("guardrails."+ShortcutProtectedFiles, it.Line, message)
+		e, _ := when.shortcutBlock(ProtectedFilesFrom, it.Line, message)
 		regular[PreEdit] = append(regular[PreEdit], e)
 	}
 	for _, f := range g.ForbiddenSkills {

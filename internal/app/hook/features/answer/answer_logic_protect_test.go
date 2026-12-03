@@ -324,3 +324,16 @@ func TestProtectedFilesAsEntry(t *testing.T) {
 		}
 	}
 }
+
+// FND-08: the reason and the glob of protected_files are literal, as they always were: a placeholder in them neither
+// invalidates the workflow nor is expanded, and only the {path} the denial starts with is.
+func TestProtectedFilesLiteral(t *testing.T) {
+	yaml := "version: 1\nguardrails:\n  protected_files:\n" +
+		"    - { path: \"infra/{x}/**\", reason: \"Change it in the {infra} repository, on {branch}.\" }\n"
+	ev := edit(t, eval(t, yaml, workflow.PreEdit), workflow.PreEdit, "infra/{x}/a.tf", agent.ActorSession)
+	out, _ := walk(t, ev, facts{branch: "main"})
+	want := "infra/{x}/a.tf is protected in polix.yaml: Change it in the {infra} repository, on {branch}."
+	if !out.Answer.Block || !slices.Equal(out.Answer.Reasons, []string{want}) {
+		t.Fatalf("answer %+v", out.Answer)
+	}
+}
