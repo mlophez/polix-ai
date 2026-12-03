@@ -139,7 +139,7 @@ func (r *pass) restoreBlock(e workflow.Entry, ans agent.Answer, reason string) (
 	var hash string
 	var known, usable bool
 	if e.Action.Block != nil && e.Action.Block.Once {
-		hash, known = r.hash()
+		hash, known = r.hashLeft()
 		_, err := r.currentState()
 		usable = err == nil
 		if r.waiting() {
@@ -293,7 +293,7 @@ func (r *pass) release(e workflow.Entry, ans agent.Answer, warning, reason strin
 func (r *pass) reminded(e workflow.Entry) bool {
 	ev := r.ev.Event
 	branch, head := r.branch(), r.head()
-	hash, known := r.hash()
+	hash, known := r.hashLeft()
 	st, err := r.currentState()
 	if r.waiting() || !known {
 		return false
@@ -307,7 +307,7 @@ func (r *pass) reminded(e workflow.Entry) bool {
 	if q.Valid() != nil {
 		return false
 	}
-	last, ok := st.Latest(q)
+	last, ok := r.lastBlocked(st, q)
 	if !ok || last.Hash == "" || last.Hash == state.UnknownHash {
 		return false
 	}
@@ -318,6 +318,40 @@ func (r *pass) reminded(e workflow.Entry) bool {
 		return false
 	}
 	return same
+}
+
+// hashLeft returns the content hash a block with once observes and compares and whether it is known: on a pre_edit a
+// command made, the hash of the content the command left, before any restore of the paths of its call moved the epoch,
+// so every path of one command sees the same; elsewhere the one of the epoch of the pass (see hash).
+func (r *pass) hashLeft() (string, bool) {
+	if !r.byCommand {
+		return r.hash()
+	}
+	h, known, _ := r.ev.Facts.Hash(r.ev.Event.Left)
+	return h, known
+}
+
+// lastBlocked returns the latest observation the query q selects, on a pre_edit a command made without those of its
+// own call, written after the post_command that derived it was watched: the blocks of the other paths of the same
+// command must not make this one count as reminded.
+func (r *pass) lastBlocked(st state.State, q state.Query) (state.Match, bool) {
+	if !r.byCommand {
+		return st.Latest(q)
+	}
+	ev := r.ev.Event
+	w := state.Query{Outcome: state.OutcomeWatched, Session: ev.Session, Actor: ev.Actor, Key: ev.CommandKey}
+	cut := -1
+	if w.Valid() == nil {
+		cut = st.Index(w)
+	}
+	var last state.Match
+	var found bool
+	for _, m := range st.Observed(q) {
+		if cut < 0 || m.Seq < cut {
+			last, found = m, true
+		}
+	}
+	return last, found
 }
 
 // unusable returns what the answer says of a workflow that cannot be used: its problems, the reason of a refusal and

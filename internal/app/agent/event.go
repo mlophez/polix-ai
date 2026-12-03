@@ -47,6 +47,12 @@ type Event struct {
 	// BlocksOnly tells that only the block entries of the pre_edit are evaluated, as the command changed more paths
 	// than polix evaluates as edits.
 	BlocksOnly bool
+	// Left is the epoch of the content the command left, on a pre_edit derived from it: the one its blocks with once
+	// observe and compare, whatever the restores of the paths before it did to the content.
+	Left int
+	// CommandKey is the key of the post_command that derived the pre_edit: it tells the observations of the call apart
+	// from those of the earlier commands.
+	CommandKey string
 	// Watched tells that a post_command already had the edits its command made derived, which came before it: only
 	// its entries are left to evaluate.
 	Watched bool
@@ -99,8 +105,9 @@ func (e Event) Valid() error {
 // validDerived tells why what an event says of the command it derives from is not valid: its snapshot, removal and
 // limit come only on a pre_edit made by a command, and only a post_command is watched.
 func (e Event) validDerived() error {
-	if (e.Snapshot != "" || e.Removed || e.BlocksOnly) && (!e.ByCommand || e.Name != workflow.PreEdit) {
-		return errors.New("only a pre_edit derived from a command has its snapshot, removal and limit")
+	if (e.Snapshot != "" || e.Removed || e.BlocksOnly || e.Left != 0 || e.CommandKey != "") &&
+		(!e.ByCommand || e.Name != workflow.PreEdit) {
+		return errors.New("only a pre_edit derived from a command has its snapshot, removal, limit and content")
 	}
 	if e.Watched && e.Name != workflow.PostCommand {
 		return errors.New("only a post_command is watched")
@@ -131,6 +138,13 @@ func (s Subagent) Valid() error {
 		return errors.New("a subagent in flight needs its id or its type")
 	}
 	return nil
+}
+
+// Made returns the pre_edit with the epoch of the content the command left and the key of the command it derives
+// from.
+func (e Event) Made(left int, key string) Event {
+	e.Left, e.CommandKey = left, key
+	return e
 }
 
 // Watch returns the post_command with its edits derived already (Watched), so only its entries are left.

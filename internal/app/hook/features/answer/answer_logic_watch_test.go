@@ -222,7 +222,7 @@ func TestWatchFollows(t *testing.T) {
 			e := agent.Event{Name: name, Agent: agent.Claude, Session: "s1", Actor: agent.ActorSession,
 				Cwd: ev.Root, Path: p, AbsPath: filepath.Join(ev.Root, filepath.FromSlash(p)), ByCommand: true}
 			if name == workflow.PreEdit {
-				e.Snapshot = "old"
+				e.Snapshot, e.CommandKey = "old", "toolu_1"
 			}
 			want = append(want, e)
 		}
@@ -826,6 +826,58 @@ func TestWatchDerivedBlockOnce(t *testing.T) {
 	if skips := decided(steps, "skip"); ans.Block || len(restoresOf(steps)) > 0 || len(skips) != 1 ||
 		skips[0].Action != workflow.VerbBlock {
 		t.Fatalf("second command: answer %+v, restores %+v, skips %+v", ans, restoresOf(steps), skips)
+	}
+}
+
+// FND-18: a block with once on a pre_edit a command made, over two paths the same entry matches, observes the same
+// content hash for both, the one the command left before any restore, so the same command, repeated, is let through
+// on both paths instead of being refused for good.
+func TestWatchDerivedBlockOnceTwoPaths(t *testing.T) {
+	yaml := "version: 1\non:\n  pre_edit:\n    - when: { path: \"docs/*.md\" }\n" +
+		"      action: { block: { message: \"{path} needs a review.\", once: true } }\n"
+	f := facts{branch: "main", head: "c1", hashes: []string{"new", "after-a", "after-b"},
+		trees: []string{"docs/a.md", "docs/b.md"}, state: stateOf(snapshotLine("toolu_1", "old"))}
+	line := "sed -i s/a/b/ docs/a.md docs/b.md"
+	ans, steps, _ := wholeCall(t, command(t, yaml, workflow.PostCommand, line, "toolu_1"), f)
+	blocked := asked2(observed(steps), state.OutcomeBlocked)
+	if !ans.Block || len(ans.Reasons) != 2 || len(restoresOf(steps)) != 2 || len(blocked) != 2 ||
+		blocked[0].Hash != "new" || blocked[1].Hash != "new" {
+		t.Fatalf("first command: answer %+v, restores %+v, blocked %+v", ans, restoresOf(steps), blocked)
+	}
+
+	st, err := logged(t, stateOf(snapshotLine("toolu_1", "old")), steps).Append(snapshotLine("toolu_2", "old").record())
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.state = st
+	ans, steps, _ = wholeCall(t, command(t, yaml, workflow.PostCommand, line, "toolu_2"), f)
+	if skips := decided(steps, "skip"); ans.Block || len(restoresOf(steps)) > 0 || len(skips) != 2 {
+		t.Fatalf("second command: answer %+v, restores %+v, skips %+v", ans, restoresOf(steps), skips)
+	}
+}
+
+// FND-17: a path a command turned into a symbolic link, inside the repository or pointing outside it, gets no
+// derived post_edit, so the formatter never writes through the link; a regular file does.
+func TestWatchDerivedLinkNoPostEdit(t *testing.T) {
+	yaml := "version: 1\nguardrails:\n  format_on_edit:\n    - { path: \"*.md\", run: \"fmt {path}\" }\n"
+	root := filepath.FromSlash("/repo")
+	link := filepath.Join(root, "docs", "README.md")
+	for name, reals := range map[string]map[string]string{
+		"outside": {link: filepath.FromSlash("/shared/README.md")},
+		"inside":  {link: filepath.Join(root, "docs", "real.md")},
+	} {
+		f := facts{branch: "main", head: "c1", hashes: []string{"new", "new2"}, trees: []string{"docs/README.md"},
+			reals: reals, state: stateOf(snapshotLine("toolu_1", "old"))}
+		ans, steps, _ := wholeCall(t, command(t, yaml, workflow.PostCommand, "ln -s x docs/README.md", "toolu_1"), f)
+		if len(runs(steps)) > 0 || ans.Block {
+			t.Fatalf("%s: the formatter ran on a link: answer %+v, runs %q", name, ans, runs(steps))
+		}
+	}
+	f := facts{branch: "main", head: "c1", hashes: []string{"new", "new2"}, trees: []string{"docs/README.md"},
+		state: stateOf(snapshotLine("toolu_1", "old"))}
+	_, steps, _ := wholeCall(t, command(t, yaml, workflow.PostCommand, "echo x > docs/README.md", "toolu_1"), f)
+	if got := runs(steps); len(got) != 1 || !slices.Equal(got[0], []string{"fmt", "docs/README.md"}) {
+		t.Fatalf("regular file: runs %q", got)
 	}
 }
 

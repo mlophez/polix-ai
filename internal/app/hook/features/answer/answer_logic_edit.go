@@ -1,6 +1,8 @@
 package answer
 
 import (
+	"path/filepath"
+
 	"github.com/mlophez/polix-ai/internal/app/agent"
 	"github.com/mlophez/polix-ai/internal/app/workflow"
 )
@@ -8,7 +10,7 @@ import (
 // edit answers pre_edit and post_edit, an edit about to happen and one that happened. Before an edit come its
 // protections (see protectEdit), but for an edit a command made: the state of polix lives in the git directory,
 // which no tree holds. A post_edit a command made is skipped when the call is blocked: a pre_edit of the command was
-// refused (see restoreBlock). An unusable workflow fails
+// refused (see restoreBlock), and so is one of a path that is a symbolic link (see link). An unusable workflow fails
 // closed before an edit, but for what fixing it needs (see unusableEdit), and only warns after one. Without
 // polix.yaml nothing else happens, and neither for an edit outside the repository. A failing run after
 // an edit reaches the AI as context (workflow.Informed), and so does a failing run on an edit a command made, while
@@ -29,13 +31,35 @@ func (r *pass) edit() agent.Answer {
 		}
 		return r.warnUnusable()
 	}
-	if !r.ev.Present {
+	if !r.ev.Present || r.ev.Event.Outside {
 		return agent.Answer{}
 	}
-	if r.ev.Event.Outside {
+	if r.linked(pre) {
 		return agent.Answer{}
 	}
 	return r.evaluate(agent.Answer{})
+}
+
+// linked reports, for a post_edit a command made, whether its path is a symbolic link (see link), or the pass waits
+// for the fact.
+func (r *pass) linked(pre bool) bool {
+	return r.byCommand && !pre && (r.link() || r.waiting())
+}
+
+// link reports whether the path of the edit is a symbolic link: what a command changed is the link, and a run of
+// post_edit, a formatter, writes through it to its target, which may lie outside the repository. The path is a link
+// when its real path is not its folder's real path with its own name.
+func (r *pass) link() bool {
+	abs := absolute(r.ev.Root, "", r.ev.Event.AbsPath)
+	if abs == "" {
+		return false
+	}
+	dir := filepath.Dir(abs)
+	reals := r.reals(abs, dir)
+	if r.waiting() {
+		return false
+	}
+	return reals[abs] != filepath.Join(reals[dir], filepath.Base(abs))
 }
 
 // protectEdit applies the protections of an edit, which come before the entries of the workflow and before the skip
