@@ -504,7 +504,8 @@ guardrails:
 - Messages: `<path> is protected in polix.yaml: only a person changes it.`, and, for a command on a folder or a
   wildcard that holds a protected path, `<folder> holds <glob>, protected in polix.yaml: only a person changes it.`
   (`ai holds ai/rules/**, ...` for `rm -rf ai`). The `reason` of the first matching item, in file order, replaces
-  `only a person changes it.`, and follows the refusal of a protected file a command changed and polix put back.
+  `only a person changes it.`. After a command changed a protected file and polix put it back, the refusal is
+  that message followed by `A command changed <path> and polix put it back.`, as for any `block` of `pre_edit`.
 - No exceptions: to let an actor or a branch through, take the glob out and write a `block` in `on` with `path`,
   `writes` and an `unless`; the entry also fires on the files git ignores, unless its `unless` leaves them out with `path`.
 

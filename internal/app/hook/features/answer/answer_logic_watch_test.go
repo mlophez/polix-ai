@@ -102,39 +102,32 @@ func TestWatchSnapshot(t *testing.T) {
 	}
 }
 
-// AC2: a post_command whose command changed a protected path asks for the restore of that path from the tree of its
-// snapshot, starts a new epoch, refuses naming the path and logs the denial of protected_files; the other changed
-// paths are not restored, and the entries of post_command still run.
+// AC2: a post_command whose command changed a protected path follows its pre_edit, which asks for the restore of that
+// path from the tree of the snapshot, starts a new epoch, refuses naming the path and logs the denial of
+// protected_files; the other changed paths are not restored, and the entries of post_command do not run.
 func TestWatchRestore(t *testing.T) {
 	ev := command(t, watchYAML, workflow.PostCommand, "python3 script.py", "toolu_1")
 	f := facts{branch: "main", head: "c1", hashes: []string{"new"}, trees: []string{"AGENTS.md", "main.go"},
 		state: stateOf(snapshotLine("toolu_1", "old"))}
-	out, steps := walk(t, ev, f)
+	ans, steps, out := wholeCall(t, ev, f)
 
 	compares := asked(steps, func(s hook.Step) bool { return s.Compare != "" })
 	if len(compares) != 1 || compares[0].Compare != "old" || compares[0].Tree != "new" {
 		t.Fatalf("comparisons %+v", compares)
 	}
-	restores := asked(steps, func(s hook.Step) bool { return s.Restore != nil })
+	restores := restoresOf(steps)
 	if len(restores) != 1 || !slices.Equal(restores[0].Restore, []string{"AGENTS.md"}) || restores[0].Source != "old" {
 		t.Fatalf("restores %+v", restores)
 	}
-	reason := "AGENTS.md is protected in polix.yaml: a command changed it and polix put it back."
-	if !out.Answer.Block || !slices.Equal(out.Answer.Reasons, []string{reason}) ||
-		!slices.Equal(out.Answer.Contexts, []string{"after"}) || len(out.Answer.Warnings) > 0 {
-		t.Fatalf("answer %+v", out.Answer)
+	reason := "AGENTS.md is protected in polix.yaml: only a person changes it. A command changed AGENTS.md and polix " +
+		"put it back."
+	if !ans.Block || !slices.Equal(ans.Reasons, []string{reason}) || len(ans.Contexts) > 0 || len(ans.Warnings) > 0 {
+		t.Fatalf("answer %+v", ans)
 	}
 	if out.Facts.Epoch != 1 {
 		t.Fatalf("the restore did not start a new epoch: %d", out.Facts.Epoch)
 	}
-	// The command also changed main.go, whose edits the call evaluates next: the record of the post_command waits for
-	// the end of the call.
-	var denials []entry
-	for _, e := range pending(out) {
-		if e.Kind == kindDecision && e.Outcome == "deny" {
-			denials = append(denials, e)
-		}
-	}
+	denials := decided(steps, "deny")
 	if len(denials) != 1 || denials[0].Action != protectedFilesShortcut || denials[0].Reason != reason {
 		t.Fatalf("denials %+v", denials)
 	}
@@ -147,12 +140,12 @@ func TestWatchRestoreFails(t *testing.T) {
 	f := facts{branch: "main", head: "c1", hashes: []string{"new"}, trees: []string{"AGENTS.md"},
 		state:      stateOf(snapshotLine("toolu_1", "old")),
 		restoreErr: errors.New("AGENTS.md: permission denied")}
-	out, steps := walk(t, ev, f)
-	reason := "AGENTS.md is protected in polix.yaml: a command changed it and polix could not put it back " +
-		"(AGENTS.md: permission denied)."
-	if !out.Answer.Block || !slices.Equal(out.Answer.Reasons, []string{reason}) || len(out.Answer.Warnings) != 1 ||
-		!strings.Contains(out.Answer.Warnings[0], "put it back by hand") {
-		t.Fatalf("answer %+v", out.Answer)
+	ans, steps, _ := wholeCall(t, ev, f)
+	reason := "AGENTS.md is protected in polix.yaml: only a person changes it. A command changed AGENTS.md and polix " +
+		"could not put it back (AGENTS.md: permission denied)."
+	if !ans.Block || !slices.Equal(ans.Reasons, []string{reason}) || len(ans.Warnings) != 1 ||
+		!strings.Contains(ans.Warnings[0], "put it back by hand") {
+		t.Fatalf("answer %+v", ans)
 	}
 	for _, e := range appended(steps) {
 		if e.Kind == kindDecision && e.Outcome == "deny" && e.Reason != reason {
@@ -214,27 +207,42 @@ func TestWatchNothingToCompare(t *testing.T) {
 	}
 }
 
-// AC3: a post_command follows each path its command changed that is not protected with a pre_edit and then a
-// post_edit of that path made by the command, in the order of the comparison, in the session, by the actor and the
-// agent of the command, located inside the root; the protected path is restored instead.
+// AC3: a post_command follows a pre_edit of each path its command changed, then a post_edit of each one that still
+// exists, in the order of the comparison, in the session, by the actor and the agent of the command, located inside
+// the root, and itself last, watched; a pre_edit carries the tree of the snapshot.
 func TestWatchFollows(t *testing.T) {
 	ev := command(t, watchYAML, workflow.PostCommand, "python3 gen.py", "toolu_1")
 	f := facts{branch: "main", head: "c1", hashes: []string{"new"}, trees: []string{"main.go", "AGENTS.md", "docs/a.md"},
 		state: stateOf(snapshotLine("toolu_1", "old"))}
 	out, steps := walk(t, ev, f)
+	paths := []string{"main.go", "AGENTS.md", "docs/a.md"}
 	var want []agent.Event
-	for _, p := range []string{"main.go", "docs/a.md"} {
-		for _, name := range []string{workflow.PreEdit, workflow.PostEdit} {
-			want = append(want, agent.Event{Name: name, Agent: agent.Claude, Session: "s1", Actor: agent.ActorSession,
-				Cwd: ev.Root, Path: p, AbsPath: filepath.Join(ev.Root, filepath.FromSlash(p)), ByCommand: true})
+	for _, name := range []string{workflow.PreEdit, workflow.PostEdit} {
+		for _, p := range paths {
+			e := agent.Event{Name: name, Agent: agent.Claude, Session: "s1", Actor: agent.ActorSession,
+				Cwd: ev.Root, Path: p, AbsPath: filepath.Join(ev.Root, filepath.FromSlash(p)), ByCommand: true}
+			if name == workflow.PreEdit {
+				e.Snapshot = "old"
+			}
+			want = append(want, e)
 		}
 	}
+	watched := ev.Event
+	watched.Watched = true
+	want = append(want, watched)
 	if !reflect.DeepEqual(out.Follow, want) {
 		t.Fatalf("follow %+v, want %+v", out.Follow, want)
 	}
-	if restores := asked(steps, func(s hook.Step) bool { return s.Restore != nil }); len(restores) != 1 ||
-		!slices.Equal(restores[0].Restore, []string{"AGENTS.md"}) {
-		t.Fatalf("restores %+v", restores)
+	if restores := restoresOf(steps); len(restores) > 0 || out.Answer.Block || len(out.Answer.Contexts) > 0 {
+		t.Fatalf("the post_command itself restored or answered: %+v, %+v", restores, out.Answer)
+	}
+
+	// The post_command that follows watches nothing again and evaluates its entries.
+	last := with(t, ev, func(e *agent.Event) { *e = watched })
+	out, steps = walk(t, last, f)
+	if len(out.Follow) > 0 || len(asked(steps, func(s hook.Step) bool { return s.Compare != "" })) > 0 ||
+		!slices.Equal(out.Answer.Contexts, []string{"after"}) {
+		t.Fatalf("watched post_command: follow %+v, answer %+v", out.Follow, out.Answer)
 	}
 
 	// The other events never follow.
@@ -243,8 +251,9 @@ func TestWatchFollows(t *testing.T) {
 	}
 }
 
-// AC6: past 25 changed paths that are not protected none follows: the agent gets one context with the count, logged
-// as an inform of builtin, and the protected path among them is still restored; 25 paths still follow.
+// AC6: past 25 changed paths every one follows with a pre_edit flagged to evaluate only its blocks, and no post_edit:
+// the agent gets one context with the count, logged as an inform of builtin, and the protected path among them is
+// still restored; 25 paths follow with their pre_edit and post_edit as usual.
 func TestWatchTooManyEdits(t *testing.T) {
 	paths := func(n int) []string {
 		out := []string{"AGENTS.md"}
@@ -256,23 +265,30 @@ func TestWatchTooManyEdits(t *testing.T) {
 	snap := stateOf(snapshotLine("toolu_1", "old"))
 	ev := command(t, watchYAML, workflow.PostCommand, "make gen", "toolu_1")
 
-	out, steps := walk(t, ev, facts{branch: "main", head: "c1", hashes: []string{"new"}, trees: paths(26), state: snap})
-	count := "A command changed 26 files, more than 25: polix did not evaluate them as edits"
+	out, _ := walk(t, ev, facts{branch: "main", head: "c1", hashes: []string{"new"}, trees: paths(26), state: snap})
+	count := "A command changed 27 files, more than 25: polix did not evaluate them as edits"
 	counted := slices.ContainsFunc(out.Answer.Contexts, func(c string) bool { return strings.HasPrefix(c, count) })
-	if len(out.Follow) > 0 || !counted || len(out.Answer.Contexts) != 2 {
+	if len(out.Follow) != 28 || !counted || len(out.Answer.Contexts) != 1 {
 		t.Fatalf("follow %d, answer %+v", len(out.Follow), out.Answer)
+	}
+	for _, e := range out.Follow[:27] {
+		if e.Name != workflow.PreEdit || !e.BlocksOnly {
+			t.Fatalf("event %+v", e)
+		}
+	}
+	ans, steps, _ := wholeCall(t, ev, facts{branch: "main", head: "c1", hashes: []string{"new"}, trees: paths(26),
+		state: snap})
+	if restores := restoresOf(steps); len(restores) != 1 || !slices.Equal(restores[0].Restore, []string{"AGENTS.md"}) ||
+		!ans.Block {
+		t.Fatalf("restores %+v, answer %+v", restores, ans)
 	}
 	if informs := decided(steps, "inform"); len(informs) != 1 || informs[0].Action != builtinProtection ||
 		!strings.HasPrefix(informs[0].Reason, count) {
 		t.Fatalf("informs %+v", informs)
 	}
-	if restores := asked(steps, func(s hook.Step) bool { return s.Restore != nil }); len(restores) != 1 ||
-		!slices.Equal(restores[0].Restore, []string{"AGENTS.md"}) || !out.Answer.Block {
-		t.Fatalf("restores %+v, answer %+v", restores, out.Answer)
-	}
 
-	out, steps = walk(t, ev, facts{branch: "main", head: "c1", hashes: []string{"new"}, trees: paths(25), state: snap})
-	if len(out.Follow) != 50 || len(decided(steps, "inform")) > 0 {
+	out, steps = walk(t, ev, facts{branch: "main", head: "c1", hashes: []string{"new"}, trees: paths(24), state: snap})
+	if len(out.Follow) != 51 || len(decided(steps, "inform")) > 0 {
 		t.Fatalf("25 paths: follow %d, answer %+v", len(out.Follow), out.Answer)
 	}
 }
@@ -289,50 +305,73 @@ on:
     - action: { block: "No hay plan" }
 `
 
-// followed returns the evaluation of the edit name of path that a command made, as a post_command of the workflow of
-// yaml follows it.
-func followed(t *testing.T, yaml, name, path string) hook.Evaluation {
+// followed returns the evaluation of the edit name of src/c.go that a command made, as a post_command of the
+// workflow of yaml follows it.
+func followed(t *testing.T, yaml, name string) hook.Evaluation {
 	t.Helper()
 	ev := command(t, yaml, workflow.PostCommand, "python3 gen.py", "toolu_1")
-	out, _ := walk(t, ev, facts{branch: "main", head: "c1", hashes: []string{"new"}, trees: []string{path},
+	out, _ := walk(t, ev, facts{branch: "main", head: "c1", hashes: []string{"new"}, trees: []string{"src/c.go"},
 		state: stateOf(snapshotLine("toolu_1", "old"))})
 	for _, e := range out.Follow {
 		if e.Name == name {
 			return with(t, ev, func(ev *agent.Event) { *ev = e })
 		}
 	}
-	t.Fatalf("no %s of %s follows: %+v", name, path, out.Follow)
+	t.Fatalf("no %s of src/c.go follows: %+v", name, out.Follow)
 	return hook.Evaluation{}
 }
 
-// AC3, AC4: a pre_edit a command made gets the rules of its path as context, is not denied for a protected path,
-// and its block reaches the agent as context, logged as inform, while the same entry still refuses an edit of the
-// edit tool.
+// AC-01, AC-07: a pre_edit a command made gets the rules of its path as context, and its block puts the path back
+// from the snapshot and refuses the command, logged as a denial of its entry, as one of a protected path, which comes
+// first, does with its own message; the same entry refuses an edit of the edit tool without a restore. The entries
+// that only inform (an inject, a failing run) reach the agent as context, logged as inform, and put nothing back.
 func TestWatchDerivedPreEdit(t *testing.T) {
 	f := facts{branch: "main", hashes: []string{"h"}, rules: []rule.Rule{{ID: "GO-1", Description: "uno",
 		Scope: []string{"src/**"}}}}
-	pre := followed(t, derivedYAML, workflow.PreEdit, "src/c.go")
+	pre := followed(t, derivedYAML, workflow.PreEdit)
+	out, steps := walk(t, pre, f)
+	reason := "No hay plan A command changed src/c.go and polix put it back."
+	if !out.Answer.Block || !slices.Equal(out.Answer.Reasons, []string{reason}) || len(out.Answer.Contexts) != 1 ||
+		!strings.Contains(out.Answer.Contexts[0], "- GO-1: uno") || len(out.Follow) > 0 {
+		t.Fatalf("answer %+v", out.Answer)
+	}
+	if r := restoresOf(steps); len(r) != 1 || !slices.Equal(r[0].Restore, []string{"src/c.go"}) || r[0].Source != "old" {
+		t.Fatalf("restores %+v", r)
+	}
+	if d := decided(steps, "deny"); len(d) != 1 || d[0].Action != workflow.VerbBlock || d[0].Reason != reason ||
+		len(decided(steps, "block")) > 0 {
+		t.Fatalf("decisions %+v", appended(steps))
+	}
+
 	protected := with(t, pre, func(e *agent.Event) {
 		e.Path, e.AbsPath = "src/a.go", filepath.Join(pre.Root, "src", "a.go")
 	})
-	for _, ev := range []hook.Evaluation{pre, protected} {
-		out, steps := walk(t, ev, f)
-		if out.Answer.Block || len(out.Answer.Contexts) != 2 ||
-			!strings.Contains(out.Answer.Contexts[0], "- GO-1: uno") || out.Answer.Contexts[1] != "No hay plan" ||
-			len(out.Follow) > 0 {
-			t.Fatalf("%s: answer %+v", ev.Event.Path, out.Answer)
-		}
-		if informs := decided(steps, "inform"); len(informs) != 1 || informs[0].Action != workflow.VerbBlock ||
-			informs[0].Reason != "No hay plan" || len(decided(steps, "deny")) > 0 || len(decided(steps, "block")) > 0 {
-			t.Fatalf("%s: decisions %+v", ev.Event.Path, appended(steps))
-		}
+	out, steps = walk(t, protected, f)
+	reason = "src/a.go is protected in polix.yaml: only a person changes it. A command changed src/a.go and polix " +
+		"put it back."
+	if !out.Answer.Block || !slices.Equal(out.Answer.Reasons, []string{reason}) || len(out.Answer.Contexts) > 0 ||
+		len(decided(steps, "deny")) != 1 || decided(steps, "deny")[0].Action != protectedFilesShortcut {
+		t.Fatalf("protected: answer %+v, decisions %+v", out.Answer, appended(steps))
 	}
 
 	tool := edit(t, eval(t, derivedYAML, workflow.PreEdit), workflow.PreEdit, "src/b.go", agent.ActorSession)
-	out, steps := walk(t, tool, f)
+	out, steps = walk(t, tool, f)
 	if !out.Answer.Block || !slices.Equal(out.Answer.Reasons, []string{"No hay plan"}) ||
-		len(decided(steps, "block")) != 1 {
+		len(decided(steps, "block")) != 1 || len(restoresOf(steps)) > 0 {
 		t.Fatalf("the edit tool: answer %+v", out.Answer)
+	}
+
+	// CUJ-08: nothing blocks, so the entries inform and nothing is put back.
+	yaml := "version: 1\non:\n  pre_edit:\n    - when: { path: \"*.go\" }\n      action: { inject: { rules: \"{path}\" } }\n" +
+		"    - when: { path: \"*.go\" }\n      action: { run: [lint, \"{path}\"] }\n"
+	inform := followed(t, yaml, workflow.PreEdit)
+	out, steps = walk(t, inform, facts{branch: "main", hashes: []string{"h", "h"}, runErr: errors.New("exit status 2"),
+		rules: f.rules})
+	text := strings.Join(out.Answer.Contexts, "\n")
+	if out.Answer.Block || !strings.Contains(text, "- GO-1: uno") ||
+		!strings.Contains(text, "lint src/c.go failed: exit status 2") ||
+		len(decided(steps, "inform")) != 1 || len(decided(steps, "injected")) != 1 || len(restoresOf(steps)) > 0 {
+		t.Fatalf("informs: answer %+v, decisions %+v", out.Answer, appended(steps))
 	}
 }
 
@@ -340,7 +379,7 @@ func TestWatchDerivedPreEdit(t *testing.T) {
 // a failing run of a pre_edit a command made informs too.
 func TestWatchDerivedRuns(t *testing.T) {
 	f := facts{branch: "main", hashes: []string{"h", "h"}, runErr: errors.New("exit status 2")}
-	post := followed(t, derivedYAML, workflow.PostEdit, "src/c.go")
+	post := followed(t, derivedYAML, workflow.PostEdit)
 	out, steps := walk(t, post, f)
 	if got := runs(steps); len(got) != 1 || !slices.Equal(got[0], []string{"gofmt", "-w", "src/c.go"}) {
 		t.Fatalf("runs %q", got)
@@ -351,7 +390,7 @@ func TestWatchDerivedRuns(t *testing.T) {
 	}
 
 	yaml := "version: 1\non:\n  pre_edit:\n    - action: { run: [lint, \"{path}\"] }\n    - action: { inject: { text: x, always: true } }\n"
-	pre := followed(t, yaml, workflow.PreEdit, "src/c.go")
+	pre := followed(t, yaml, workflow.PreEdit)
 	out, steps = walk(t, pre, f)
 	if out.Answer.Block || len(out.Answer.Contexts) != 2 ||
 		!strings.HasPrefix(out.Answer.Contexts[0], "lint src/c.go failed: exit status 2") ||
@@ -375,23 +414,30 @@ func TestWatchPairs(t *testing.T) {
 	}
 }
 
-// A path the command removed is not followed as an edit, so format_on_edit never runs on a file that no longer
-// exists; a protected path it removed is still put back.
+// A path the command removed follows with a pre_edit, after the others, but never with a post_edit, so format_on_edit
+// never runs on a file that no longer exists; a protected path it removed is put back.
 func TestWatchRemoved(t *testing.T) {
 	ev := command(t, watchYAML, workflow.PostCommand, "git mv a.go b.go", "toolu_1")
 	f := facts{branch: "main", head: "c1", hashes: []string{"new"}, trees: []string{"AGENTS.md", "a.go", "b.go"},
 		removed: []string{"AGENTS.md", "a.go"}, state: stateOf(snapshotLine("toolu_1", "old"))}
-	out, steps := walk(t, ev, f)
-	var paths []string
+	out, _ := walk(t, ev, f)
+	var pre, post []string
 	for _, e := range out.Follow {
-		paths = append(paths, e.Path)
+		switch {
+		case e.Name == workflow.PreEdit && e.Removed:
+			pre = append(pre, e.Path+" removed")
+		case e.Name == workflow.PreEdit:
+			pre = append(pre, e.Path)
+		case e.Name == workflow.PostEdit:
+			post = append(post, e.Path)
+		}
 	}
-	if !slices.Equal(paths, []string{"b.go", "b.go"}) {
+	if !slices.Equal(pre, []string{"b.go", "AGENTS.md removed", "a.go removed"}) || !slices.Equal(post, []string{"b.go"}) {
 		t.Fatalf("follow %+v", out.Follow)
 	}
-	if restores := asked(steps, func(s hook.Step) bool { return s.Restore != nil }); len(restores) != 1 ||
-		!slices.Equal(restores[0].Restore, []string{"AGENTS.md"}) {
-		t.Fatalf("restores %+v", restores)
+	if _, steps, _ := wholeCall(t, ev, f); len(restoresOf(steps)) != 1 ||
+		!slices.Equal(restoresOf(steps)[0].Restore, []string{"AGENTS.md"}) {
+		t.Fatalf("restores %+v", restoresOf(steps))
 	}
 }
 
@@ -404,7 +450,7 @@ func TestWatchSnapshotUsedOnce(t *testing.T) {
 	ev := command(t, watchYAML, workflow.PostCommand, "make gen", "")
 	f := facts{branch: "main", head: "c1", hashes: []string{"new"}, trees: []string{"AGENTS.md"},
 		state: stateOf(snapshotLine("make gen", "old"))}
-	_, steps := walk(t, ev, f)
+	_, steps, _ := wholeCall(t, ev, f)
 	if obs := observed(steps); len(obs) != 1 || obs[0] != watched {
 		t.Fatalf("observed %+v, want %+v", obs, watched)
 	}
@@ -452,8 +498,8 @@ func TestWatchStashMoved(t *testing.T) {
 
 // Each protected path is put back by a step of its own, those the command removed last, so a path renamed only in
 // case is removed before its own name is written back; a path that cannot be put back is refused with its own error
-// and named alone in the warning, while the other one is refused as put back; each refusal ends with the reason of
-// its item, if any.
+// and named alone in the warning, while the other one is refused as put back; each refusal is the message of its item,
+// with its reason if any, followed by the sentence of the restore.
 func TestWatchRestoreEachPath(t *testing.T) {
 	yaml := "version: 1\nguardrails:\n  protected_files:\n    - { path: AGENTS.md, reason: Ask your human. }\n" +
 		"    - CLAUDE.md\n    - claude.md\n"
@@ -462,26 +508,28 @@ func TestWatchRestoreEachPath(t *testing.T) {
 		trees: []string{"AGENTS.md", "CLAUDE.md", "claude.md"}, removed: []string{"CLAUDE.md"},
 		state:       stateOf(snapshotLine("toolu_1", "old")),
 		restoreErrs: map[string]error{"AGENTS.md": errors.New("permission denied")}}
-	out, steps := walk(t, ev, f)
+	ans, steps, out := wholeCall(t, ev, f)
 	var order []string
-	for _, s := range asked(steps, func(s hook.Step) bool { return s.Restore != nil }) {
+	for _, s := range restoresOf(steps) {
 		order = append(order, s.Restore...)
 	}
 	if !slices.Equal(order, []string{"AGENTS.md", "claude.md", "CLAUDE.md"}) {
 		t.Fatalf("restores %q", order)
 	}
 	want := []string{
-		"AGENTS.md is protected in polix.yaml: a command changed it and polix could not put it back (permission denied). " +
-			"Ask your human.",
-		"claude.md is protected in polix.yaml: a command changed it and polix put it back.",
-		"CLAUDE.md is protected in polix.yaml: a command changed it and polix put it back.",
+		"AGENTS.md is protected in polix.yaml: Ask your human. A command changed AGENTS.md and polix could not put it " +
+			"back (permission denied).",
+		"claude.md is protected in polix.yaml: only a person changes it. A command changed claude.md and polix put it " +
+			"back.",
+		"CLAUDE.md is protected in polix.yaml: only a person changes it. A command changed CLAUDE.md and polix put it " +
+			"back.",
 	}
-	if !out.Answer.Block || !slices.Equal(out.Answer.Reasons, want) || len(out.Answer.Warnings) != 1 ||
-		!strings.HasPrefix(out.Answer.Warnings[0], "polix could not put back AGENTS.md, protected") {
-		t.Fatalf("answer %+v", out.Answer)
+	if !ans.Block || !slices.Equal(ans.Reasons, want) || len(ans.Warnings) != 1 ||
+		!strings.HasPrefix(ans.Warnings[0], "polix could not put back AGENTS.md after a command changed it") {
+		t.Fatalf("answer %+v", ans)
 	}
-	if out.Facts.Epoch != 1 {
-		t.Fatalf("the restores started %d epochs, want 1", out.Facts.Epoch)
+	if out.Facts.Epoch != 3 {
+		t.Fatalf("the restores started %d epochs, want 3", out.Facts.Epoch)
 	}
 }
 
@@ -551,5 +599,175 @@ func TestWatchSnapshotOnCommit(t *testing.T) {
 	after.Facts = after.Facts.Answered(agent.Answer{Block: true}, state.Record{})
 	if out, steps := walk(t, after, f); len(observed(steps)) > 0 {
 		t.Fatalf("pre_commit after a blocking pre_command: answer %+v, observed %+v", out.Answer, observed(steps))
+	}
+}
+
+// blockYAML refuses a Go file before it is edited unless grill-me started, and gives a notice after every command.
+const blockYAML = `version: 1
+on:
+  pre_edit:
+    - when: { path: "*.go", not: { started: grill-me } }
+      action: { block: "{path} needs /polix:grill-me first." }
+  post_command:
+    - action: { notify: "command done" }
+`
+
+// wholeCall evaluates ev and then the events its output follows with, as the shell does, each walk answered from f, and
+// returns the merged answer, every step asked and the output of the last event.
+func wholeCall(t *testing.T, ev hook.Evaluation, f facts) (agent.Answer, []hook.Step, Output) {
+	t.Helper()
+	var ans agent.Answer
+	var all []hook.Step
+	var fx hook.Facts
+	var out Output
+	queue := []agent.Event{ev.Event}
+	for len(queue) > 0 {
+		cur := ev
+		cur.Event, cur.Remaining, cur.Facts, cur.Journal = queue[0], len(queue)-1, fx, nil
+		queue = queue[1:]
+		var steps []hook.Step
+		out, steps = walk(t, cur, f)
+		all = append(all, steps...)
+		ans = ans.Merge(out.Answer)
+		fx = out.Facts
+		queue = append(queue, out.Follow...)
+	}
+	return ans, all, out
+}
+
+func restoresOf(steps []hook.Step) []hook.Step {
+	return asked(steps, func(s hook.Step) bool { return s.Restore != nil })
+}
+
+// AC-01, CUJ-01, CUJ-02: a block of a pre_edit a command made puts that path back from the snapshot and refuses the
+// command with the message of the entry and the sentence of the restore, logged as a denial of the entry; the free
+// path stays as the command left it, and the entries of post_command do not run.
+func TestWatchDerivedBlock(t *testing.T) {
+	ev := command(t, blockYAML, workflow.PostCommand, "sed -i s/a/b/ a.go", "toolu_1")
+	f := facts{branch: "main", head: "c1", hashes: []string{"new"}, trees: []string{"a.go"},
+		state: stateOf(snapshotLine("toolu_1", "old"))}
+	ans, steps, _ := wholeCall(t, ev, f)
+	lit1 := "a.go needs /polix:grill-me first. A command changed a.go and polix put it back."
+	if !ans.Block || !slices.Equal(ans.Reasons, []string{lit1}) || slices.Contains(ans.Contexts, "command done") ||
+		len(ans.Warnings) > 0 {
+		t.Fatalf("answer %+v", ans)
+	}
+	if r := restoresOf(steps); len(r) != 1 || !slices.Equal(r[0].Restore, []string{"a.go"}) || r[0].Source != "old" {
+		t.Fatalf("restores %+v", r)
+	}
+	if d := decided(steps, "deny"); len(d) != 1 || d[0].Action != workflow.VerbBlock || d[0].Reason != lit1 {
+		t.Fatalf("denials %+v", d)
+	}
+
+	// A free file changed with it stays, and only the blocked one is put back.
+	yaml := blockYAML + "guardrails:\n  format_on_edit:\n    - { path: \"*.md\", run: \"fmt {path}\" }\n"
+	ev = command(t, yaml, workflow.PostCommand, "sed -i s/a/b/ a.go && echo new > b.md", "toolu_1")
+	f.trees = []string{"a.go", "b.md"}
+	ans, steps, _ = wholeCall(t, ev, f)
+	if r := restoresOf(steps); !ans.Block || len(r) != 1 || !slices.Equal(r[0].Restore, []string{"a.go"}) ||
+		!slices.Equal(ans.Reasons, []string{lit1}) || len(runs(steps)) > 0 || slices.Contains(ans.Contexts, "command done") {
+		t.Fatalf("answer %+v, restores %+v, runs %q", ans, r, runs(steps))
+	}
+
+	// A restore that fails is told to the agent and to the user.
+	f.trees, f.restoreErr = []string{"a.go"}, errors.New("disk full")
+	ans, _, _ = wholeCall(t, command(t, blockYAML, workflow.PostCommand, "sed -i s/a/b/ a.go", "toolu_1"), f)
+	lit3 := "a.go needs /polix:grill-me first. A command changed a.go and polix could not put it back (disk full)."
+	lit4 := "polix could not put back a.go after a command changed it (disk full): put it back by hand"
+	if !ans.Block || !slices.Equal(ans.Reasons, []string{lit3}) || !slices.Equal(ans.Warnings, []string{lit4}) {
+		t.Fatalf("failed restore: answer %+v", ans)
+	}
+}
+
+// AC-02: once a derived pre_edit blocks, no derived post_edit, no formatter and no entry of post_command runs, also for
+// the paths that did not block.
+func TestWatchRefusedRunsNothing(t *testing.T) {
+	yaml := blockYAML + "guardrails:\n  format_on_edit:\n    - { run: \"fmt {path}\" }\n"
+	ev := command(t, yaml, workflow.PostCommand, "make gen", "toolu_1")
+	f := facts{branch: "main", head: "c1", hashes: []string{"new"}, trees: []string{"b.md", "a.go", "c.md"},
+		state: stateOf(snapshotLine("toolu_1", "old"))}
+	ans, steps, _ := wholeCall(t, ev, f)
+	if !ans.Block || len(runs(steps)) > 0 || slices.Contains(ans.Contexts, "command done") || len(ans.Contexts) > 0 {
+		t.Fatalf("answer %+v, runs %q", ans, runs(steps))
+	}
+	if n := len(restoresOf(steps)); n != 1 {
+		t.Fatalf("restores %d", n)
+	}
+}
+
+// AC-03, CUJ-07: the derived edits come before the entries of post_command when nothing blocks: the formatter runs
+// before the notice, and nothing is put back.
+func TestWatchOrder(t *testing.T) {
+	yaml := "version: 1\nguardrails:\n  format_on_edit:\n    - { path: \"*.go\", run: \"fmt {path}\" }\n" +
+		"on:\n  post_command:\n    - action: { notify: \"command done\" }\n"
+	ev := command(t, yaml, workflow.PostCommand, "sed -i s/a/b/ a.go", "toolu_1")
+	f := facts{branch: "main", head: "c1", hashes: []string{"new", "new2"}, trees: []string{"a.go"},
+		runOut: "ok", state: stateOf(snapshotLine("toolu_1", "old"))}
+	ans, steps, out := wholeCall(t, ev, f)
+	if got := runs(steps); len(got) != 1 || !slices.Equal(got[0], []string{"fmt", "a.go"}) {
+		t.Fatalf("runs %q", got)
+	}
+	if ans.Block || len(restoresOf(steps)) > 0 || !slices.Contains(ans.Warnings, "command done") {
+		t.Fatalf("answer %+v", ans)
+	}
+	var order []string
+	for _, e := range appended(steps) {
+		if e.Kind == kindDecision && e.Action == workflow.VerbRun {
+			order = append(order, "run")
+		}
+		if e.Kind == kindObserved && e.Outcome == state.OutcomeNotified {
+			order = append(order, "notice")
+		}
+	}
+	if len(order) == 0 || order[0] != "run" {
+		t.Fatalf("order %q, last %+v", order, out.Answer)
+	}
+}
+
+// AC-04, CUJ-03: a protected path a command changed is put back and refused with the same format as any block, logged
+// as a denial of guardrails.protected_files, and the entries of post_command do not run.
+func TestWatchProtectedAsEntry(t *testing.T) {
+	yaml := "version: 1\nguardrails:\n  protected_files: [.env]\non:\n  post_command:\n    - action: { notify: \"command done\" }\n"
+	ev := command(t, yaml, workflow.PostCommand, "python -c x", "toolu_1")
+	f := facts{branch: "main", head: "c1", hashes: []string{"new"}, trees: []string{".env"},
+		state: stateOf(snapshotLine("toolu_1", "old"))}
+	ans, steps, _ := wholeCall(t, ev, f)
+	lit2 := ".env is protected in polix.yaml: only a person changes it. A command changed .env and polix put it back."
+	if !ans.Block || !slices.Equal(ans.Reasons, []string{lit2}) || slices.Contains(ans.Warnings, "command done") {
+		t.Fatalf("answer %+v", ans)
+	}
+	if d := decided(steps, "deny"); len(d) != 1 || d[0].Action != protectedFilesShortcut || d[0].Reason != lit2 {
+		t.Fatalf("denials %+v", d)
+	}
+}
+
+// AC-05, CUJ-05: a removed path gets a derived pre_edit, and a block recreates it from the snapshot; a removal no rule
+// blocks never gets a post_edit; a removed protected path is put back too.
+func TestWatchRemovedBlock(t *testing.T) {
+	ev := command(t, blockYAML, workflow.PostCommand, "rm a.go", "toolu_1")
+	f := facts{branch: "main", head: "c1", hashes: []string{"new"}, trees: []string{"a.go"}, removed: []string{"a.go"},
+		state: stateOf(snapshotLine("toolu_1", "old"))}
+	ans, steps, _ := wholeCall(t, ev, f)
+	lit1 := "a.go needs /polix:grill-me first. A command changed a.go and polix put it back."
+	if r := restoresOf(steps); !ans.Block || !slices.Equal(ans.Reasons, []string{lit1}) || len(r) != 1 ||
+		!slices.Equal(r[0].Restore, []string{"a.go"}) {
+		t.Fatalf("answer %+v, restores %+v", ans, restoresOf(steps))
+	}
+
+	yaml := "version: 1\non:\n  post_edit:\n    - action: { inject: { text: \"edited {path}\", always: true } }\n"
+	out, _, _ := wholeCall(t, command(t, yaml, workflow.PostCommand, "rm b.md", "toolu_1"),
+		facts{branch: "main", head: "c1", hashes: []string{"new"}, trees: []string{"b.md"}, removed: []string{"b.md"},
+			state: stateOf(snapshotLine("toolu_1", "old"))})
+	if out.Block || len(out.Contexts) > 0 {
+		t.Fatalf("a removal ran a post_edit: %+v", out)
+	}
+
+	env := "version: 1\nguardrails:\n  protected_files: [.env]\n"
+	ans, steps, _ = wholeCall(t, command(t, env, workflow.PostCommand, "rm .env", "toolu_1"),
+		facts{branch: "main", head: "c1", hashes: []string{"new"}, trees: []string{".env"}, removed: []string{".env"},
+			state: stateOf(snapshotLine("toolu_1", "old"))})
+	if r := restoresOf(steps); !ans.Block || len(r) != 1 || !slices.Equal(r[0].Restore, []string{".env"}) ||
+		!strings.HasPrefix(ans.Reasons[0], ".env is protected in polix.yaml: only a person changes it. A command changed") {
+		t.Fatalf("answer %+v, restores %+v", ans, restoresOf(steps))
 	}
 }

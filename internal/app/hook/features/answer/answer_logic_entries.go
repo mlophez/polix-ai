@@ -6,6 +6,7 @@ import (
 	"slices"
 
 	"github.com/mlophez/polix-ai/internal/app/agent"
+	"github.com/mlophez/polix-ai/internal/app/hook"
 	"github.com/mlophez/polix-ai/internal/app/state"
 	"github.com/mlophez/polix-ai/internal/app/workflow"
 )
@@ -34,6 +35,9 @@ func (r *pass) evaluate(ans agent.Answer) agent.Answer {
 // not to block (see settle).
 func (r *pass) entries(ans agent.Answer) agent.Answer {
 	for _, e := range r.ev.Workflow.On[r.ev.Event.Name] {
+		if r.ev.Event.BlocksOnly && e.Action.Verb() != workflow.VerbBlock {
+			continue
+		}
 		r.entry = e
 		if !r.matches(e.When, nil) || len(e.Unless) > 0 && r.matches(e.Unless, nil) {
 			if r.waiting() {
@@ -87,8 +91,9 @@ func (r *pass) unshown(ans agent.Answer) {
 // apply carries out the verb of the action of a matching entry and reports whether the evaluation of the event
 // stops there. One rule, whatever the verb: the first entry that actually blocks ends the evaluation, a `block` or
 // a failing `run` on an event where it blocks. A block let through by the loop guard, an inject, a notice, a skipped
-// verb, a passing run and a failing run on an event where it only informs let it go on, and so does a block on an
-// edit a command made, which already happened: its reason reaches the AI as context, logged as inform.
+// verb, a passing run and a failing run on an event where it only informs let it go on. A block on a pre_edit a
+// command made puts its path back and refuses the command, which ends the evaluation of the event (see
+// restoreBlock).
 func (r *pass) apply(e workflow.Entry, ans agent.Answer) (agent.Answer, bool) {
 	a := e.Action
 	switch a.Verb() {
@@ -108,13 +113,8 @@ func (r *pass) apply(e workflow.Entry, ans agent.Answer) (agent.Answer, bool) {
 		if r.waiting() {
 			return ans, false
 		}
-		if r.byCommand && e.From == protectedFilesShortcut {
-			// watch puts a protected path back and refuses the command itself.
-			return ans, false
-		}
 		if r.byCommand {
-			r.log(workflow.VerbBlock, e.Line, "inform", reason)
-			return ans.Inform(reason), false
+			return r.restoreBlock(e, ans, reason)
 		}
 		return r.block(e, ans, reason, "")
 	case workflow.VerbRun:
@@ -125,6 +125,39 @@ func (r *pass) apply(e workflow.Entry, ans agent.Answer) (agent.Answer, bool) {
 		return r.notify(e, ans), false
 	}
 	return ans, false
+}
+
+// restoreBlock answers the block of the entry e on a pre_edit a command made, with its expanded reason: it puts the
+// path back as the snapshot of the event holds it, recreating it when the command removed it, which starts a new
+// epoch, and refuses the command with the reason, a space and the sentence of the restore, logged as a denial of
+// the origin of the entry, guardrails.protected_files or the entry itself. A path that could not be put back, or with
+// no snapshot to put it back from, is refused with the error and the user is warned to put it back by hand. It
+// reports that the evaluation of the event stops.
+func (r *pass) restoreBlock(e workflow.Entry, ans agent.Answer, reason string) (agent.Answer, bool) {
+	ev := r.ev.Event
+	err := errors.New("the content before the command is unknown")
+	if ev.Snapshot != "" {
+		s := hook.Step{Restore: []string{ev.Path}, Source: ev.Snapshot}
+		o := r.act(s, s.Valid())
+		if r.waiting() {
+			return ans, false
+		}
+		err = o.Err
+	}
+	r.epoch++
+	sentence := fmt.Sprintf("A command changed %s and polix put it back.", ev.Path)
+	if err != nil {
+		sentence = fmt.Sprintf("A command changed %s and polix could not put it back (%v).", ev.Path, err)
+		r.warnings = append(r.warnings, fmt.Sprintf(
+			"polix could not put back %s after a command changed it (%v): put it back by hand", ev.Path, err))
+	}
+	reason += " " + sentence
+	if e.From == protectedFilesShortcut {
+		r.log(protectedFilesShortcut, 0, "deny", reason)
+	} else {
+		r.log(workflow.VerbBlock, e.Line, "deny", reason)
+	}
+	return ans.Refuse(reason), true
 }
 
 // block blocks the event for the entry e and reports whether it is actually blocked; key is what a failing run ran,

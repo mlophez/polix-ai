@@ -1565,7 +1565,8 @@ func TestCommandEditsWatched(t *testing.T) {
 	r.write("src/gen.go", "package src\n")
 	code, _, stderr = bash("PostToolUse")
 	expect(t, "post_command", code, 2, stderr)
-	if !strings.Contains(stderr, "AGENTS.md is protected in polix.yaml: a command changed it and polix put it back.") ||
+	if !strings.Contains(stderr, "AGENTS.md is protected in polix.yaml: only a person changes it. A command changed AGENTS.md and polix put it "+
+		"back.") ||
 		!strings.Contains(stderr, "reglas de src/gen.go") {
 		t.Fatalf("stderr %q", stderr)
 	}
@@ -1619,8 +1620,8 @@ func TestProtectedFileReasons(t *testing.T) {
 	expect(t, "pre_command", code, 0, stderr)
 	r.write("AGENTS.md", "otra cosa\n")
 	code, _, stderr = bash("PostToolUse")
-	if code != 2 || !strings.Contains(stderr, "AGENTS.md is protected in polix.yaml: a command changed it and polix "+
-		"put it back. Only the team changes it.") {
+	if code != 2 || !strings.Contains(stderr, "AGENTS.md is protected in polix.yaml: Only the team changes it. A command changed AGENTS.md and polix "+
+		"put it back.") {
 		t.Fatalf("restore: %d %q", code, stderr)
 	}
 }

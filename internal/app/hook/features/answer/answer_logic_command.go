@@ -13,7 +13,8 @@ import (
 // polix that fixing it needs (see unusableCommand), and only warns after one. Without polix.yaml nothing else happens.
 // The last event before a command line runs, the pre_command or the pre_commit of a line that commits, records the
 // content before it runs when nothing blocked the line (see lastBefore), and a post_command first finds what the
-// command changed and puts back the protected files (see watch), before its entries. The entries do not apply to a
+// command changed (see watch), whose edits the call evaluates before its entries, unless one of them refused the
+// command, which runs no entry. The entries do not apply to a
 // pre_commit whose commits all happen in another repository (see commitsOutside), nor to a post_commit whose commits
 // do. A post_commit comes after the command: it has no protections, no snapshot and no watch of the files, and every
 // inject and notify of it acts each time it applies. A failing run after a command reaches the AI as context
@@ -42,6 +43,9 @@ func (r *pass) command() agent.Answer {
 	if r.waiting() {
 		return ans
 	}
+	if early, done := r.afterEdits(ans); done {
+		return early
+	}
 	if name == workflow.PreCommit || name == workflow.PostCommit {
 		if outside := r.commitsOutside(); r.waiting() || outside {
 			return r.lastBefore(agent.Answer{})
@@ -51,6 +55,22 @@ func (r *pass) command() agent.Answer {
 		r.always, r.every = true, true
 	}
 	return r.lastBefore(r.evaluate(ans))
+}
+
+// afterEdits answers a post_command whose entries are not due yet, and reports whether it does: the edits its command
+// made come first and the post_command follows them (see derive), and when one of them refused the command nothing
+// that follows it runs.
+func (r *pass) afterEdits(ans agent.Answer) (agent.Answer, bool) {
+	if r.ev.Event.Name != workflow.PostCommand {
+		return ans, false
+	}
+	if len(r.follow) > 0 {
+		return r.warn(ans), true
+	}
+	if r.ev.Facts.Blocked {
+		return agent.Answer{}, true
+	}
+	return ans, false
 }
 
 // lastBefore returns ans, the answer of an event about a command line, after recording the content before the line

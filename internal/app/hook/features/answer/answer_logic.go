@@ -40,7 +40,7 @@ type pass struct {
 	// run reaches the AI as context instead of blocking.
 	informed bool
 	// byCommand tells that the event is an edit polix derived from the effect of a command (agent.Event.ByCommand):
-	// the edit already happened, so a block reaches the AI as context instead of refusing (see apply).
+	// the edit already happened, so a block puts its path back and refuses the command (see restoreBlock).
 	byCommand bool
 	// always tells that every inject of the event injects each time it applies, as on start (see session).
 	always bool
@@ -62,7 +62,8 @@ type pass struct {
 	// notices are the notices of notify without always that reached the answer of the event, noted as `notified`
 	// observations only when the whole call does not block (see settle).
 	notices []passNotice
-	// follow are the edits a command made, which the shell evaluates next in the same call (see derive).
+	// follow are the edits a command made and then its post_command, which the shell evaluates next in the same call
+	// (see derive).
 	follow []agent.Event
 }
 
@@ -87,7 +88,7 @@ type passInject struct {
 // (hook.Facts.Answered), so the messages for the user a block of the call hides are logged as not shown (see warn),
 // and the notices the user never sees are dropped (see settle). The record of the event, with its actions and its
 // observations, waits in the facts until the last event of the call, which appends every one, one line each (see
-// flush). An edit a command made already happened, so it is evaluated as informed. An event whose session names no
+// flush). An edit a command made already happened, so it is evaluated as informed, but for its blocks. An event whose session names no
 // file, one without a session id, reads no state and writes no record, so it warns as a log that cannot be read does
 // (see warnLog), whether it reads the state or not.
 func Decide(ev hook.Evaluation) Output {

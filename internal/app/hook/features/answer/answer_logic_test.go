@@ -177,16 +177,6 @@ func decided(steps []hook.Step, outcome string) []entry {
 	return out
 }
 
-// pending returns the entries of the records of the call that wait for its end in the facts the output gives the next
-// event, in order.
-func pending(out Output) []entry {
-	var entries []entry
-	for _, r := range out.Facts.Pending {
-		entries = append(entries, entriesOf(r)...)
-	}
-	return entries
-}
-
 // walk asks the logic for steps until it answers, feeding each one from f, and returns the output and
 // the steps asked, in order.
 func walk(t *testing.T, ev hook.Evaluation, f facts) (Output, []hook.Step) {

@@ -6,13 +6,12 @@ import (
 	"slices"
 
 	"github.com/mlophez/polix-ai/internal/app/agent"
-	"github.com/mlophez/polix-ai/internal/app/hook"
 	"github.com/mlophez/polix-ai/internal/app/state"
 	"github.com/mlophez/polix-ai/internal/app/workflow"
 )
 
-// maxCommandEdits is how many paths a command may change, the protected ones aside, and still have each evaluated
-// as an edit; past it the session would be flooded, so the agent only gets the count.
+// maxCommandEdits is how many paths a command may change and still have each evaluated as an edit; past it the
+// session would be flooded, so only the blocks of pre_edit are evaluated and the agent gets the count.
 const maxCommandEdits = 25
 
 // watches reports whether the workflow applies something to an edit, guardrails.protected_files or an entry on
@@ -48,22 +47,20 @@ func (r *pass) snapshot() {
 	_ = r.noteWith(0, state.OutcomeSnapshot, key, hash, refs, "")
 }
 
-// watch finds the files the command of a post_command changed, when the valid workflow watches: the latest
-// `snapshot` line of the session, the actor and the key of the command is compared with the current content, unless
-// a `watched` line of the same key came after it. Any post_command that finds it writes that `watched` line, so a
-// snapshot is compared once: a later post_command of the same key without a snapshot of its own (a pre_command that
-// did not reach polix) finds none. When HEAD, the stash or an operation stopped halfway moved since the snapshot (a
-// pull, a checkout, a commit, a git stash, a merge stopped on its conflicts) the changes are git's: nothing is done,
-// and the skip is logged as builtin. The paths of
-// guardrails.protected_files the command changed are put back as the snapshot holds them, removed when it did not
-// hold them, and the command is refused once per path, logged as a denial of guardrails.protected_files; any restore
-// may rewrite files, so it starts a new epoch. The other paths that still exist become the edits the shell evaluates
-// next in the same call (see derive). Without a snapshot, with an unknown hash or with a log that cannot be read
-// nothing happens; two trees that cannot be compared warn the user.
+// watch finds the files the command of a post_command changed, when the valid workflow watches and the post_command
+// was not watched already (agent.Event.Watched): the latest `snapshot` line of the session, the actor and the key of
+// the command is compared with the current content, unless a `watched` line of the same key came after it. Any
+// post_command that finds it writes that `watched` line, so a snapshot is compared once: a later post_command of the
+// same key without a snapshot of its own (a pre_command that did not reach polix) finds none. When HEAD, the stash or
+// an operation stopped halfway moved since the snapshot (a pull, a checkout, a commit, a git stash, a merge stopped on
+// its conflicts) the changes are git's: nothing is done, and the skip is logged as builtin. The paths the command
+// changed become the edits the shell evaluates next in the same call, before the entries of the post_command (see
+// derive and command). Without a snapshot, with an unknown hash or with a log that cannot be read nothing happens;
+// two trees that cannot be compared warn the user.
 func (r *pass) watch() agent.Answer {
 	ev := r.ev.Event
 	key := commandKey(ev)
-	if key == "" || !watches(r.guardrails()) {
+	if key == "" || ev.Watched || !watches(r.guardrails()) {
 		return agent.Answer{}
 	}
 	st, err := r.currentState()
@@ -93,12 +90,7 @@ func (r *pass) watch() agent.Answer {
 	if r.waiting() {
 		return agent.Answer{}
 	}
-	protected, others := r.protected(paths)
-	ans := r.restore(snap.Hash, protected, removed)
-	if r.waiting() {
-		return agent.Answer{}
-	}
-	return r.derive(slices.DeleteFunc(others, func(p string) bool { return slices.Contains(removed, p) }), ans)
+	return r.derive(snap.Hash, paths, removed)
 }
 
 // gitMoved says what git moved since the snapshot snap, given the current HEAD commit and the refs git moves
@@ -134,85 +126,57 @@ func (r *pass) commandChanges(snapshot string) (paths, removed []string) {
 	return paths, removed
 }
 
-// protected splits paths into those of guardrails.protected_files and the others, each in their order.
-func (r *pass) protected(paths []string) (protected, others []string) {
-	for _, p := range paths {
-		if _, ok := protectedBy(r.guardrails().ProtectedFiles, p, r.ev.Fold()); ok {
-			protected = append(protected, p)
-		} else {
-			others = append(others, p)
-		}
-	}
-	return protected, others
-}
-
-// derive turns the paths a command changed that are not protected and still exist into the edits the shell evaluates
-// next in the same call, from ans: a pre_edit and then a post_edit of each path, in order, made by the command
-// (agent.Event.ByCommand) in the session, by the actor, with its agent id, and the agent of the post_command, located
-// inside the root. Past maxCommandEdits paths, as after an install or a generator, none is derived: the agent gets the
-// count as context instead, logged as an inform of builtin.
-func (r *pass) derive(paths []string, ans agent.Answer) agent.Answer {
-	if len(paths) > maxCommandEdits {
-		text := fmt.Sprintf("A command changed %d files, more than %d: polix did not evaluate them as edits, so the "+
-			"entries of %s and %s did not apply to them.", len(paths), maxCommandEdits, workflow.PreEdit,
-			workflow.PostEdit)
-		r.log(builtinProtection, 0, "inform", text)
-		return ans.Inform(text)
-	}
-	ev := r.ev.Event
-	for _, p := range paths {
-		for _, name := range []string{workflow.PreEdit, workflow.PostEdit} {
-			e := agent.Event{Name: name, Agent: ev.Agent, Session: ev.Session, Actor: ev.Actor, AgentID: ev.AgentID,
-				Cwd: ev.Cwd, AbsPath: absolute(r.ev.Root, "", filepath.FromSlash(p)), ByCommand: true}
-			e = e.Locate(p, true)
-			if e.Valid() == nil {
-				r.follow = append(r.follow, e)
-			}
-		}
-	}
-	return ans
-}
-
-// restore puts the protected paths back as the tree source holds them, one step per path so each gets its own
-// outcome, those the command removed last: on a file system that folds case, a path the command renamed only in case
-// is removed before its own name is written back. Then it starts a new epoch, since the files changed, and refuses
-// the command once per path, each logged as a denial of guardrails.protected_files. A path that could not be put back
-// is refused with its error, and the user is warned to put it back by hand.
-func (r *pass) restore(source string, paths, removed []string) agent.Answer {
+// derive turns the paths a command changed, removed ones included, into the edits the shell evaluates next in the
+// same call, in order: a pre_edit of each path, those the command removed last (on a file system that folds case, a
+// path renamed only in case is then removed before its own name is written back), then a post_edit of each path
+// that still exists, and at last the post_command itself, watched (agent.Event.Watched), so its entries come after
+// the edits. Each is made by the command (agent.Event.ByCommand) in the session, by the actor, with its agent id, and
+// the agent of the post_command, located inside the root; a pre_edit carries the tree snapshot, where a block puts
+// its path back from (see restoreBlock). Past maxCommandEdits paths, as after an install or a generator, only the
+// pre_edit follow, flagged so only their blocks are evaluated, and the agent gets the count as context, logged as an
+// inform of builtin. Without paths nothing follows, and the entries of the post_command are evaluated at once.
+func (r *pass) derive(snapshot string, paths, removed []string) agent.Answer {
 	if len(paths) == 0 {
 		return agent.Answer{}
+	}
+	var ans agent.Answer
+	over := len(paths) > maxCommandEdits
+	if over {
+		text := fmt.Sprintf("A command changed %d files, more than %d: polix did not evaluate them as edits, so the "+
+			"entries of %s and %s did not apply to them, but for the blocks of %s.", len(paths), maxCommandEdits,
+			workflow.PreEdit, workflow.PostEdit, workflow.PreEdit)
+		r.log(builtinProtection, 0, "inform", text)
+		ans = ans.Inform(text)
 	}
 	order := slices.Clone(paths)
 	slices.SortStableFunc(order, func(a, b string) int {
 		return boolOrder(slices.Contains(removed, a), slices.Contains(removed, b))
 	})
-	errs := make(map[string]error, len(order))
+	var post []agent.Event
 	for _, p := range order {
-		s := hook.Step{Restore: []string{p}, Source: source}
-		o := r.act(s, s.Valid())
-		if r.waiting() {
-			return agent.Answer{}
+		gone := slices.Contains(removed, p)
+		if e, ok := r.derived(workflow.PreEdit, p, snapshot, gone, over); ok {
+			r.follow = append(r.follow, e)
 		}
-		errs[p] = o.Err
+		if e, ok := r.derived(workflow.PostEdit, p, "", false, false); ok && !gone && !over {
+			post = append(post, e)
+		}
 	}
-	r.epoch++
-	var ans agent.Answer
-	for _, p := range order {
-		reason := fmt.Sprintf("%s is protected in %s: a command changed it and polix put it back.", p, workflow.File)
-		if err := errs[p]; err != nil {
-			reason = fmt.Sprintf("%s is protected in %s: a command changed it and polix could not put it back (%v).",
-				p, workflow.File, err)
-			r.warnings = append(r.warnings, fmt.Sprintf(
-				"polix could not put back %s, protected in %s, after a command changed it (%v): put it back by hand",
-				p, workflow.File, err))
-		}
-		if f, _ := protectedBy(r.guardrails().ProtectedFiles, p, r.ev.Fold()); f.Reason != "" {
-			reason += " " + f.Reason
-		}
-		denied, _ := r.deny(protectedFilesShortcut, 0, reason)
-		ans = ans.Merge(denied)
-	}
+	r.follow = append(append(r.follow, post...), r.ev.Event.Watch())
 	return ans
+}
+
+// derived returns the edit name of the path p made by the command (agent.Event.ByCommand), in the session, by the
+// actor, with its agent id, and the agent of the post_command, located inside the root, and whether it is valid. A
+// pre_edit carries the tree snapshot, whether the command removed the path and whether only its blocks are
+// evaluated.
+func (r *pass) derived(name, p, snapshot string, removed, blocksOnly bool) (agent.Event, bool) {
+	ev := r.ev.Event
+	e := agent.Event{Name: name, Agent: ev.Agent, Session: ev.Session, Actor: ev.Actor, AgentID: ev.AgentID,
+		Cwd: ev.Cwd, AbsPath: absolute(r.ev.Root, "", filepath.FromSlash(p)), ByCommand: true, Snapshot: snapshot,
+		Removed: removed, BlocksOnly: blocksOnly}
+	e = e.Locate(p, true)
+	return e, e.Valid() == nil
 }
 
 // boolOrder orders false before true.

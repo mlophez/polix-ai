@@ -577,11 +577,11 @@ func eventNames(records []state.Record) []string {
 
 // CUJ-18, AC-06, AC-19: the events of one call each get their own record, one Append per event that acted, in the
 // order of the events and all of them at the end of the call: a command whose watch derives two edits of a.txt gives
-// the records of the post_command and of each edit; a block of a later event of the call drops the notified
+// the records of the post_command that watches, of each edit and of the post_command that follows them; a block of a later event of the call drops the notified
 // observations of the earlier ones.
 func TestOneRecordPerEventOfTheCall(t *testing.T) {
 	const yaml = "version: 1\non:\n  post_command:\n    - action: { notify: \"Aviso\" }\n  pre_edit:\n" +
-		"    - action: { block: \"No editar\" }\n  post_edit:\n    - action: { notify: \"Editado\" }\n"
+		"    - action: { inject: { text: \"Reglas\", always: true } }\n  post_edit:\n    - action: { notify: \"Editado\" }\n"
 	snapshot := stateOf(entry{Kind: kindObserved, Outcome: state.OutcomeSnapshot, Session: "s1",
 		Event: workflow.PreCommand, Actor: agent.ActorSession, Branch: "main", Head: "c0ffee", Key: "toolu_1", Hash: "old"})
 	port := &fakePort{yaml: yaml, state: snapshot, trees: []string{"a.txt"}}
@@ -591,7 +591,7 @@ func TestOneRecordPerEventOfTheCall(t *testing.T) {
 	if err != nil || res.Code != 0 {
 		t.Fatalf("the call: %+v %v", res, err)
 	}
-	if got, want := eventNames(port.appended), []string{"post_command", "pre_edit", "post_edit"}; !slices.Equal(got, want) {
+	if got, want := eventNames(port.appended), []string{"post_command", "pre_edit", "post_edit", "post_command"}; !slices.Equal(got, want) {
 		t.Fatalf("records %v, want %v", got, want)
 	}
 	last := -1
@@ -600,15 +600,15 @@ func TestOneRecordPerEventOfTheCall(t *testing.T) {
 			last = i
 		}
 	}
-	if appends := port.calls[last+1:]; len(appends) != 3 {
+	if appends := port.calls[last+1:]; len(appends) != 4 {
 		t.Fatalf("every record is appended after the last event: %v", port.calls)
 	}
-	post0, edit := port.appended[0], port.appended[1]
-	if len(post0.Observations) != 2 || post0.Observations[0].Outcome != state.OutcomeWatched ||
-		post0.Observations[1].Outcome != state.OutcomeNotified || post0.Observations[1].Key != "Aviso" ||
-		len(edit.Actions) != 1 || edit.Actions[0].Outcome != "inform" || edit.Input.Path != "a.txt" ||
-		edit.Actor != agent.ActorSession || len(edit.Observations) != 0 {
-		t.Fatalf("the records: %+v %+v", post0, edit)
+	post0, edit, post1 := port.appended[0], port.appended[1], port.appended[3]
+	if len(post0.Observations) != 1 || post0.Observations[0].Outcome != state.OutcomeWatched ||
+		len(post1.Observations) != 1 || post1.Observations[0].Outcome != state.OutcomeNotified ||
+		post1.Observations[0].Key != "Aviso" || len(edit.Actions) != 1 || edit.Actions[0].Outcome != state.OutcomeInjected ||
+		edit.Input.Path != "a.txt" || edit.Actor != agent.ActorSession {
+		t.Fatalf("the records: %+v %+v %+v", post0, edit, post1)
 	}
 
 	// A commit whose pre_commit blocks: the notice of the pre_command is not shown, so it is never noted.
@@ -787,7 +787,7 @@ func TestEvaluatesFollowedEvents(t *testing.T) {
 	if err := json.Unmarshal([]byte(res.Stdout), &out); err != nil {
 		t.Fatalf("stdout %q: %v", res.Stdout, err)
 	}
-	want := "reglas de src/a.go\n\neditado src/a.go\n\nreglas de docs/b.md\n\neditado docs/b.md"
+	want := "reglas de src/a.go\n\nreglas de docs/b.md\n\neditado src/a.go\n\neditado docs/b.md"
 	if out.HookSpecificOutput.AdditionalContext != want {
 		t.Fatalf("context %q", out.HookSpecificOutput.AdditionalContext)
 	}
@@ -804,7 +804,8 @@ func TestCarriesTheRestore(t *testing.T) {
 	port := &fakePort{yaml: yaml, state: snapshotState("toolu_1"), trees: []string{"AGENTS.md"}}
 	res, err := run(context.Background(), port, claudeRequest(postCommand("python3 x.py", "toolu_1")))
 	if err != nil || res.Code != 2 || !slices.Contains(port.calls, "Restore old AGENTS.md") ||
-		!strings.Contains(res.Stderr, "AGENTS.md is protected in polix.yaml: a command changed it and polix put it back.") {
+		!strings.Contains(res.Stderr, "AGENTS.md is protected in polix.yaml: only a person changes it. A command changed "+
+			"AGENTS.md and polix put it back.") {
 		t.Fatalf("restored: %+v %v %q", res, err, port.calls)
 	}
 

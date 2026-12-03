@@ -283,8 +283,8 @@ The use case `AnswerHook`, `internal/app/hook/features/answer` (layout in `docs/
 2. The logic of AnswerHook (`internal/app/hook/features/answer`) applies the [protections](#protections): the built-in protection of the
    state, then `guardrails.protected_files` and `guardrails.forbidden_commands`; then the entries of the event in
    order. Around a command, when the workflow watches the edits, it records the content before it runs and, after
-   it, puts back the protected files it changed and evaluates the others as edits in the same call (see
-   [Files a command changed](#files-a-command-changed)).
+   it, evaluates the files it changed as edits in the same call, before the entries of `post_command`, and puts back
+   those a `block` refuses (see [Files a command changed](#files-a-command-changed)).
 3. The format of the agent renders the answer: exit 2 with the reasons on stderr to block, or exit 0 with one JSON
    object on stdout, `hookSpecificOutput.additionalContext` to inject context and `systemMessage` for the messages
    for the user, each as `polix: <message>`.
@@ -357,7 +357,7 @@ entries of `pre_edit`, placed before the others:
   and it binds the skills as well: protecting `polix.yaml` or `ai/rules/` keeps the skills `workflow` and
   `rule` from writing them. For finer control, such as keeping only subagents away, use the condition
   `writes` with `actor` in a `pre_command` entry and `path` in a `pre_edit` entry. A protected file that a command
-  changed anyway, past the check of its line, is put back after it runs (see
+  changed anyway, past the check of its line, is put back after it runs, as any path a `block` of `pre_edit` covers (see
   [Files a command changed](#files-a-command-changed)).
 - `guardrails.forbidden_commands` lists command patterns no actor runs: on `pre_command` and `pre_commit`, the
   first item in file order whose pattern matches any command of the line denies it, wherever it comes (`cd tmp &&
@@ -397,7 +397,7 @@ On macOS and Windows the globs of `path` and `writes`, and those of `protected_f
 `.env` there. It is a
 heuristic, aimed at accidents rather than at an agent determined to get around it, and it only stops a command
 before it runs. It does not see the cases below; when the workflow watches the edits, the files those commands change
-are still caught after they run, a protected one put back and any other evaluated as an edit (see
+are still caught after they run, as edits that a `block` puts back (see
 [Files a command changed](#files-a-command-changed)), except the files git ignores:
 
 - a program that writes through an interpreter or another command: `python -c "open(...)"`, `find ai -delete` or
@@ -432,22 +432,29 @@ nothing more.
 2. On the `post_command`, after a command that succeeded or failed, since a failing command may have written files,
    polix reads the latest `snapshot` of the session, the actor and the key, writes an observed `watched` line with
    the same key, so that snapshot is compared only once, computes the hash again and lists the paths that differ
-   between both trees (`git diff-tree`). The entries of `post_command` run after this, then, on a successful commit,
+   between both trees (`git diff-tree`). The edits of the next steps are evaluated first; the entries of
+   `post_command` run after them, and only when none of them refused the command, then, on a successful commit,
    those of `post_commit`, which has no watch.
-3. Each path of `guardrails.protected_files` the command changed is put back as the snapshot holds it, content and
-   mode, or removed when the snapshot did not hold it, without touching the index of the person. The command is
-   refused once per path with `<path> is protected in polix.yaml: a command changed it and polix put it back.`,
-   followed by the `reason` of its item when it has one (also when it could not be put back),
-   logged as a `deny` decision of `guardrails.protected_files`: Claude Code shows it to the agent once the tool ran.
-   When a file cannot be put back, its refusal names the path and the error, and the user is warned to put that file
-   back by hand; the others are still put back.
-4. Each other path that still exists becomes a `pre_edit` and then a `post_edit` of that path, evaluated in the
-   same hook call after the events of the command, as if the agent had edited it with its edit tool: `format_on_edit`
-   formats it and an `inject` of `rules: "{path}"` brings its rules. A file the command removed, as `rm` or `git mv`
-   do, is not an edit, so no formatter runs on a missing file. As the edit already happened, a `block` and a failing
-   `run` on these edits reach the agent as context, logged as `inform`, and never refuse. The protections of an edit
-   are not applied again to them: step 3 already applied `protected_files`, and the state of polix lives in the git
-   directory, which no tree holds.
+3. Each changed path, a removed one included, becomes a `pre_edit` of that path, evaluated in the same hook call as if
+   the agent had edited it with its edit tool, those the command removed last. A `block` of the entry that matches,
+   `protected_files` among them, since it expands into one, puts that path back as the snapshot holds it, content
+   and mode, or recreates it when the command removed it, or removes it when the snapshot did not hold it, without
+   touching the index of the person. The command is refused once per blocked path with the message of the `block`,
+   a space and `A command changed <path> and polix put it back.`, for example
+   `a.go needs /polix:grill-me first. A command changed a.go and polix put it back.`, or, for a protected file,
+   `.env is protected in polix.yaml: only a person changes it. A command changed .env and polix put it back.`
+   It is logged as a `deny` decision of the entry, or of `guardrails.protected_files`: Claude Code shows it to the
+   agent once the tool ran. When a file cannot be put back, its refusal ends with `A command changed <path> and
+   polix could not put it back (<error>).`, and the user is warned with `polix could not put back <path> after a
+   command changed it (<error>): put it back by hand`; the other blocked paths are still put back. The paths that
+   no `block` covers stay as the command left them.
+4. Each path that still exists also becomes a `post_edit`, after every `pre_edit`: `format_on_edit` formats it
+   and an `inject` of `rules: "{path}"` brings its rules. A removed path never gets a `post_edit`, so no formatter
+   runs on a missing file. As the edit already happened, a `run`, an `inject` and a `notify` on these edits reach
+   the agent as context, logged as `inform`, and a failing `run` never refuses. When any `pre_edit` was refused, no
+   `post_edit` and no entry of `post_command` runs, also for the paths that were not blocked: the agent redoes the
+   command the proper way. The built-in protection of the state of polix is not applied again to these edits: it
+   lives in the git directory, which no tree holds.
 
 Some commands are left alone:
 
@@ -458,9 +465,9 @@ Some commands are left alone:
   `REVERT_HEAD`, `SQUASH_MSG`, `rebase-merge` or `rebase-apply` in the git directory), the changes are git's:
   nothing is put back nor evaluated, so a merge, a checkout or a stash is never undone, and the log records a `skip`
   decision of the action `builtin` that names both values.
-- When a command changed more than 25 paths besides the protected ones, as a dependency install or a code generator
-  may, none becomes an edit: the agent gets one context with the count, logged as an `inform` decision of
-  `builtin`. The protected paths among them are still put back.
+- When a command changed more than 25 paths, as a dependency install or a code generator may, every path still
+  becomes a `pre_edit`, but only its `block` entries are evaluated and no `post_edit` follows: the agent gets one
+  context with the count, logged as an `inform` decision of `builtin`, besides the reasons of any block.
 - Without a `snapshot` (an unknown hash before the command, a workflow that started watching while it ran, a
   `pre_command` that did not reach polix), when the latest one of the key was already compared (a `watched` line
   comes after it) or with a log that cannot be read, the `post_command` answers as without this section. Two trees
@@ -1356,7 +1363,8 @@ extra turns cheap: on the next attempt the checks that passed on the same conten
 What a block does depends on the event:
 
 - `pre_edit`, `pre_command`, `pre_commit`: the tool call is denied and the agent receives the reasons. A `pre_edit`
-  of a file a command changed already happened, so its block reaches the agent as context, logged as `inform`.
+  of a file a command changed already happened, so its block puts the file back and refuses the command (see
+  [Files a command changed](#files-a-command-changed)), logged as `deny`.
 - `prompt`: the prompt is rejected before the agent reads it.
 - `stop`, `subagent_stop`: the main session, or the subagent, may not end its turn and receives the reasons to
   act on them, up to the loop guard.

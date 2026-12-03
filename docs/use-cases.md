@@ -151,8 +151,9 @@ draws it as any entry. It also covers files git ignores, so an ignored
 `.env` stays out of reach too, but never an edit outside the repository. On macOS and Windows the globs ignore
 case, so `.ENV` is `.env` there.
 A command the check of its line misses (`python -c ...`, `bash -c "$CMD"`) is caught after it runs: polix puts a
-protected file git does not ignore back as it was before the command and tells the agent (see
-[Files a command changed](polix.md#files-a-command-changed)).
+protected file git does not ignore back as it was before the command and refuses it with
+`.env is protected in polix.yaml: only a person changes it. A command changed .env and polix put it back.`, and
+runs no entry of `post_command` (see [Files a command changed](polix.md#files-a-command-changed)).
 
 To keep only the subagents away and let the main session change a path, use regular entries of `on:`: `path` for
 the edits and `writes` for the commands. The skills `workflow` and `rule` run in the main session, so they keep
