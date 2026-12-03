@@ -29,7 +29,7 @@ Plan mode, from skill build-with-agents: review change of one task or final fixe
   Other than none: review is re-review of that iteration (see `Plan mode`).
 - **Skipped**: `FND-NN` of that iteration builder skipped, with why, or "none".
 - **Repeats**: `FND-NN` of plan whose root cause came back in later iteration, or "none".
-  Second pass sweeps class of each (see Step 8).
+  Second pass sweeps class of each (see Step 4).
 
 Builder's work and findings of earlier checks live in files of passes of plan, next to it: plan's name without `.md`,
 then task or `final` and round, as `<plan>.t3.md` or `<plan>.t3.rev1.md`.
@@ -66,55 +66,57 @@ Copy this checklist and track your progress:
 
 ```text
 Review progress:
-- [ ] Step 1: Resolve the change (see `Input`, `Change`), list its files and read the whole diff.
-- [ ] Step 2: Read AGENTS.md, CLAUDE.md, the docs of the area, and in plan mode the `approach` of the plan.
-- [ ] Step 3: Read each changed file whole, and the callers and tests of each changed function or type.
-- [ ] Step 4: Judge design (one responsibility per part, in the layer and module the architecture gives it),
-  abstractions (layers, interfaces, options or helpers the change does not need yet) and readability (names, size
-  and nesting of functions, duplication, comments a reader needs).
-- [ ] Step 5: List the guarantees of the change and try to break each one with the cases of its kind of code.
-  Then look for bugs, security and compatibility issues in each hunk, following its data and errors (see Step 5).
-- [ ] Step 6: Read the folder of rules and judge each changed file against the rules of its scope.
-- [ ] Step 7: Read the tests and check that they cover the new behaviour and can fail.
-- [ ] Step 8: Second pass: hunt the variants of each finding and review what the first pass left (see Step 8).
-- [ ] Step 9: Verify each finding again against the code or the exact wording of its rule, rate it (see
-  `Severity`), merge those with the same root cause and decide the verdict.
+- [ ] Step 1: Resolve change (see `Change`); read whole diff, AGENTS.md, CLAUDE.md, docs of area, plan `approach` in
+  plan mode, each changed file whole, callers and tests of each changed function or type.
+- [ ] Step 2: Judge design, abstractions, readability and rules of each changed file (see Step 2).
+- [ ] Step 3: Attack guarantees of change; check tests cover new behaviour and can fail (see Step 3).
+- [ ] Step 4: Second pass: variants of each finding, functions first pass left (see Step 4).
+- [ ] Step 5: Verify, rate, merge and triage each finding; decide verdict (see Step 5).
 ```
 
-### Step 5: Attack the guarantees
+### Step 2: Judge the code
+
+- **Design**: one responsibility per part, in layer and module architecture gives it.
+- **Abstractions**: layers, interfaces, options or helpers change does not need yet.
+- **Readability**: names, size and nesting of functions, duplication, comments reader needs.
+- **Rules**: read folder of rules; judge each changed file against rules of its scope.
+  Rule without `scope`: every file; rule with `check`: judge it by reading too.
+
+### Step 3: Attack the guarantees
 
 1. List guarantees change gives: what its new comments, docs and messages promise.
    Plan mode: add constraints and cross-cutting concerns of plan.
    Example: "never reads outside the root".
 2. Name kind of each changed piece of code; take its cases from `Hostile cases`.
 3. Try each case against each guarantee it can break, following code path it takes.
-   Case breaks guarantee: finding; guarantee no test checks: `tests` finding.
-4. Then follow data and errors of each hunk for bugs no guarantee names.
+   Case breaks guarantee: finding.
+4. Follow data and errors of each hunk for bugs no guarantee names.
+5. Read tests: new behaviour without test, or test that cannot fail: `tests` finding.
 
-### Step 6: Judge the rules
-
-Rule without `scope` applies to every file; rule with `check` is judged by reading it too.
-
-### Step 8: Second pass
+### Step 4: Second pass
 
 1. For each finding, name guarantee it breaks.
-2. Find every other path in change to break same guarantee.
-   Take them from cases of its kind in `Hostile cases`, other callers of code and other platforms.
+2. Find every other path in change to break same guarantee: cases of its kind in `Hostile cases`, other callers,
+   other platforms.
    Each goes into finding as another instance, never as finding of its own.
-3. Rewrite `Fix` of finding to close guarantee, not instance.
-   That is one check at point every path crosses, never one condition per case found.
+3. Rewrite `Fix` to close guarantee, not instance: one check at point every path crosses, never one condition per
+   case.
 4. With `Repeats`: sweep guarantee of each `FND-NN` same way, even when this review found nothing on it.
-5. List changed functions no finding nor step of first pass covered; review each now.
+5. List changed functions no finding nor step covered; review each now.
 
 First review, `Previous` none: run it whole.
 Re-review: run it only on lines iteration changed and code they break: paths of 2, sweep of 4 and functions of 5 stay
 inside them; never sweep rest of earlier rounds again.
 
-### Step 9: Decide the verdict
+### Step 5: Decide the verdict
 
-- **changes requested**: at least one `blocking` or `major` finding.
-- **approved with comments**: only `minor` findings.
-- **approved**: no findings.
+1. Verify each finding again against code or exact wording of its rule; drop what does not hold.
+2. Rate each (see `Severity`); merge those with same root cause.
+3. Triage each (see `Triage`).
+4. Verdict:
+   - **changes requested**: at least one `blocking` or `major` finding.
+   - **approved with comments**: only `minor` findings.
+   - **approved**: no findings.
 
 ## References
 
@@ -205,6 +207,20 @@ Try cases of each kind of code change touches; kind not listed: take cases of cl
 Realistic input: one product meets in normal use, such as file, command line or setting a user writes.
 Rate bug on edge case `major` only when you name that input concretely in `Evidence`; otherwise `minor`.
 
+### Triage
+
+Per finding, for user to pick what to fix:
+
+- **Fix by**:
+  - `auto`: one clear fix, mechanical, inside change; no behaviour, format or API users see changes; no decision of
+    plan, rule or design to make.
+    Example: missing error check, stale comment, test that cannot fail.
+  - `human`: anything else: several valid fixes, design or scope choice, compatibility or security trade-off,
+    fix contradicts plan, rule or a decision of user.
+- **Pros**: what fixing gains: bug closed, guarantee held, later change cheaper.
+- **Cons**: cost and risk of fixing (effort, files touched, behaviour change), and consequence of leaving it:
+  who hits it, when, how bad.
+
 ### Report template
 
 ```markdown
@@ -217,11 +233,19 @@ Base: `git rev-parse --short HEAD`, the branch and whether the working tree had 
 
 <approved, approved with comments or changes requested.>
 
+## Triage
+
+<One row per finding of `Findings`, same order; "none" without findings; escape `|` in a cell as `\|`:
+
+| # | Severity | Where | Evidence | Fix by | Pros of fixing | Cons of fixing, or consequence of leaving it |
+| --- | --- | --- | --- | --- | --- | --- |
+| F<n> | <severity> | `<file:line>` | <code or rule id> | <auto or human> | <gain> | <cost, risk or consequence> |>
+
 ## Findings
 
 <One per root cause, sorted by severity:
 
-- <severity>, <category>, `<file:line>`: <what is wrong, with the guarantee it breaks when it breaks one>.
+- F<n>, <severity>, <category>, `<file:line>`: <what is wrong, with the guarantee it breaks when it breaks one>.
   Instances: <each other path to the same root cause, with its `file:line` or case, or "none">.
   Evidence: <the code at `file:line`, or the rule id for a rule finding; for a `major` bug on an edge case, also the
   realistic input of the product that reaches it>.
