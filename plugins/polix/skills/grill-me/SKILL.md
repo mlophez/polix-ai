@@ -1,6 +1,6 @@
 ---
 name: grill-me
-description: Interviews the user one decision at a time about a change and saves the confirmed decisions as a brief.
+description: Interviews the user one decision at a time about a change and saves the decisions as a brief.
 user-invocable: true
 disable-model-invocation: false
 argument-hint: "[the change to grill, or the path of a brief to resume; empty for the conversation]"
@@ -27,7 +27,7 @@ Ask user one decision at a time until nothing about change is assumed; save it a
 - Never settle a decision yourself; take recommended option only when user leaves it to you (`delegated`).
 - Ask one decision per message with [question.md](question.md).
 - Ask the how only when it changes what user sees, cost or risk, or is hard to undo.
-- Never propose next step: end when brief is confirmed.
+- Never propose next step: end when brief is written.
 
 ## How to operate
 
@@ -35,7 +35,7 @@ Ask user one decision at a time until nothing about change is assumed; save it a
 Grilling progress:
 - [ ] Step 1: Explore the rules and the code the subject touches, and draft the approaches and the cases.
 - [ ] Step 2: Ask each open decision.
-- [ ] Step 3: Confirm the brief and write it whole.
+- [ ] Step 3: Write the brief whole.
 ```
 
 ### Step 1: Explore and draft
@@ -51,11 +51,9 @@ Grilling progress:
 - Record each answer as decision; deferred one goes to `Pending`.
 - Answer changes settled decision: reopen those hanging off it.
 
-### Step 3: Confirm and write
+### Step 3: Write
 
-- Show decisions and `Pending`; ask to confirm with [question.md](question.md).
-- Adjustment: reopen decisions it touches, back to Step 2.
-- Confirmed: write brief file whole, overwriting one resumed.
+- No decision left open: write brief file whole, overwriting one resumed; show its path, decisions and `Pending`.
 
 ## References
 

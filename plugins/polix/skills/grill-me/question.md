@@ -35,7 +35,6 @@ Never use `AskUserQuestion` nor any dialog of the agent.
 
 - Every line of the question starts with `>`; titles are `#` headers inside the quote. Never indent with spaces.
 - `<total>` is the estimate of open decisions, with `~` while it may grow.
-- A confirmation has no number nor kind: `` > # `[CONFIRM]` <TITLE> ``, and says what is just above it.
-- Two to four options, the recommended first; one `Pro`, one `Con` and one `Cost` line each (a confirmation drops `Cost`).
+- Two to four options, the recommended first; one `Pro`, one `Con` and one `Cost` line each.
 - `yes` takes the recommended option, a letter takes that one, any other text is recorded as given.
 - The whole question fits in one screen; an unanswered question is asked again, never filled with a default.

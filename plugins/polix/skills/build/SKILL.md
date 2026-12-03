@@ -12,7 +12,7 @@ Rules folder: the one project names; none named: `ai/rules/` below root.
 
 ## Requirements
 
-- Task: a plan file, a brief user confirmed, or a change user described in conversation.
+- Task: a plan file, a brief, or a change user described in conversation.
   None: stop, never invent task.
 
 ## Input
