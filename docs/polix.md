@@ -1725,7 +1725,7 @@ also prints that Codex support is not implemented in this release and the setup 
   the code, alone in the session, critically: it names the weakness of each, challenges the declared architecture and
   lists the agent traps and the cases no module handles, each with the guard that would close it, and saves in the
   folder of reports one report with prioritized recommendations, two or three possible solutions for each high one,
-  changing nothing else, `synthesize` condenses a Markdown file in place, cutting filler and repetition
+  changing nothing else, `synthesize` condenses Markdown in place in caveman style, cutting filler, repetition and the information and steps the user approves,
   while keeping its format, its readability and every instruction and fact, `improving-agent-context` maps what an agent receives
   in each phase of the flow, from the repository and from outside it, and rewrites the repository, as the
   user confirms, so each fact is stated once, in its home and the same way in every phase, `writing-skills` and `writing-agents` write a skill or a

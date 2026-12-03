@@ -1,49 +1,53 @@
 ---
 name: synthesize
 description: >
-  Condenses a Markdown file in place, cutting filler, repetition and what its reader does not need, keeping its format,
-  its readability and every instruction and fact.
+  Condenses a Markdown file or folder in place in caveman style, cutting filler and repetition, and proposes by the
+  Pareto principle the information and process steps that do not change what its reader does: the user decides which
+  of them go.
   It runs only when the user asks for it.
-  It never changes what the file says nor adds to it.
+  It never adds information nor removes any the user did not approve.
 user-invocable: true
 disable-model-invocation: true
-argument-hint: "[path of a Markdown file, e.g. AGENTS.md, ai/plans/hooks.md; empty asks for it]"
+argument-hint: "[path of a Markdown file or folder, e.g. AGENTS.md, ai/plans/; empty asks for it]"
 effort: high
 model: opus
 ---
 
-# Synthesizing a Markdown file
+# Synthesizing Markdown
 
-Its reader is usually an agent: keep what changes what it does, cut the rest.
+Reader usually an agent: text has value only when it changes what reader does.
+Write everything in caveman style (see `Caveman style`): it is the point of this skill, not an option.
 
 ## Requirements
 
 - [markdown.md](markdown.md) next to this file.
-  Without it, stop and tell the user.
+  Missing: stop, tell user.
 
 ## Input
 
-- **File**: the path of a Markdown file, from the arguments or the conversation.
-  Without it, ask for it.
+- **Path**: a Markdown file, or a folder whose `.md` files are condensed one by one, from the arguments or the
+  conversation.
+  Missing: ask.
 
 ## Output
 
-- **File**: its path, and its lines and words before and after.
-- **Cut**: each kind of text removed, one line each with a short example.
-- **Kept**: what looked removable but stayed because it carries information, or "none".
-- **Deviations**: each place the original breaks [markdown.md](markdown.md), with its line and the fix, or "none".
-- **Pending**: the checks that failed or were skipped, or "none".
+- **Files**: per file, path, lines and words before and after.
+- **Cut**: per file, each piece of information and each process step removed with user approval, quoted short;
+  pure wording cuts grouped, one line per kind with an example.
+- **Kept**: proposed cuts the user rejected, or "none".
+- **Deviations**: each place the original breaks [markdown.md](markdown.md), with line and fix, or "none".
+- **Pending**: files skipped and checks failed or skipped, or "none".
 
 ## Limits
 
-- Only edit the file of `Input`, and never stage nor commit it.
-- Never drop an instruction, fact, condition, exception, decision, number, name, path, command nor link (see `Keep`).
-- Never add information, advice nor opinion the original does not hold, nor change what a sentence means.
-- Keep the format of the file (see `Keep`): condense the text inside each block, never its structure nor its layout.
-- Keep the text readable (see `Readability`): a shorter sentence that is harder to follow is no gain.
-- Write as [markdown.md](markdown.md) says, but never change the layout of the original for it: note it in `Deviations`.
-- Keep the language and terminology of the file: never translate nor rename a term.
-- When unsure whether a sentence carries information, keep it and list it in `Kept`.
+- Edit only files of `Input`; never stage nor commit.
+- Never touch the floor (see `Floor`).
+- Never remove an instruction, fact, condition, exception, decision, number, name, path, command, link nor process
+  step without user approval (Step 5).
+- Never add information, advice nor opinion; never change what a kept sentence means.
+- Keep language and terminology of each file: never translate nor rename a term.
+- Keep layout (list markers, numbering, kind of each block); condense text inside blocks.
+- Unsure whether a sentence carries information: propose it as a cut, never drop it silently.
 
 ## How to operate
 
@@ -51,88 +55,122 @@ Copy this checklist and track your progress:
 
 ```text
 Synthesize progress:
-- [ ] Step 1: Resolve the file (see `Input`) and read it whole.
-- [ ] Step 2: Make sure the original can be restored (see Step 2).
-- [ ] Step 3: Find what fixes its text: its reader, the links to it and the tools that parse it (see Step 3).
-- [ ] Step 4: List every piece of information of the file, section by section (see `Keep`).
-- [ ] Step 5: Rewrite each section, cutting what `Cuts` lists and keeping what `Keep` lists, and write the result
-  over the file.
-- [ ] Step 6: Verify that nothing was lost (see Step 6).
-- [ ] Step 7: Report (see `Output`).
+- [ ] Step 1: Read and back up each file (see Step 1).
+- [ ] Step 2: For each file, draft the proposed cuts (see Step 2).
+- [ ] Step 3: Ask the user which proposed cuts go (see Step 3).
+- [ ] Step 4: Rewrite each file in caveman style (see Step 4).
+- [ ] Step 5: Verify each file (see Step 5).
+- [ ] Step 6: Report (see `Output`).
 ```
 
-### Step 2: Make sure the original can be restored
+### Step 1: Read and back up each file
 
-- Copy the file to a temporary file made with `mktemp`, to compare against in Step 6.
-- If git does not track the file or it has uncommitted changes, ask the user before overwriting it.
+- Resolve path (see `Input`), list its Markdown files, read each whole.
+- Copy each file to a temporary file made with `mktemp`, to compare in Step 5.
+- Git does not track a file, or it has uncommitted changes: ask user before overwriting.
 
-### Step 3: Find what fixes its text
+### Step 2: For each file, draft the proposed cuts
 
-- Name its reader: an agent (a skill, `AGENTS.md`, `CLAUDE.md`, a plan, a rule, a prompt) or a person (a README, docs).
-- Search the project with `rg` for links to its headings and for tests or tools that read it.
-- Treat as fixed text what they need: frontmatter keys, required sections, exact sentences a test matches.
+1. Find floor: search project with `rg` for links to its headings and tests or tools that read it; add to floor
+   what they need (frontmatter keys, required sections, exact sentences a test matches).
+2. File describes a process: write its outcome in one sentence, walk each step, branch, loop and check, asking what
+   breaks in that outcome without it; draft changes by `Process`, in its order.
+3. Rank each piece of information by `Value`; draft as cut every low-value piece; quote each short, give reason,
+   number it.
 
-### Step 5: Rewrite each section, cutting what `Cuts` lists and keeping what `Keep` lists
+### Step 3: Ask the user which proposed cuts go
 
-- Read [markdown.md](markdown.md) before the first section.
-- Work one section at a time, in order, for a file over 300 lines.
-- When nothing of `Cuts` applies, leave the file untouched and say so.
+- Show numbered proposals per file, grouped by `Process` and `Value`; ask which to apply (all, none, or numbers).
+- Use `AskUserQuestion` when available; over four proposals: list them in text and ask for the numbers.
+- List rejected proposals in `Kept`. No proposals: say so, go on.
 
-### Step 6: Verify that nothing was lost
+### Step 4: Rewrite each file in caveman style
 
-1. Compare the headings, links and inline code of both files:
+- Read [markdown.md](markdown.md) before first file.
+- Over 300 lines: one section at a time, in order.
+- Apply approved cuts and `Wording cuts`; rewrite every kept sentence in `Caveman style`; renumber kept steps and
+  update the checklist.
+
+### Step 5: Verify each file
+
+1. Compare both versions: headings, links and inline code differ only by approved cuts; frontmatter, floor and fenced
+   code blocks (but the checklist) identical:
    ```sh
    pattern='^#{1,6} .*|\]\([^)]*\)|`[^`]+`'
    diff <(rg -o "$pattern" "$original" | sort -u) <(rg -o "$pattern" "$file" | sort -u)
    ```
-2. Compare the frontmatter and the fenced code blocks of both files: they must be identical.
-3. Find each piece of information of Step 4 in the new file, and restore every one that is missing.
-4. Reread the new file whole against `Readability` and the layout of `Keep`, and fix every line that breaks them.
-5. Check the new file against [markdown.md](markdown.md), and with `markdownlint` when the project configures it.
-   Fix what you wrote, and list in `Deviations` what the original already had.
-6. For a file over 300 lines, launch a `general-purpose` subagent with both paths and this prompt, then repeat 3 and 4:
+2. Find each piece of information not approved as cut in the new file; restore every missing one. Over 300 lines:
+   launch a `general-purpose` subagent with both paths, the approved cuts and this prompt, then restore what it lists:
    ```text
    Compare the original Markdown file with its condensed version, reading both whole.
    List every instruction, fact, condition, exception, number, name, path, command or link the original holds and
-   the condensed version lacks or states with another meaning, quoting the original line.
-   List also every line of the condensed version harder to read than the original: telegraphic, ambiguous, with an
-   abbreviation the original does not use, or with a layout that differs from the original.
-   Answer "none" when nothing is lost nor harder to read; never list a cut of pure repetition or filler.
+   the condensed version lacks or states with another meaning, quoting the original line, unless it is among the
+   approved cuts given.
+   Answer "none" when nothing unapproved is lost; never list a cut of pure repetition or filler.
    ```
-7. Run the tests or tools of Step 3 that read the file.
+3. Reread new file whole against `Caveman style` and [markdown.md](markdown.md), and run `markdownlint` when project
+   configures it; fix what you wrote, list in `Deviations` what the original already had.
+4. Run tests or tools of Step 2 that read the file.
 
 ## References
 
-### Cuts
+### Caveman style
 
-- Preambles that announce the content, and closing summaries.
-- Motivation, history and context the reader never acts on.
-- Repetition: keep the most precise statement and drop the others, or point to it ("see `Section`").
-- Filler and hedging: "it is important to note that", "basically", "simply", "in order to", "as mentioned above".
-- Emphasis words and capitals that only add weight (`IMPORTANT`, `CRITICAL`), keeping the instruction they mark.
-  Keep a normative level, as `MUST` and `SHOULD` of RFC 2119.
-- Explanations of what the reader already knows: what git, Markdown or a well-known tool does.
-- Several examples of one thing: keep the one that shows the most.
-- Wordy phrasing: passive voice, nominalisations and long clauses, rewritten shorter with the same meaning.
+- Short imperative fragments, one idea each: "Missing: stop, tell user.".
+- Drop articles, auxiliaries, filler connectors and "of" chains; keep connectors that carry logic: "unless", "only
+  when", "because", "then".
+- Condition first, colon, action: "Dirty tree: ask user.".
+- Keep names, ids, paths, commands, numbers, literals and inline code exact.
+- No invented abbreviations nor symbols in place of words (`w/`, `->`, `&`).
+- Keep normative level (`MUST`, `SHOULD` of RFC 2119); drop emphasis words (`IMPORTANT`, `CRITICAL`).
+
+### Wording cuts
+
+Applied without asking, because they lose no information:
+
+- Preambles that announce content, and closing summaries.
+- Repetition: keep the most precise statement, drop or point to it ("see `Section`").
+- Filler and hedging: "it is important to note that", "basically", "simply", "in order to".
+- Emphasis words and capitals that only add weight, keeping the instruction they mark.
+- Wordy phrasing: passive voice, nominalisations, long clauses.
 - Emojis and decoration that carry no meaning.
 
-### Keep
+### Process
 
-- The frontmatter and the fenced code blocks, byte for byte.
-- The headings: their text, level and order.
-- Links with their text and target, and images with their alt text.
-- Numbers, versions, dates, units, names, paths, commands, identifiers, error messages and inline code, verbatim.
-- Every instruction and constraint, with its conditions and exceptions ("only when", "unless", "except").
-- A reason when, without it, the instruction would be misapplied.
-- Quotes, legal or normative text, and text another file or a test matches, verbatim.
-- The kind of each block: prose stays prose, a list keeps its order and nesting, a table its columns and rows.
-- The layout: list markers, numbering, emphasis style, indentation, blank lines and the alignment of tables.
-- The wrapping of lines: one sentence per line, or the same width as the original.
+Propose in this order; next only for what earlier left:
 
-### Readability
+1. **Eliminate**: a step agent does by default, that restates another, or whose output no later step reads; a branch
+   or mode ending in the same actions as another; a loop, retry, confirmation or check repeating an earlier one; a
+   subagent, file or format one step can do in place.
+2. **Combine**: steps in a row on same input with no stop between them; a one-bullet step joins its neighbour.
+3. **Rearrange**: cheap checks that can stop the process first; join passes over same input.
+4. **Simplify**: robust step states outcome, drops the how (keep exact how only where a mistake is costly or result
+   must be consistent); compound condition becomes explicit branches or one condition; rare branch becomes one line,
+   or moves to a reference file next to it when body passes 500 lines; sub-steps one level deep.
 
-- Write whole sentences with their articles and verbs: never a telegraphic style ("Run tests, check output").
-- Use only the abbreviations and symbols the original uses: never `w/`, `->` nor `&` in place of words.
-- Keep the connectors that carry the logic: "because", "unless", "so", "then".
-- Keep one idea per sentence and the order of the original.
-- Keep the tone and register of the original.
+Never propose dropping what the outcome needs: input, output, limits, checks that catch a real failure.
+
+### Value
+
+High value, keep:
+
+- Instructions and constraints, with conditions and exceptions ("only when", "unless", "except").
+- Decisions and outcome, numbers, names, paths, commands, identifiers, error messages.
+- A reason only when, without it, the instruction would be misapplied.
+
+Low value, propose as cut:
+
+- Context, motivation, history reader never acts on.
+- Explanations of what reader already knows; generic advice any agent follows by default.
+- Global rules that belong in `AGENTS.md` or `CLAUDE.md`, and mentions of other skills.
+- Content serving another responsibility than the file's.
+- Marginal cases with no effect on what reader does; examples beyond the one that shows the most.
+
+### Floor
+
+- Frontmatter, byte for byte.
+- Fenced code blocks, byte for byte, except the checklist of steps, which follows the steps kept.
+- Headings of required sections: text, level, order; headings of steps follow the steps kept.
+- Links with their target, and text another file or a test matches.
+- Quotes, legal or normative text, verbatim.
+- Sentences that ask for caveman style, with their reason, verbatim.
