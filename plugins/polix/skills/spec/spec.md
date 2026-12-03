@@ -6,29 +6,10 @@ created: <today as YYYY-MM-DD>
 risk:
   level: <low | medium | high>
   reason: <the reason in one line>
-agents:
-  - name: builder
-    model: <sonnet | opus | haiku | fable | inherit>
-    effort: <low | medium | high | xhigh | max | inherit>
-  - name: verifier
-    model: <sonnet | opus | haiku | fable | inherit>
-    effort: <low | medium | high | xhigh | max | inherit>
-  - name: reviewer
-    model: <sonnet | opus | haiku | fable | inherit>
-    effort: <low | medium | high | xhigh | max | inherit>
 tasks:
   T1: pending
 acceptance:
   AC-01: pending
-stats:
-  start: none
-  end: none
-  duration: none
-  iterations: none
-  timeline: []
-  code:
-    files: none
-    lines: none
 ---
 
 <!--

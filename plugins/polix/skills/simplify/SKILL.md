@@ -88,6 +88,8 @@ Simplify progress:
 - **Action-oriented**: say what to do, when to do it and what must never happen.
 - **Minimal context**: keep only the information the current task requires.
 - **Single responsibility**: the file does one thing; cut what serves another.
+- **Caveman style**: short imperative fragments, one idea each; drop articles, connectors and "of" chains
+  ("Missing: stop, tell user.", "Over 20: split."). Keep names, ids, paths and literals exact.
 
 ### Signals
 
