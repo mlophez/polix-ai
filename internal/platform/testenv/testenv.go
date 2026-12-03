@@ -15,6 +15,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 )
 
 var (
@@ -181,7 +182,8 @@ func buildFakeCLI() (string, error) {
 	if output, err := cmd.CombinedOutput(); err != nil {
 		return "", fmt.Errorf("testenv: go build fakecli: %w\n%s", err, output)
 	}
-	if err := os.Rename(out, bin); err != nil {
+	// Link, unlike Rename, never replaces bin: on Windows a Rename over bin locks it while another test binary reads it.
+	if err := os.Link(out, bin); err != nil {
 		if _, statErr := os.Stat(bin); statErr == nil {
 			return bin, nil // another test binary built it first
 		}
@@ -190,10 +192,15 @@ func buildFakeCLI() (string, error) {
 	return bin, nil
 }
 
-// copyFile copies the program src to dst.
+// copyFile copies the program src to dst. It retries the read for a while: on Windows another process, such as the
+// antivirus scanning a program just built, can hold src open and deny the read.
 func copyFile(t *testing.T, src, dst string) {
 	t.Helper()
 	data, err := os.ReadFile(src)
+	for i := 0; err != nil && runtime.GOOS == "windows" && i < 20; i++ {
+		time.Sleep(100 * time.Millisecond)
+		data, err = os.ReadFile(src)
+	}
 	if err != nil {
 		t.Fatal(err)
 	}
