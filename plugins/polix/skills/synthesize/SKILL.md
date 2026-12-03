@@ -25,17 +25,16 @@ Write everything in caveman style (see `Caveman style`): it is the point of this
 
 ## Input
 
-- **Path**: a Markdown file, or a folder whose `.md` files are condensed one by one, from the arguments or the
-  conversation.
+- **Path**: Markdown file, or folder whose `.md` files are condensed one by one, from arguments or conversation.
   Missing: ask.
 
 ## Output
 
 - **Files**: per file, path, lines and words before and after.
-- **Cut**: per file, each piece of information and each process step removed with user approval, quoted short;
+- **Cut**: per file, each piece of information and process step removed with user approval, quoted short;
   pure wording cuts grouped, one line per kind with an example.
-- **Kept**: proposed cuts the user rejected, or "none".
-- **Deviations**: each place the original breaks [markdown.md](markdown.md), with line and fix, or "none".
+- **Kept**: proposed cuts user rejected, or "none".
+- **Deviations**: each place original breaks [markdown.md](markdown.md), with line and fix, or "none".
 - **Pending**: files skipped and checks failed or skipped, or "none".
 
 ## Limits

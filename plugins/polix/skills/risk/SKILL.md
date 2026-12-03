@@ -11,35 +11,35 @@ argument-hint: "[share of commits to gate and commits to sample, e.g. 15% of the
 
 # Calibrating the risk
 
-Measure the past commits with `polix risk --commit` and tune `risk.weights` and the measures of `polix.yaml`.
+Measure past commits with `polix risk --commit`; tune `risk.weights` and measures of `polix.yaml`.
 
 ## Requirements
 
-- `polix` on the `PATH` and a `polix.yaml` that `polix config check` accepts.
-  Without them, stop and point to the skill `doctor` of polix.
-- A history of at least 30 commits without merges in the scope of a gate.
-  With fewer, stop and tell the user the numbers would be noise.
+- `polix` on `PATH` and `polix.yaml` that `polix config check` accepts.
+  Missing: stop, point to polix skill `doctor`.
+- History of at least 30 commits without merges in scope of a gate.
+  Fewer: stop, tell user numbers would be noise.
 
 ## Input
 
-- **Target**: the share of commits each gate should hold on, from the arguments; 15% by default.
-- **Sample**: how many commits without merges of the base branch to measure; the last 200 by default.
-- **Critical paths**: the folders the user knows are risky (security, money, state, migrations), when they say so.
+- **Target**: share of commits each gate should hold on, from arguments; default 15%.
+- **Sample**: how many non-merge commits of base branch to measure; default last 200.
+- **Critical paths**: folders user knows are risky (security, money, state, migrations), when they say so.
 
 ## Output
 
-- **Sample**: the commits measured, the branch and the commits of each gate scope.
-- **Weights**: each glob added, changed or removed, with its old and new weight and its evidence, or "none".
-- **Thresholds**: per gate, each measure with its old and new number and the share of the sample it catches.
-- **Caught**: the share of the sample each gate catches before and after.
-- **Pending**: gates to add with the skill `workflow`, paths the user should confirm as critical, or "none".
+- **Sample**: commits measured, branch, and commits of each gate scope.
+- **Weights**: each glob added, changed or removed, with old and new weight and evidence; or "none".
+- **Thresholds**: per gate, each measure with old and new number and share of sample it catches.
+- **Caught**: share of sample each gate catches before and after.
+- **Pending**: gates to add with skill `workflow`, paths user should confirm as critical; or "none".
 
 ## Limits
 
-- Change only `risk.weights` and the numbers of `changed_lines`, `changed_files` and `risk_score` of existing entries.
-  A new gate, condition or verb belongs to the skill `workflow` of polix.
-- Never write `polix.yaml` before the confirmation of Step 7.
-- Never write a temporary file inside the working tree; use a temporary folder of the system.
+- Change only `risk.weights` and numbers of `changed_lines`, `changed_files` and `risk_score` of existing entries.
+  New gate, condition or verb: polix skill `workflow`.
+- Never write `polix.yaml` before confirmation of Step 7.
+- Never write temporary file inside working tree: use system temporary folder.
 
 ## How to operate
 
@@ -48,54 +48,54 @@ Copy this checklist and track your progress:
 ```text
 Risk progress:
 - [ ] Step 1: Run `polix config check`, read `risk.weights` and each entry that uses a measure, with its scope.
-- [ ] Step 2: Resolve the input (see `Input`) and the base branch (the first of `base_branch` of polix.yaml, else main).
-- [ ] Step 3: Measure the sample once per gate scope (see `Measuring the history`).
-- [ ] Step 4: Rank the paths by share of score and fix and revert commits, and propose weights (see `Calibration`).
-- [ ] Step 5: Recompute the scores of the sample with the proposed weights.
+- [ ] Step 2: Resolve input (see `Input`) and base branch (first of `base_branch` of polix.yaml, else main).
+- [ ] Step 3: Measure sample once per gate scope (see `Measuring the history`).
+- [ ] Step 4: Rank paths by share of score and fix and revert commits; propose weights (see `Calibration`).
+- [ ] Step 5: Recompute sample scores with proposed weights.
 - [ ] Step 6: Per gate, compute p50, p75, p90 and p95 of each measure and pick thresholds that catch the target.
 - [ ] Step 7: Show the current and proposed values with the share each catches, and confirm once before writing.
-- [ ] Step 8: Write the values, run `polix config check` and `polix config fmt` until both report no problem.
-- [ ] Step 9: Measure the sample again and report the share each gate catches now.
+- [ ] Step 8: Write values; run `polix config check` and `polix config fmt` until both report no problem.
+- [ ] Step 9: Measure sample again; report share each gate catches now.
 ```
 
 ### Step 6: Per gate, compute p50, p75, p90 and p95 of each measure and pick thresholds that catch the target
 
 Follow `Calibration`.
-A gate whose measures sit under an `any` holds when one of them reaches its threshold, so the shares add up.
-Lead with `risk_score`, which follows the weights.
-Set `changed_lines` and `changed_files` near p95, as a net for large changes of low weight.
-Count the commits the whole `any` would catch and adjust until it is within 5 points of the target.
+Gate whose measures sit under `any` holds when one reaches its threshold: shares add up.
+Lead with `risk_score`, which follows weights.
+Set `changed_lines` and `changed_files` near p95, as net for large changes of low weight.
+Count commits whole `any` would catch; adjust until within 5 points of target.
 
 ### Step 7: Show the current and proposed values with the share each catches, and confirm once before writing
 
-Show the weights added, changed and removed, with the evidence of each.
-Show per gate the current and proposed thresholds and the share of the sample each catches.
-List up to 10 commits the proposal catches and the current one does not, and up to 10 the other way round.
+Show weights added, changed and removed, with evidence of each.
+Show per gate current and proposed thresholds and share of sample each catches.
+List up to 10 commits proposal catches and current does not, and up to 10 other way round.
 Give their subject and measures.
 
 ## References
 
 ### Calibration
 
-- When no entry uses a measure, calibrate `risk.weights` alone and give the thresholds in `Pending`, for `workflow`.
-- Measure each gate with its own scope: one `--changed` per glob of the `changed` that scopes its measures.
-- Leave out of the statistics the commits whose scope did not change (`changed_files 0`).
-- Recompute the score of a candidate weight from the rows of the measure.
-  The score is the sum over the files of weight times log2(1 + added + deleted), rounded half away from zero.
-- Give weight 0 to generated, vendored and lock files, and below 1 to tests and docs.
-  Give above 1 only to paths with evidence of risk: fix or revert commits that touch them, or the critical paths.
-- Keep weights between 0 and 5 and at most 10 globs; put a specific glob before the generic one it overrides.
-- Round a threshold to a clean number (5, 10, 25, 50, 100, 150, 200, 300...).
-- Treat a mechanical commit (a rename, a format of the whole tree, a release) as an outlier.
-  Lower the weight of its files instead of raising a threshold for it.
+- No entry uses a measure: calibrate `risk.weights` alone; give thresholds in `Pending`, for `workflow`.
+- Measure each gate with own scope: one `--changed` per glob of `changed` that scopes its measures.
+- Leave out of statistics commits whose scope did not change (`changed_files 0`).
+- Recompute candidate weight score from measure rows.
+  Score: sum over files of weight times log2(1 + added + deleted), rounded half away from zero.
+- Weight 0 to generated, vendored and lock files; below 1 to tests and docs.
+  Above 1 only to paths with evidence of risk: fix or revert commits that touch them, or critical paths.
+- Keep weights between 0 and 5, at most 10 globs; specific glob before generic one it overrides.
+- Round threshold to clean number (5, 10, 25, 50, 100, 150, 200, 300...).
+- Mechanical commit (rename, whole-tree format, release): outlier.
+  Lower weight of its files instead of raising threshold for it.
 
 ### Measuring the history
 
-`polix risk --commit` prints the commit, the three totals and one row per file (added, deleted, weight, score, path).
-It uses the weights of the current `polix.yaml`.
-Measure the sample into one file per gate, with the `--changed` of its scope.
-Create one temporary folder for them with `mktemp -d`, and write the path it prints in each later command.
-The commands below take `main` as the base branch: write the one of Step 2 instead.
+`polix risk --commit` prints commit, three totals and one row per file (added, deleted, weight, score, path).
+It uses weights of current `polix.yaml`.
+Measure sample into one file per gate, with `--changed` of its scope.
+Create one temporary folder for them with `mktemp -d`; write path it prints in each later command.
+Commands below take `main` as base branch: write the one of Step 2 instead.
 
 ```sh
 for c in $(git log --no-merges --format=%h -n 200 main); do
@@ -103,9 +103,9 @@ for c in $(git log --no-merges --format=%h -n 200 main); do
 done > "<the folder of mktemp -d>/risk-go.txt"
 ```
 
-On Windows without a POSIX shell, write the same loop with `foreach` in PowerShell, in a new folder of `$env:TEMP`.
-Find the evidence of risk by path with the files of the fix and revert commits of the sample.
-Filter the sample itself, since `-n` with `--grep` counts the commits that match; never use `\b`, which `-E` lacks:
+Windows without POSIX shell: same loop with `foreach` in PowerShell, in new folder of `$env:TEMP`.
+Find evidence of risk by path with files of fix and revert commits of sample.
+Filter sample itself, since `-n` with `--grep` counts matching commits; never use `\b`, which `-E` lacks:
 
 ```sh
 git log --no-merges --format=%H -n 200 main \

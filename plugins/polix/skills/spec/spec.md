@@ -13,8 +13,8 @@ acceptance:
 ---
 
 <!--
-Template of a plan. Every <...> is replaced, and every comment of this template is deleted from the plan.
-Each fact lives in one place: others name it by its id (LIT, CUJ, AC, CON, DEC, T), never restate it.
+Plan template. Replace every <...>; delete every template comment from plan.
+Each fact lives in one place: others name it by id (LIT, CUJ, AC, CON, DEC, T), never restate it.
 -->
 
 # <One-line description of the change>

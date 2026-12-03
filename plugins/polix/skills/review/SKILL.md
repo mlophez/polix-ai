@@ -1,9 +1,9 @@
 ---
 name: review
 description: >
-  Reviews a change without a plan (files, a range or the current change) with the subagent reviewer in change mode.
-  It relays the verdict on the code's quality: design, rules, bugs and tests; saves the report and fixes nothing.
-  It runs only when the user asks for it.
+  Reviews a change without a plan (files, a range or the current change) with subagent reviewer in change mode.
+  Relays verdict on code quality: design, rules, bugs and tests; saves report, fixes nothing.
+  Runs only when user asks for it.
 user-invocable: true
 disable-model-invocation: true
 argument-hint: "[range or files, e.g. HEAD~3..HEAD or internal/app/setup; empty for the current change]"
@@ -11,32 +11,33 @@ argument-hint: "[range or files, e.g. HEAD~3..HEAD or internal/app/setup; empty 
 
 # Reviewing
 
-The folders of reports and rules are those the project names in `AGENTS.md`, `CLAUDE.md` or the session.
-Without one, they are `ai/reports/` and `ai/rules/` below the root.
+Reports and rules folders: those project names in `AGENTS.md`, `CLAUDE.md` or session.
+None named: `ai/reports/` and `ai/rules/` below root.
 
 ## Requirements
 
-- The subagent `reviewer`, as `<plugin>:reviewer` when a plugin provides it.
-  Without it, as in Codex, read `../../agents/reviewer.md` next to this skill and follow it yourself in this session.
-- The template of the report, `template.md` next to this skill.
-  Without it, stop and tell the user.
+- Subagent `reviewer`, as `<plugin>:reviewer` when a plugin provides it.
+  Missing, as in Codex: read `../../agents/reviewer.md` next to this skill, follow it yourself in this session.
+- Report template, `template.md` next to this skill.
+  Missing: stop, tell user.
 
 ## Input
 
-- **Change**: the range or files from the arguments.
-  Without them, the current change: the branch against its base plus what is staged, not staged and untracked.
+- **Change**: range or files from arguments.
+  None: current change: branch against its base plus staged, unstaged and untracked.
 
 ## Output
 
-- **Report**: the path of the report file.
-- **Verdict**: the verdict of the subagent and the change it reviewed.
-- **Findings**: the findings, by severity, with `file:line`, what is wrong and the direction of the fix.
-- **Pending**: what the subagent could not review, and the question of which findings to fix.
+- **Report**: path of report file.
+- **Verdict**: subagent verdict and change it reviewed.
+- **Findings**: findings by severity, with `file:line`, what is wrong and fix direction.
+- **Triage**: subagent triage table, one row per finding: fix by `auto` or `human`, pros and cons.
+- **Pending**: what subagent could not review, and question of which findings to fix.
 
 ## Limits
 
-- Never edit a file of the project: the report file is the only file you write.
-- Relay the findings of the subagent as they are: add none of your own and drop none.
+- Never edit a project file: report file is only file you write.
+- Relay subagent findings as they are: add none of your own, drop none.
 
 ## How to operate
 
@@ -44,18 +45,18 @@ Copy this checklist and track your progress:
 
 ```text
 Review progress:
-- [ ] Step 1: Resolve the change (see `Input`); when `git status` and the diff show nothing, tell the user and stop.
-- [ ] Step 2: Launch `reviewer` with the prompt (see `Prompt`) and wait for its report.
-- [ ] Step 3: Relay the report (see `Output`).
-- [ ] Step 4: Write the report to its file from `template.md` (see `Report file`).
-- [ ] Step 5: Stop and return control to the user.
+- [ ] Step 1: Resolve change (see `Input`); `git status` and diff show nothing: tell user, stop.
+- [ ] Step 2: Launch `reviewer` with prompt (see `Prompt`), wait for its report.
+- [ ] Step 3: Relay report (see `Output`).
+- [ ] Step 4: Write report to its file from `template.md` (see `Report file`).
+- [ ] Step 5: Stop, return control to user.
 ```
 
 ## References
 
 ### Prompt
 
-Send the subagent this block, in the language of the session:
+Send subagent this block, in language of session:
 
 ```text
 Change: <range or files, or "the current change">
@@ -64,13 +65,13 @@ Rules: <the path of the folder of rules, or "none" when it does not exist>
 
 ### Report file
 
-Path: a file of the folder of reports, `<reports>`.
-Name it as the project names its reports: the convention of `AGENTS.md`, of `CLAUDE.md` or of the reports there.
-Without one, name it `<reports>/<date>-review-<name>.md`, where `<date>` is today as `YYYY-MM-DD`.
-`<name>` is the current branch in kebab-case.
-On the base branch, `<name>` is short kebab-case English from what the change does.
-When the file exists, add a numeric suffix (`-2`) instead of overwriting it.
+Path: file in reports folder, `<reports>`.
+Name it per project convention: `AGENTS.md`, `CLAUDE.md` or existing reports.
+None: `<reports>/<date>-review-<name>.md`, `<date>` today as `YYYY-MM-DD`.
+`<name>`: current branch in kebab-case.
+On base branch: `<name>` is short kebab-case English from what change does.
+File exists: add numeric suffix (`-2`), never overwrite.
 
-- Fill `template.md`: its sections in its order, every `<...>` replaced, from the report of the subagent.
-- Write it in the language of the docs of the repository, English when there are none.
-- One sentence per line, each line at most 120 characters, with no tables.
+- Fill `template.md`: its sections in order, every `<...>` replaced, from subagent report.
+- Write in language of repository docs; none: English.
+- One sentence per line, each line at most 120 characters, no tables.

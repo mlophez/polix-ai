@@ -1,11 +1,11 @@
 # Journeys and criteria by example
 
-Each example shows one kind of journey of `Journeys`, then a criterion that checks journeys.
-The systems are invented: write the journeys of the plan from its request, its interview and its code.
+Each example: one kind of `Journeys` journey, then criterion that checks journeys.
+Systems invented: write plan journeys from its request, interview and code.
 
 ## A request and its exact response
 
-The request and the body are part of the contract, so each is the literal of its step, and the body is `exactly`.
+Request and body are part of contract: each is literal of its step; body is `exactly`.
 
 ````markdown
 #### CUJ-01: A customer checks the status of a claim
@@ -47,7 +47,7 @@ As a customer, I want to see where my claim stands, so that I know when to expec
 
 ## An error, with the state left unchanged
 
-A rejected input names its error and, with `But`, what it must not touch.
+Rejected input names its error and, with `But`, what it must not touch.
 
 ````markdown
 #### CUJ-02: An export with an invalid date is rejected
@@ -80,8 +80,8 @@ As an accountant, I want a wrong date rejected at once, so that I never get a pa
 
 ## A family of errors of one input
 
-Each way the input can be wrong has its own message, so the journey has one step per case, each with its literal.
-One journey holds the family: never one journey per message, nor a message only in `Interface`.
+Each way input can be wrong has own message: journey has one step per case, each with its literal.
+One journey holds family: never one journey per message, nor message only in `Interface`.
 
 ````markdown
 #### CUJ-07: An export folder that is not valid is rejected
@@ -126,7 +126,7 @@ As an accountant, I want a wrong export folder rejected with its reason, so that
 - No file is written in any run.
 ````
 
-The criterion of the family names the journey once, and its test runs every case:
+Family criterion names journey once; its test runs every case:
 
 ```markdown
 #### AC-04: An export folder that is not valid is rejected with its message
@@ -141,7 +141,7 @@ The criterion of the family names the journey once, and its test runs every case
 
 ## An output checked in part, with a value that changes
 
-Only the lines the criteria check go in the literal, and the value of each run is a `<variable>`.
+Only lines criteria check go in literal; value of each run is `<variable>`.
 
 ````markdown
 #### CUJ-03: An export of a month writes one row per invoice
@@ -177,7 +177,7 @@ As an accountant, I want the invoices of a month in one file, so that I can load
 
 ## An internal contract, with code as the actor
 
-The caller is a module, and the contract is a stored format: it goes to `Interface` like any public one.
+Caller is module, contract is stored format: goes to `Interface` like any public one.
 
 ````markdown
 #### CUJ-04: The loader upgrades a state file of version 1
@@ -215,7 +215,7 @@ As the application, I want an old state file upgraded on load, so that a session
 
 ## A journey that names a literal of another
 
-The same data in a second journey names the literal by its id, never copies it.
+Same data in second journey: name literal by id, never copy it.
 
 ```markdown
 #### CUJ-06: An export retried with the same invalid date is rejected again
@@ -243,8 +243,8 @@ As an accountant, I want a retry with the same wrong date rejected the same way,
 
 ## A refactor that keeps a behaviour
 
-Nothing new is visible: `Outcome` says the behaviour stays the same, and its journeys hold what exists.
-Its `Interface` gives the structure after the change: the packages, their dependencies and the internal contracts.
+Nothing new visible: `Outcome` says behaviour stays same; its journeys hold what exists.
+Its `Interface` gives structure after change: packages, their dependencies, internal contracts.
 
 ```markdown
 #### CUJ-05: An export of a month still writes the same file
@@ -270,8 +270,8 @@ As an accountant, I want the monthly export unchanged by the split, so that my l
 - None.
 ```
 
-Its criteria run the `Kept` tests, which pass on the base version too, and a structural one has its own check.
-The `Differential` of the task compares the outputs with the base version; a `Verify` never names it.
+Its criteria run `Kept` tests, which pass on base version too; structural one has own check.
+Task `Differential` compares outputs with base version; `Verify` never names it.
 
 ```markdown
 #### AC-02: The export keeps its output
@@ -293,8 +293,8 @@ The `Differential` of the task compares the outputs with the base version; a `Ve
 
 ## A criterion that checks journeys
 
-The requirement is one EARS sentence of the general rule, and its journeys are the cases that show it.
-It names the journeys and their literals, never their values again.
+Requirement: one EARS sentence of general rule; its journeys are cases that show it.
+Name journeys and their literals, never their values again.
 
 ```markdown
 #### AC-01: An invalid date is rejected without writing

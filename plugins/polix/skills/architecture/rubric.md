@@ -1,204 +1,200 @@
 # Rubric of the architecture
 
-A dimension gets the level whose description it meets whole; levels 4 and 2 sit between their neighbours.
+Dimension gets level whose description it meets whole; levels 4 and 2 sit between their neighbours.
 
 ## Graph metrics
 
-Build the graph of the imports between the modules of the whole repository, even when the scope is smaller.
+Build import graph between modules of whole repository, even when scope is smaller.
 
-- Use the tool of the language when it is installed, such as `go list -f '{{.ImportPath}} {{join .Imports " "}}' ./...`,
+- Use language tool when installed, such as `go list -f '{{.ImportPath}} {{join .Imports " "}}' ./...`,
   `npx --no-install madge --json <src>` or `cargo metadata`.
-- Without one, search the import statements with `rg` and mark every metric `approximate`.
-- Keep only the edges between modules of the repository; count the external dependencies apart, per module.
+- None: search import statements with `rg`, mark every metric `approximate`.
+- Keep only edges between modules of repository; count external dependencies apart, per module.
 
 Compute:
 
-- **Fan-in** and **fan-out** of each module: the modules that import it and the modules it imports.
+- **Fan-in** and **fan-out** of each module: modules that import it and modules it imports.
 - **Instability** of each module: fan-out / (fan-in + fan-out), from 0 (stable) to 1 (volatile).
-- **Cycles**: each cycle of the graph, with its modules.
+- **Cycles**: each cycle of graph, with its modules.
 - **Inverted edges**: each edge from a module to another more unstable than it.
-- **External reach**: for each external dependency (framework, driver, SDK, client), the modules that import it.
+- **External reach**: per external dependency (framework, driver, SDK, client), modules that import it.
 
 ## History metrics
 
-Sample the last 500 commits without merges of the current branch:
+Sample last 500 commits without merges of current branch:
 `git log --no-merges -n 500 --name-only --format='commit %h %s'`.
-Leave out the commits that touch more than 50 files, such as renames and formatting.
-With fewer than 30 commits left, skip these metrics and say so in `Pending`.
+Leave out commits touching more than 50 files, such as renames and formatting.
+Fewer than 30 commits left: skip these metrics, say so in `Pending`.
 
-- **Churn**: the commits that touch each file.
-- **Hotspots**: the files ranked high both by churn and by lines.
-- **Co-change**: the pairs of modules changed in the same commit at least 5 times, and which of them import neither
-  the other.
-- **Spread**: the median and the 90th percentile of the modules touched per commit that adds a behaviour.
-- **Fix concentration**: the files touched most by the commits whose subject starts with `fix`, `revert` or
-  `hotfix`, in any case, and the commits that touch each of them.
+- **Churn**: commits touching each file.
+- **Hotspots**: files ranked high both by churn and by lines.
+- **Co-change**: pairs of modules changed in same commit at least 5 times, and which import neither other.
+- **Spread**: median and 90th percentile of modules touched per commit that adds a behaviour.
+- **Fix concentration**: files touched most by commits whose subject starts with `fix`, `revert` or `hotfix`, in any
+  case, and commits touching each.
 
 ## Cohesion
 
-Each module has one responsibility, and what changes together lives together.
+Each module has one responsibility; what changes together lives together.
 
-- Metrics: lines and files per module, the hotspots, the share of commits of a module that change only that module.
+- Metrics: lines and files per module, hotspots, share of commits of a module that change only that module.
 - Questions: can each module be named by one responsibility, without "and"?
-  Are there grab-bag modules (`utils`, `common`, `helpers`, `misc`) that grow?
-  Do the files of a module use each other, or only share a folder?
-- 5: every module has one responsibility one can name, with no grab-bag, and its changes stay inside it.
+  Grab-bag modules (`utils`, `common`, `helpers`, `misc`) that grow?
+  Do files of a module use each other, or only share a folder?
+- 5: every module has one nameable responsibility, no grab-bag, changes stay inside it.
 - 3: several modules mix responsibilities, or a grab-bag module keeps growing.
-- 1: no module has a responsibility one can name, or one god module holds most of the logic.
+- 1: no module has nameable responsibility, or one god module holds most logic.
 
 ## Coupling
 
-Modules depend on few others, through narrow and explicit contracts.
+Modules depend on few others, through narrow, explicit contracts.
 
-- Metrics: fan-out per module (median and highest), edges per module, co-change pairs without an import, the size
-  of the interfaces and types that cross modules, the shared mutable state.
-- Questions: does a module reach the internals of another?
-  Does a change of one module force changes in others that do not import it (hidden coupling)?
-  Is there global or shared mutable state?
-- 5: low fan-out everywhere, narrow contracts, no hidden coupling and no shared mutable state.
+- Metrics: fan-out per module (median and highest), edges per module, co-change pairs without import, size of
+  interfaces and types crossing modules, shared mutable state.
+- Questions: does a module reach internals of another?
+  Does change of one module force changes in others that do not import it (hidden coupling)?
+  Global or shared mutable state?
+- 5: low fan-out everywhere, narrow contracts, no hidden coupling, no shared mutable state.
 - 3: some modules with high fan-out or wide contracts, or a few pairs with hidden coupling.
 - 1: most modules depend on most others, or modules share mutable state and change together.
 
 ## Growth
 
-A new behaviour is new code in one place, not changes spread across the code.
+New behaviour: new code in one place, not changes spread across code.
 
-- Metrics: the spread of the commits that add a behaviour, the hotspots, the files that change in most of them.
-- Questions: what must change to add one more case of the main concept (a command, an endpoint, a provider)?
-  Is there a switch over kinds, a registry or a central file that every new case edits?
-- 5: a new case is a new module or file plus one line of wiring, and the spread stays at one or two modules.
-- 3: a new case edits a few known places, such as a switch or a registry, beside its own code.
-- 1: a new case edits many modules (shotgun surgery), and the hotspots are where every change collides.
+- Metrics: spread of commits that add a behaviour, hotspots, files changing in most of them.
+- Questions: what must change to add one more case of main concept (command, endpoint, provider)?
+  Switch over kinds, registry or central file every new case edits?
+- 5: new case is new module or file plus one line of wiring; spread stays at one or two modules.
+- 3: new case edits a few known places, such as switch or registry, beside its own code.
+- 1: new case edits many modules (shotgun surgery); hotspots are where every change collides.
 
 ## Replaceability
 
-A piece can be swapped (an adapter, an external dependency, a module) without changing the others.
+Piece can be swapped (adapter, external dependency, module) without changing others.
 
-- Metrics: the external reach of each external dependency, the boundaries with an interface the consumer owns.
-- Questions: how many modules change to replace the database, the framework, a provider or the transport?
-  Do the types of a framework or an SDK leak into the domain?
-  Could a module be swapped by another implementation of the same contract without editing its callers?
-- 5: each external dependency lives in one adapter behind a contract its consumer owns, and the domain never sees it.
-- 3: the main dependencies sit behind contracts, but some leak their types or are imported by several modules.
-- 1: the external dependencies are imported across the code, and the domain is built on their types.
+- Metrics: external reach of each external dependency, boundaries with an interface consumer owns.
+- Questions: how many modules change to replace database, framework, provider or transport?
+  Do framework or SDK types leak into domain?
+  Could a module be swapped by another implementation of same contract without editing callers?
+- 5: each external dependency lives in one adapter behind contract its consumer owns; domain never sees it.
+- 3: main dependencies sit behind contracts, but some leak types or are imported by several modules.
+- 1: external dependencies imported across code; domain built on their types.
 
 ## Dependencies
 
-The dependencies point one way: no cycles, and the stable and abstract never depend on the volatile and concrete.
+Dependencies point one way: no cycles; stable and abstract never depend on volatile and concrete.
 
-- Metrics: the cycles, the instability of each module, the inverted edges, the edges from the domain to the
-  infrastructure (IO, frameworks, transport).
-- Questions: does the core of the domain import infrastructure?
-  Do the stable modules, with the highest fan-in, depend on volatile ones?
-- 5: no cycles, no inverted edges, and the domain imports no infrastructure.
-- 3: no cycles, but some inverted edges or some imports of infrastructure from the domain.
-- 1: cycles between modules, or the domain depends on the infrastructure throughout.
+- Metrics: cycles, instability of each module, inverted edges, edges from domain to infrastructure (IO, frameworks,
+  transport).
+- Questions: does domain core import infrastructure?
+  Do stable modules, highest fan-in, depend on volatile ones?
+- 5: no cycles, no inverted edges, domain imports no infrastructure.
+- 3: no cycles, but some inverted edges or some infrastructure imports from domain.
+- 1: cycles between modules, or domain depends on infrastructure throughout.
 
 ## Conformance
 
-The code does what the declared architecture says, and checks enforce it.
+Code does what declared architecture says; checks enforce it.
 
-- Metrics: the constraints declared, those a test or a linter enforces, and the violations found.
-- Questions: does each layer, module and allowed dependency of the docs match the code?
-  Which constraints rely only on the reviewers?
-- Challenge the declared architecture itself, each finding with the constraint or rule it names:
-  - A constraint that protects nothing: breaking it would harm no dimension.
-  - A constraint that costs more than it protects: it forces detours, such as layers that only forward or copies.
-  - Two constraints that contradict each other, or one the code bypasses because it is impractical.
-- `unscored` when nothing declares the architecture: its first recommendation, of high priority, is to declare the
-  layers and the allowed dependencies and to check them with tests or linters.
-- 5: the code matches every declared constraint, and tests or linters enforce the main ones.
-- 3: the code matches most constraints, but some are enforced by nothing, or the docs are out of date.
-- 1: the code contradicts the declared architecture in several places.
+- Metrics: constraints declared, those a test or linter enforces, violations found.
+- Questions: does each layer, module and allowed dependency of docs match code?
+  Which constraints rely only on reviewers?
+- Challenge declared architecture itself, each finding with constraint or rule it names:
+  - Constraint that protects nothing: breaking it would harm no dimension.
+  - Constraint that costs more than it protects: forces detours, such as forward-only layers or copies.
+  - Two constraints that contradict each other, or one code bypasses because impractical.
+- `unscored` when nothing declares architecture: first recommendation, high priority: declare layers and allowed
+  dependencies, check them with tests or linters.
+- 5: code matches every declared constraint; tests or linters enforce main ones.
+- 3: code matches most constraints, but some enforced by nothing, or docs out of date.
+- 1: code contradicts declared architecture in several places.
 
 ## Testability
 
-The logic can be tested alone, fast, without the outside world.
+Logic testable alone, fast, without outside world.
 
-- Metrics: the test files per module, the modules without tests, the tests that need a network, a real clock, a
-  database or the real file system, the size of the fakes.
-- Questions: is the logic pure, with the effects at the edges?
-  Can each collaborator be replaced in a test through a seam (an interface, a function, a parameter)?
-  Is the architecture itself tested?
-- 5: a pure core tested without fakes, seams at every effect, and every module of logic with tests.
+- Metrics: test files per module, modules without tests, tests needing network, real clock, database or real file
+  system, size of fakes.
+- Questions: is logic pure, effects at edges?
+  Can each collaborator be replaced in a test through a seam (interface, function, parameter)?
+  Is architecture itself tested?
+- 5: pure core tested without fakes, seams at every effect, every logic module with tests.
 - 3: most modules tested, but some logic mixed with effects, or large fakes to test it.
-- 1: the logic needs the real outside world to run, or most modules have no tests.
+- 1: logic needs real outside world to run, or most modules have no tests.
 
 ## Simplicity
 
-No more structure than the problem needs.
+No more structure than problem needs.
 
-- Metrics: interfaces with a single implementation and no double in the tests (leave out the contracts at a
-  boundary), layers that only forward calls, modules nothing imports that are no entry point.
+- Metrics: interfaces with single implementation and no test double (leave out contracts at a boundary),
+  forward-only layers, modules nothing imports that are no entry point.
 - Questions: does each abstraction serve a second implementation, a test or a boundary?
-  How many hops does a call take from the entry to the logic?
-  Is there configuration, generality or extension points nothing uses?
-- 5: every abstraction serves a second implementation, a test or a boundary, and no layer only forwards.
-- 3: some abstractions or layers nothing needs, which add hops but do not hide the logic.
-- 1: the indirection hides the logic: layers that only forward, generality nothing uses, dead modules.
+  How many hops from entry to logic?
+  Configuration, generality or extension points nothing uses?
+- 5: every abstraction serves a second implementation, a test or a boundary; no layer only forwards.
+- 3: some abstractions or layers nothing needs, adding hops but not hiding logic.
+- 1: indirection hides logic: forward-only layers, unused generality, dead modules.
 
 ## Agent safety
 
-An agent that edits the code learns every invariant from the files it touches, and a check fails when it breaks one.
+Agent editing code learns every invariant from files it touches; a check fails when it breaks one.
 
-- Metrics: the agent traps found and the share with a mechanical guard, the unmodeled cases, the declared conventions
-  no check enforces, the fix concentration, the co-change pairs without an import.
-- Questions: can an agent learn every invariant of a change from the files it edits, or does one live elsewhere?
-  Does a new case need an edit in a second place nothing checks, such as a registry, a list, a doc or a string?
-  Are the contracts between modules typed and checked, or strings and conventions?
-  Does each failure, platform and concurrent run the system meets have a module that handles it?
-  When an agent breaks a declared convention, does a test or a linter fail?
-- 5: every invariant is local or checked, every convention has a mechanical guard, no case is unmodeled, and the
-  fixes do not concentrate.
-- 3: the main constraints have a check, but some conventions or paired edits rely on reading, or some cases have no
-  module that handles them.
-- 1: most conventions rely on reading, the invariants spread across files with no check, and the history fixes the
-  same files again and again.
+- Metrics: agent traps found and share with mechanical guard, unmodeled cases, declared conventions no check
+  enforces, fix concentration, co-change pairs without import.
+- Questions: can agent learn every invariant of a change from files it edits, or does one live elsewhere?
+  Does new case need edit in a second place nothing checks, such as registry, list, doc or string?
+  Are contracts between modules typed and checked, or strings and conventions?
+  Does each failure, platform and concurrent run system meets have a module that handles it?
+  Agent breaks declared convention: does a test or linter fail?
+- 5: every invariant local or checked, every convention has mechanical guard, no case unmodeled, fixes do not
+  concentrate.
+- 3: main constraints have a check, but some conventions or paired edits rely on reading, or some cases have no
+  module handling them.
+- 1: most conventions rely on reading, invariants spread across files with no check, history fixes same files again
+  and again.
 
 ## Agent traps
 
-A trap is a place where an agent that edits the code will likely err and no check catches it.
-Look for these kinds, in the scope and in the modules it imports:
+Trap: place where agent editing code will likely err and no check catches it.
+Look for these kinds, in scope and in modules it imports:
 
-- **Non-local invariant**: a rule of a module that holds only because another file, far from it, keeps it.
-- **Paired edit**: a change that is right only when a second place changes too, such as a registry, a switch, a
-  list of names, a doc, a fixture or a generated file.
-- **Implicit convention**: a naming, layout or ordering rule that only the existing code shows, and no doc or check
-  states.
-- **Stringly contract**: modules that agree on a key, a path, a format or a message by literal strings, with no type
-  nor test that ties both ends.
-- **Misleading example**: two ways to do one thing, a deprecated pattern still in use, or a name that says other than
-  the code does; an agent copies the nearest example.
-- **Silent default**: a fallback, a zero value or a swallowed error that turns a wrong edit into wrong behaviour
-  instead of a failure.
-- **Hand-edited generated code**: generated or vendored files nothing marks, which an agent edits instead of their
-  source.
+- **Non-local invariant**: rule of a module that holds only because another file, far from it, keeps it.
+- **Paired edit**: change right only when a second place changes too, such as registry, switch, list of names, doc,
+  fixture or generated file.
+- **Implicit convention**: naming, layout or ordering rule only existing code shows; no doc or check states it.
+- **Stringly contract**: modules agree on key, path, format or message by literal strings, no type nor test tying
+  both ends.
+- **Misleading example**: two ways to do one thing, deprecated pattern still in use, or name saying other than code
+  does; agent copies nearest example.
+- **Silent default**: fallback, zero value or swallowed error turning wrong edit into wrong behaviour instead of
+  failure.
+- **Hand-edited generated code**: generated or vendored files nothing marks; agent edits them instead of source.
 
-Each trap rests on the code at `file:line`, a declared constraint, and when the history has one, a commit of the fix
-concentration or a co-change pair that confirms it.
+Each trap rests on code at `file:line`, a declared constraint, and, when history has one, a commit of fix
+concentration or co-change pair confirming it.
 
 ## Unmodeled cases
 
-An unmodeled case is a case the system meets and no module of the architecture has a place to handle.
+Unmodeled case: case system meets and no module of architecture has a place to handle.
 Look for these families:
 
-- **Partial failure**: a run that stops between two steps that change state, files or the outside world.
-- **Failing dependency**: a command, network call, file or service that fails, times out or answers late.
-- **Platform**: another operating system, architecture, shell, encoding or version of a tool the code assumes.
-- **Concurrency**: two runs at once, a retry, or a run that starts while another holds the state.
-- **Old state**: data, configuration or files of an older version, or missing, that reach the new code.
-- **Boundary of a contract**: an input that crosses modules empty, too large or malformed, with no module that owns
-  its validation.
+- **Partial failure**: run stopping between two steps that change state, files or outside world.
+- **Failing dependency**: command, network call, file or service that fails, times out or answers late.
+- **Platform**: another operating system, architecture, shell, encoding or tool version code assumes.
+- **Concurrency**: two runs at once, a retry, or run starting while another holds state.
+- **Old state**: data, configuration or files of older version, or missing, reaching new code.
+- **Boundary of a contract**: input crossing modules empty, too large or malformed, no module owning its validation.
 
-Name the module that should handle the case and why none does today.
+Name module that should handle case and why none does today.
 
 ## Guards
 
-Each trap and unmodeled case proposes the first guard of this order that is viable:
+Each trap and unmodeled case proposes first viable guard in this order:
 
-1. A test or a linter that fails when the error happens, such as an architecture test or a dependency rule.
-2. A rule of the folder of rules with a check that runs it.
-3. A rule of the folder of rules without a check.
-4. A note in the instructions of the agents, such as `AGENTS.md` or `CLAUDE.md`.
+1. Test or linter that fails when error happens, such as architecture test or dependency rule.
+2. Rule of rules folder with a check that runs it.
+3. Rule of rules folder without a check.
+4. Note in agent instructions, such as `AGENTS.md` or `CLAUDE.md`.
 
-When only a note is viable, mark the finding `no mechanical guard`.
+Only a note viable: mark finding `no mechanical guard`.

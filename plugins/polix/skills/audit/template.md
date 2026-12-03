@@ -1,12 +1,12 @@
 # Audit of <scope>
 
-<The date as YYYY-MM-DD.
-The base: `git rev-parse --short HEAD`, the branch and whether the working tree had uncommitted changes.
-The areas and their auditors, and what was out of scope.>
+<Date as YYYY-MM-DD.
+Base: `git rev-parse --short HEAD`, branch, and whether working tree had uncommitted changes.
+Areas and their auditors, and what was out of scope.>
 
 ## Summary
 
-<The scope, the areas and their auditors, the findings per severity and the three that matter most.>
+<Scope, areas and their auditors, findings per severity, three that matter most.>
 
 ## Findings
 
@@ -18,12 +18,12 @@ The areas and their auditors, and what was out of scope.>
 
 ## Checks
 
-<The checks run, by the auditor that ran them, and their result.>
+<Checks run, by auditor that ran them, and result.>
 
 ## Coverage
 
-<What was read whole, and what was only skimmed or skipped, joined from every auditor.>
+<What was read whole, what only skimmed or skipped, joined from every auditor.>
 
 ## Pending
 
-<What could not be audited and why, and the question of which findings to fix.>
+<What could not be audited and why, and question of which findings to fix.>

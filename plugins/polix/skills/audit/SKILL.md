@@ -1,9 +1,9 @@
 ---
 name: audit
 description: >
-  Audits the repository, or part of it, for bugs, flaws and inconsistencies with auditor subagents in parallel.
-  It merges their reports into one ranked by severity, saves it in the folder of reports and fixes nothing.
-  It runs only when the user asks for it.
+  Audits repository, or part of it, for bugs, flaws and inconsistencies with auditor subagents in parallel.
+  Merges their reports into one ranked by severity, saves it in reports folder, fixes nothing.
+  Runs only when user asks for it.
 user-invocable: true
 disable-model-invocation: true
 argument-hint: "[paths and an optional focus, e.g. internal/app/setup security; empty for the whole repository]"
@@ -11,36 +11,35 @@ argument-hint: "[paths and an optional focus, e.g. internal/app/setup security; 
 
 # Auditing
 
-The folders of reports and rules are those the project names in `AGENTS.md`, `CLAUDE.md` or the session.
-Without one, they are `ai/reports/` and `ai/rules/` below the root.
+Reports and rules folders: those project names in `AGENTS.md`, `CLAUDE.md` or session.
+None named: `ai/reports/` and `ai/rules/` below root.
 
 ## Requirements
 
-- The subagent `auditor`, as `<plugin>:auditor` when a plugin provides it.
-  Without it, as in Codex, read `../../agents/auditor.md` next to this skill and follow it yourself for each area.
-- The template of the report, `template.md` next to this skill.
-  Without it, stop and tell the user.
+- Subagent `auditor`, as `<plugin>:auditor` when a plugin provides it.
+  Missing, as in Codex: read `../../agents/auditor.md` next to this skill, follow it yourself for each area.
+- Report template, `template.md` next to this skill.
+  Missing: stop, tell user.
 
 ## Input
 
-- **Scope**: the paths or areas from the arguments.
-  Without them, the whole repository.
-- **Focus**: the kinds of finding from the arguments: bug, security, robustness, inconsistency, dead or stale, tests.
-  Without them, all.
+- **Scope**: paths or areas from arguments.
+  None: whole repository.
+- **Focus**: kinds of finding from arguments: bug, security, robustness, inconsistency, dead or stale, tests.
+  None: all.
 
 ## Output
 
-- **Report**: the path of the report file.
-- **Summary**: the scope, the areas and their auditors, the findings per severity and the three that matter most.
-- **Findings**: each as severity, category, confidence, `file:line`, what is wrong, the evidence, the impact and the
-  fix direction.
-- **Checks**: the checks run and their result.
-- **Coverage**: what was read whole, and what was only skimmed or skipped.
-- **Pending**: what could not be audited and why, and the question of which findings to fix.
+- **Report**: path of report file.
+- **Summary**: scope, areas and their auditors, findings per severity, three that matter most.
+- **Findings**: each as severity, category, confidence, `file:line`, what is wrong, evidence, impact and fix direction.
+- **Checks**: checks run and their result.
+- **Coverage**: what was read whole, what only skimmed or skipped.
+- **Pending**: what could not be audited and why, and question of which findings to fix.
 
 ## Limits
 
-- Never edit a file of the project: the report file is the only file you write.
+- Never edit a project file: report file is only file you write.
 - Add no findings of your own; drop only duplicates.
 
 ## How to operate
@@ -49,30 +48,30 @@ Copy this checklist and track your progress:
 
 ```text
 Audit progress:
-- [ ] Step 1: Resolve the scope and the focus (see `Input`).
-- [ ] Step 2: Split the scope into areas (see `Areas`) and show them to the user in one line each.
-- [ ] Step 3: Launch one `auditor` per area in a single message (see `Prompt`) and wait for every report.
-- [ ] Step 4: Relaunch once each auditor that failed or returned no report; report it in `Pending` if it fails again.
-- [ ] Step 5: Merge the reports (see `Merge`).
-- [ ] Step 6: Write the merged report to its file from `template.md` (see `Report file`).
-- [ ] Step 7: Relay the merged report and the path of its file (see `Output`).
-- [ ] Step 8: Stop and return control to the user.
+- [ ] Step 1: Resolve scope and focus (see `Input`).
+- [ ] Step 2: Split scope into areas (see `Areas`), show them to user, one line each.
+- [ ] Step 3: Launch one `auditor` per area in a single message (see `Prompt`), wait for every report.
+- [ ] Step 4: Relaunch once each auditor that failed or returned no report; fails again: report it in `Pending`.
+- [ ] Step 5: Merge reports (see `Merge`).
+- [ ] Step 6: Write merged report to its file from `template.md` (see `Report file`).
+- [ ] Step 7: Relay merged report and path of its file (see `Output`).
+- [ ] Step 8: Stop, return control to user.
 ```
 
 ## References
 
 ### Areas
 
-- List the files with `git ls-files` and leave out vendored, generated, lock and binary files.
-- Split the code by its top-level units: packages, modules, services or apps.
-- Group small units so every area has a similar number of lines (`wc -l`).
-- Add one area for the docs: README, docs/, examples and config schemas, with the focus `inconsistency`.
-- When the scope is under about 2000 lines or a single unit, audit it with one auditor.
-- Make at most 6 areas, and give each a part of the scope no other area has.
+- List files with `git ls-files`; leave out vendored, generated, lock and binary files.
+- Split code by top-level units: packages, modules, services or apps.
+- Group small units so every area has similar line count (`wc -l`).
+- Add one area for docs: README, docs/, examples and config schemas, focus `inconsistency`.
+- Scope under about 2000 lines or single unit: one auditor.
+- At most 6 areas; each gets part of scope no other area has.
 
 ### Prompt
 
-Send each auditor this block, in the language of the session:
+Send each auditor this block, in language of session:
 
 ```text
 Scope: <the paths of its area>
@@ -83,19 +82,19 @@ Rules: <the path of the folder of rules, or "none" when it does not exist>
 
 ### Merge
 
-- Merge findings with the same root cause, keeping every `file:line` and the highest severity.
-- Sort by severity, then by confidence (`confirmed` before `likely`).
-- Take the checks from the auditor that ran them.
-- Join the coverage and the pending of every auditor.
+- Merge findings with same root cause, keep every `file:line` and highest severity.
+- Sort by severity, then confidence (`confirmed` before `likely`).
+- Take checks from auditor that ran them.
+- Join coverage and pending of every auditor.
 
 ### Report file
 
-Path: a file of the folder of reports, `<reports>`.
-Name it as the project names its reports: the convention of `AGENTS.md`, of `CLAUDE.md` or of the reports there.
-Without one, name it `<reports>/<date>-audit-<name>.md`, where `<date>` is today as `YYYY-MM-DD`.
-`<name>` is short kebab-case English from the scope and the focus (`repository` for the whole one).
-When the file exists, add a numeric suffix (`-2`) instead of overwriting it.
+Path: file in reports folder, `<reports>`.
+Name it per project convention: `AGENTS.md`, `CLAUDE.md` or existing reports.
+None: `<reports>/<date>-audit-<name>.md`, `<date>` today as `YYYY-MM-DD`.
+`<name>`: short kebab-case English from scope and focus (`repository` for whole one).
+File exists: add numeric suffix (`-2`), never overwrite.
 
-- Fill `template.md`: its sections in its order, every `<...>` replaced.
-- Write it in the language of the docs of the repository, English when there are none.
-- One sentence per line, each line at most 120 characters, with no tables.
+- Fill `template.md`: its sections in order, every `<...>` replaced.
+- Write in language of repository docs; none: English.
+- One sentence per line, each line at most 120 characters, no tables.

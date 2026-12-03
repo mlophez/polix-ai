@@ -1,9 +1,8 @@
 # Question template
 
-Ask every question to the user as text, one per message, with this template, and wait for the answer.
-Write every word in the language of the session, the labels too; only the names of the code, commands and
-literals keep their spelling.
-Never use `AskUserQuestion` nor any dialog of the agent.
+Ask each question as text, one per message, with this template; wait for answer.
+Write every word in session language, labels too; only names of code, commands and literals keep their spelling.
+Never use `AskUserQuestion` nor any agent dialog.
 
 ```markdown
 > # `[Q<n> OF <total>]` `[WHAT|HOW]` <TITLE OF THE DECISION>
@@ -33,8 +32,8 @@ Never use `AskUserQuestion` nor any dialog of the agent.
 
 ## Rules
 
-- Every line of the question starts with `>`; titles are `#` headers inside the quote. Never indent with spaces.
-- `<total>` is the estimate of open decisions, with `~` while it may grow.
-- Two to four options, the recommended first; one `Pro`, one `Con` and one `Cost` line each.
-- `yes` takes the recommended option, a letter takes that one, any other text is recorded as given.
-- The whole question fits in one screen; an unanswered question is asked again, never filled with a default.
+- Every line of question starts with `>`; titles are `#` headers inside quote. Never indent with spaces.
+- `<total>`: estimate of open decisions, with `~` while it may grow.
+- Two to four options, recommended first; one `Pro`, one `Con`, one `Cost` line each.
+- `yes` takes recommended option, letter takes that one, other text recorded as given.
+- Whole question fits one screen; unanswered question: ask again, never fill with default.
