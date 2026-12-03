@@ -109,7 +109,7 @@ func Command() *cobra.Command {
 			"support is not implemented in this release and the setup is untested.\n\n" +
 			"--skills: for the user, the plugin polix, with skills (/polix:workflow, /polix:rule, /polix:risk,\n" +
 			"/polix:doctor, /polix:initialize, /polix:task, /polix:think, /polix:grill-me,\n" +
-			"/polix:spec, /polix:build, /polix:build-with-agents, /polix:review, /polix:audit, /polix:architecture, /polix:synthesize, /polix:simplify,\n" +
+			"/polix:spec, /polix:build, /polix:build-with-agents, /polix:review, /polix:audit, /polix:architecture, /polix:synthesize,\n" +
 			"/polix:improving-agent-context,\n" +
 			"/polix:writing-skills,\n" +
 			"/polix:writing-agents)\n" +

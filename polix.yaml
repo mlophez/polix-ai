@@ -42,9 +42,6 @@ guardrails:
     - pattern: code-review
       reason: Use polix:review.
 
-    - pattern: ":simplify"
-      reason: Use polix:simplify.
-
   format_on_edit:
     - run: golangci-lint fmt {path}
       path: "*.go"

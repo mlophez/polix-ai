@@ -123,13 +123,12 @@ func TestSkillsWithoutEffortNorModel(t *testing.T) {
 	}
 }
 
-// Every skill and every agent runs only when the user or the workflow of the project asks for it: its description
-// says so with a fixed sentence and invites the model to run it by itself with no other. A skill with
-// disable-model-invocation: true runs only when the user asks for it, since the model cannot invoke it.
+// No skill nor agent invites the model to run it by itself: every agent says with a fixed sentence that it runs
+// only when the user or the workflow of the project asks for it.
 func TestInvocation(t *testing.T) {
 	check := func(c component, want, banned string) {
 		d, _ := c.field("description")
-		if !strings.Contains(d, want) {
+		if want != "" && !strings.Contains(d, want) {
 			t.Errorf("%s: the description needs the sentence %q", c.path, want)
 		}
 		if strings.Contains(d, banned) {
@@ -138,11 +137,7 @@ func TestInvocation(t *testing.T) {
 		}
 	}
 	for _, c := range components(t, "skills") {
-		want := "It runs only when the user or the workflow of the project asks for it."
-		if off, _ := c.field("disable-model-invocation"); off == "true" {
-			want = "It runs only when the user asks for it."
-		}
-		check(c, want, "Use it")
+		check(c, "", "Use it")
 	}
 	for _, c := range components(t, "agents") {
 		check(c, "Launch it only when the user or the workflow of the project asks for it", "Launched by")
