@@ -54,6 +54,18 @@ func TestEventValidByCommand(t *testing.T) {
 	}
 }
 
+// FND-24: the epoch of the content a command left is never negative.
+func TestEventValidDerivedLeft(t *testing.T) {
+	derived := Event{Name: workflow.PreEdit, Agent: Claude, Path: "a.go", ByCommand: true, Left: 2, CommandKey: "toolu_1"}
+	if err := derived.Valid(); err != nil {
+		t.Fatalf("a derived pre_edit: %v", err)
+	}
+	derived.Left = -1
+	if derived.Valid() == nil {
+		t.Fatal("a negative epoch is valid")
+	}
+}
+
 // AC-01: an event skill needs the name of its skill, and only it carries one.
 func TestEventValidSkill(t *testing.T) {
 	if err := (Event{Name: workflow.Skill, Agent: Claude, Skill: "polix:spec"}).Valid(); err != nil {

@@ -30,6 +30,12 @@ of the events and what each one requires belong to `workflow`.
 - An event has its agent: it reads `Agent` (`an event needs its agent`).
 - Only an edit with its path is derived from a command: it reads `ByCommand`, `Name` and `Path`
   (`only an edit with its path is derived from a command`).
+- What an event says of the command it derives from comes only on a `pre_edit` made by a command: it reads `Snapshot`,
+  `Removed`, `BlocksOnly`, `Left`, `CommandKey`, `ByCommand` and `Name`
+  (`only a pre_edit derived from a command has its snapshot, removal, limit and content`).
+- The epoch of the content a command left is not negative: it reads `Left`
+  (`the epoch of the content a command left cannot be negative`).
+- Only a post_command is watched: it reads `Watched` and `Name` (`only a post_command is watched`).
 - The main session has no agent id: it reads `AgentID` and `Actor` (`the main session has no agent id`).
 - Only a start has a source: it reads `Source` and `Name` (`only a start has a source`).
 - A skill event has the name of its skill, and only it has one: it reads `Name` and `Skill`
@@ -52,6 +58,7 @@ The types are plain values with `Valid`: the operations do not call it, so the c
 - `Answer.Merge(o)`: returns the copy with `o` added: blocked when either blocks, and the reasons, contexts and
   warnings of `o` appended without repeating a text it already has.
 - `Event.Edits()`: reports whether the event is `pre_edit` or `post_edit`.
+- `Event.Watch()`: returns the copy flagged `Watched`, so only the entries of the `post_command` are left.
 - `Event.Locate(rel, inside)`: returns the copy with `Outside` set, `AbsPath` cleaned to the native form of the
   system, and `Path` set to `rel` when inside.
 

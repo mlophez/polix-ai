@@ -177,6 +177,17 @@ func (a *Adapter) Real(_ context.Context, paths []string) []string {
 	return out
 }
 
+// Link reports whether the entry at the absolute path is itself a symbolic link or an irregular entry (a junction on
+// Windows is ModeIrregular, not ModeSymlink), by Lstat, so a dangling link and a loop are links. An entry that cannot
+// be read counts as one, so nothing writes through what polix cannot tell; one that does not exist is not.
+func (a *Adapter) Link(_ context.Context, path string) bool {
+	info, err := os.Lstat(path)
+	if err != nil {
+		return !os.IsNotExist(err)
+	}
+	return info.Mode()&(os.ModeSymlink|os.ModeIrregular) != 0
+}
+
 // Foreign reports whether the absolute folder dir is inside an existing git repository other than this one.
 func (a *Adapter) Foreign(ctx context.Context, dir string) bool {
 	return a.Repo.Foreign(ctx, dir)

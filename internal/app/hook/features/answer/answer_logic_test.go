@@ -54,6 +54,7 @@ type facts struct {
 	ignored     map[string]bool   // the paths git ignores
 	reals       map[string]string // the real path of a path, when it differs from the path
 	foreign     map[string]bool   // the folders inside another git repository
+	symlinks    map[string]bool   // the absolute paths whose entry is a symbolic link
 	missing     []string          // the programs the PATH does not run
 	unset       []string          // the environment variables not set
 
@@ -230,6 +231,8 @@ func walk(t *testing.T, ev hook.Evaluation, f facts) (Output, []hook.Step) {
 			ev = ev.KnowReal(s.Real, reals)
 		case s.Foreign != "":
 			ev = ev.KnowForeign(s.Foreign, f.foreign[s.Foreign])
+		case s.Link != "":
+			ev = ev.KnowLink(s.Link, f.symlinks[s.Link])
 		case s.Programs != nil:
 			ev = ev.KnowMissing(f.missing)
 		case s.Variables != nil:

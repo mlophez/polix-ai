@@ -109,6 +109,9 @@ func (e Event) validDerived() error {
 		(!e.ByCommand || e.Name != workflow.PreEdit) {
 		return errors.New("only a pre_edit derived from a command has its snapshot, removal, limit and content")
 	}
+	if e.Left < 0 {
+		return errors.New("the epoch of the content a command left cannot be negative")
+	}
 	if e.Watched && e.Name != workflow.PostCommand {
 		return errors.New("only a post_command is watched")
 	}
@@ -138,13 +141,6 @@ func (s Subagent) Valid() error {
 		return errors.New("a subagent in flight needs its id or its type")
 	}
 	return nil
-}
-
-// Made returns the pre_edit with the epoch of the content the command left and the key of the command it derives
-// from.
-func (e Event) Made(left int, key string) Event {
-	e.Left, e.CommandKey = left, key
-	return e
 }
 
 // Watch returns the post_command with its edits derived already (Watched), so only its entries are left.

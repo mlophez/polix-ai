@@ -215,6 +215,16 @@ func (r *pass) reals(paths ...string) map[string]string {
 	return r.ev.Facts.Reals
 }
 
+// symlink reports whether the entry at the absolute path is itself a symbolic link (see hook.Step.Link).
+func (r *pass) symlink(path string) bool {
+	if link, ok := r.ev.Facts.Links[path]; ok {
+		return link
+	}
+	s := hook.Step{Link: path}
+	r.ask(s, s.Valid())
+	return false
+}
+
 // foreign reports whether the absolute folder dir is inside an existing git repository other than this one.
 func (r *pass) foreign(dir string) bool {
 	if foreign, ok := r.ev.Facts.Foreign[dir]; ok {

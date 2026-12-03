@@ -1,8 +1,6 @@
 package answer
 
 import (
-	"path/filepath"
-
 	"github.com/mlophez/polix-ai/internal/app/agent"
 	"github.com/mlophez/polix-ai/internal/app/workflow"
 )
@@ -47,19 +45,15 @@ func (r *pass) linked(pre bool) bool {
 }
 
 // link reports whether the path of the edit is a symbolic link: what a command changed is the link, and a run of
-// post_edit, a formatter, writes through it to its target, which may lie outside the repository. The path is a link
-// when its real path is not its folder's real path with its own name.
+// post_edit, a formatter, writes through it to its target, which may lie outside the repository. The entry itself
+// decides (see hook.Step.Link), never where it resolves to, so a link whose target does not exist yet, or a loop, is
+// one too. A hard link is not told apart: it is a regular file for git, and no check of it is portable.
 func (r *pass) link() bool {
 	abs := absolute(r.ev.Root, "", r.ev.Event.AbsPath)
 	if abs == "" {
 		return false
 	}
-	dir := filepath.Dir(abs)
-	reals := r.reals(abs, dir)
-	if r.waiting() {
-		return false
-	}
-	return reals[abs] != filepath.Join(reals[dir], filepath.Base(abs))
+	return r.symlink(abs)
 }
 
 // protectEdit applies the protections of an edit, which come before the entries of the workflow and before the skip

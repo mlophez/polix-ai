@@ -2337,6 +2337,36 @@ func TestContainsSkipsSymlinks(t *testing.T) {
 	expect(t, "edit with the text only behind a link", code, 0, stderr)
 }
 
+// FND-26: Link tells the entry itself: a link whose target exists, a dangling one and a loop are links, a regular
+// file, a folder and a path that does not exist are not.
+func TestAdapterLink(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("symbolic links need privileges on windows")
+	}
+	a := &Adapter{}
+	dir := t.TempDir()
+	file := filepath.Join(dir, "file.md")
+	if err := os.WriteFile(file, []byte("x\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	links := map[string]string{"ok": file, "dangling": filepath.Join(dir, "missing.md"), "loop": filepath.Join(dir, "loop")}
+	for name, target := range links {
+		if err := os.Symlink(target, filepath.Join(dir, name)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, name := range []string{"ok", "dangling", "loop"} {
+		if !a.Link(context.Background(), filepath.Join(dir, name)) {
+			t.Errorf("%s is a link", name)
+		}
+	}
+	for _, p := range []string{file, dir, filepath.Join(dir, "none")} {
+		if a.Link(context.Background(), p) {
+			t.Errorf("%s is not a link", p)
+		}
+	}
+}
+
 // The edit entries apply to the edit of an ignored file: pre_edit by its path, and post_edit with context.
 func TestIgnoredEditFiresEntries(t *testing.T) {
 	t.Run("CUJ-04 pre_edit", func(t *testing.T) {

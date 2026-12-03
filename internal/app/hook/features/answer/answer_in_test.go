@@ -43,6 +43,7 @@ type fakePort struct {
 	removed   []string        // those of trees TreeDiff gives as removed
 	refs      string          // what Refs gives
 	foreign   map[string]bool // the folders inside another git repository
+	symlinks  map[string]bool // the paths whose entry is a symbolic link
 	absent    map[string]bool // the programs the PATH does not run
 	unset     map[string]bool // the environment variables not set
 	rules     []rule.Rule
@@ -158,6 +159,8 @@ func (p *fakePort) Foreign(_ context.Context, dir string) bool {
 	p.calls = append(p.calls, "Foreign "+filepath.ToSlash(dir))
 	return p.foreign[dir]
 }
+
+func (p *fakePort) Link(_ context.Context, path string) bool { return p.symlinks[path] }
 
 func (p *fakePort) Missing(_ context.Context, programs []string) []string {
 	p.calls = append(p.calls, "Missing "+strings.Join(programs, " "))

@@ -11,7 +11,7 @@ func TestStepValid(t *testing.T) {
 	if !(Step{}).None() || (Step{}).Valid() != nil {
 		t.Fatal("the zero step is none and valid")
 	}
-	for _, s := range []Step{{Branch: true}, {Refs: true}, {Hash: true, Epoch: 2}, {Ignored: "a"}, {Real: []string{"/a"}}, {Foreign: "/a"},
+	for _, s := range []Step{{Branch: true}, {Refs: true}, {Hash: true, Epoch: 2}, {Ignored: "a"}, {Real: []string{"/a"}}, {Foreign: "/a"}, {Link: "/a"},
 		{Read: "a", Epoch: 1}, {Run: []string{"ls"}}, {Append: &state.Record{Session: "s"}},
 		{Commit: true}, {Compare: "old", Tree: "new"}, {Programs: []string{"go"}}, {Variables: []string{"A"}}, {Restore: []string{"AGENTS.md"}, Source: "old"}} {
 		if s.None() || s.Valid() != nil {

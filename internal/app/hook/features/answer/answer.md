@@ -157,7 +157,8 @@ the diff (`Diff`: the
 added and deleted lines of each file not committed yet, the same files as the changed ones), the commit just made
 (`Commit`, for `post_commit`: its diff, its short hash and its subject), whether a file matching some globs exists
 (`Files`, the globs of a `file` condition, kept in the facts as `Existing` once per call), the rules, the
-log, whether git ignores a path, the real paths of some paths, which programs the PATH does not run (`Programs`, kept
+log, whether git ignores a path, the real paths of some paths, whether the entry at a path is itself a symbolic
+link (`Link`, kept in the facts as `Links`), which programs the PATH does not run (`Programs`, kept
 in the facts as `Missing` once per call), the content of a file (of an epoch), or acts: runs
 a command, runs the checks of one or several rules (`rule.Run`, with the argv of its runner of `rules.run`), puts paths
 back as a tree holds them (`Restore` and `Source`) or appends a record to the log. A check step may decide several
@@ -466,10 +467,15 @@ The rules it follows, as before this use case:
       a command changed it (<cause>): put it back by hand`. It is logged as a `deny` of the origin of the entry,
       `guardrails.protected_files` or the entry of `on.pre_edit`, and it ends the evaluation of that event; each blocked
       path is refused on its own, the other paths stay as the command left them. A block with `once` writes its observed
-      `blocked` line first, with the hash of the content the command left, so the same command repeated on that content
-      is let through (`reminded`). The restore is not bounded.
+      `blocked` line first, with the hash of the content the command left (the epoch `agent.Event.Left`, whatever the
+      restores of the paths before it did, so every path of one command sees the same), so the same command repeated
+      on that content is let through (`reminded`); `reminded` leaves out the lines the call itself wrote, those after
+      the `watched` line of the key `agent.Event.CommandKey`, so the blocks of the other paths of the command never make
+      this one count as reminded. The restore is not bounded.
     - Once a derived `pre_edit` blocked (`hook.Facts.Blocked`), no derived `post_edit` and no entry of the `post_command`
-      is evaluated. The other verbs of a derived edit inform as context, logged as `inform`.
+      is evaluated. A derived `post_edit` of a path that is itself a symbolic link (`link`, by `hook.Step.Link`: the
+      entry decides, so a dangling link and a loop count) is skipped too, as a formatter would write through it to its
+      target, which may lie outside the root. The other verbs of a derived edit inform as context, logged as `inform`.
     - Past `maxCommandEdits` (25) paths every path still gets its `pre_edit`, flagged `BlocksOnly` so only its `block`
       entries are evaluated, and no `post_edit` follows: the AI gets one context, `A command changed <n> files, more
       than 25: polix did not evaluate them as edits, so the entries of pre_edit and post_edit did not apply to them,
@@ -566,6 +572,9 @@ fact.
   into an event line or a legacy record (`state.Record.Valid`) kept as a `state.Record`; a missing file is an empty log, a file that cannot be read is its error, and so is a session without an id,
   which names no file. The old `<git-dir>/polix/log.jsonl` is never read.
 - `Real`: the real path of each path.
+- `Link`: whether the entry at an absolute path is itself a symbolic link or an irregular entry such as a junction on
+  Windows (`os.Lstat`, `ModeSymlink` or `ModeIrregular`), so a dangling link and a loop are links; an entry that cannot
+  be read is one, a missing one is not. A hard link is not told apart.
 - `Foreign`: whether a folder is inside an existing git repository other than this one (`git.Repo.Foreign`: its git
   common directory, objects and refs are each another file than ours by `os.SameFile`, so a linked worktree of this
   one or a repository linking into ours is not); an error reads as not, so it runs detached from the cancellation

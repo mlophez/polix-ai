@@ -87,6 +87,9 @@ type Port interface {
 	// Foreign reports whether the absolute folder dir is inside an existing git repository other than this one, a
 	// linked worktree of this one excluded.
 	Foreign(ctx context.Context, dir string) bool
+	// Link reports whether the entry at the absolute path is itself a symbolic link or an irregular entry such as a
+	// junction on Windows, whatever it points to, even nothing: the entry is decided, never what it resolves to.
+	Link(ctx context.Context, path string) bool
 	// Missing returns the programs, of programs, that the PATH does not run, in the same order.
 	Missing(ctx context.Context, programs []string) []string
 	// Unset returns the environment variables, of variables, that are undefined or empty, in the same order; it never
@@ -274,6 +277,8 @@ func lookup(ctx context.Context, port Port, ev hook.Evaluation, s hook.Step) hoo
 		return ev.KnowReal(s.Real, port.Real(ctx, s.Real))
 	case s.Foreign != "":
 		return ev.KnowForeign(s.Foreign, port.Foreign(ctx, s.Foreign))
+	case s.Link != "":
+		return ev.KnowLink(s.Link, port.Link(ctx, s.Link))
 	case s.Programs != nil:
 		return ev.KnowMissing(port.Missing(ctx, s.Programs))
 	case s.Variables != nil:

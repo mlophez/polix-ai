@@ -172,12 +172,13 @@ func (r *pass) derive(snapshot string, paths, removed []string) agent.Answer {
 // evaluated, the epoch of the content the command left and the key of the command.
 func (r *pass) derived(name, p, snapshot string, removed, blocksOnly bool) (agent.Event, bool) {
 	ev := r.ev.Event
+	left, key := 0, ""
+	if name == workflow.PreEdit {
+		left, key = r.epoch, commandKey(ev)
+	}
 	e := agent.Event{Name: name, Agent: ev.Agent, Session: ev.Session, Actor: ev.Actor, AgentID: ev.AgentID,
 		Cwd: ev.Cwd, AbsPath: absolute(r.ev.Root, "", filepath.FromSlash(p)), ByCommand: true, Snapshot: snapshot,
-		Removed: removed, BlocksOnly: blocksOnly}
-	if name == workflow.PreEdit {
-		e = e.Made(r.epoch, commandKey(ev))
-	}
+		Removed: removed, BlocksOnly: blocksOnly, Left: left, CommandKey: key}
 	e = e.Locate(p, true)
 	return e, e.Valid() == nil
 }

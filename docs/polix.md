@@ -447,10 +447,15 @@ nothing more.
    agent once the tool ran. When a file cannot be put back, its refusal ends with `A command changed <path> and
    polix could not put it back (<error>).`, and the user is warned with `polix could not put back <path> after a
    command changed it (<error>): put it back by hand`; the other blocked paths are still put back. The paths that
-   no `block` covers stay as the command left them.
+   no `block` covers stay as the command left them. A `block` with `once` observes and compares the hash of the
+   content the command left, the same for every path of the command whatever the restores of the paths before it
+   did, and the observations of the paths of its own call never make the same command count as reminded.
 4. Each path that still exists also becomes a `post_edit`, after every `pre_edit`: `format_on_edit` formats it
    and an `inject` of `rules: "{path}"` brings its rules. A removed path never gets a `post_edit`, so no formatter
-   runs on a missing file. As the edit already happened, a `run`, an `inject` and a `notify` on these edits reach
+   runs on a missing file, and neither does a path that is a symbolic link, the entry itself decided by its type
+   and not by where it points to (a link to a target that does not exist yet or a loop is one too, and so is a
+   junction on Windows): a formatter would write through it to its target, which may lie outside the repository.
+   A hard link is a regular file for git, so it is not told apart. As the edit already happened, a `run`, an `inject` and a `notify` on these edits reach
    the agent as context, logged as `inform`, and a failing `run` never refuses. When any `pre_edit` was refused, no
    `post_edit` and no entry of `post_command` runs, also for the paths that were not blocked: the agent redoes the
    command the proper way. The built-in protection of the state of polix is not applied again to these edits: it

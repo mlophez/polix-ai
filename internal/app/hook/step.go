@@ -28,6 +28,7 @@ type Step struct {
 	Ignored  string   // whether git ignores this path, relative to the root
 	Real     []string // the real paths of these absolute paths, symlinks resolved
 	Foreign  string   // whether this absolute folder is inside an existing git repository other than this one
+	Link     string   // whether the entry at this absolute path is itself a symbolic link, whatever it points to
 	Programs []string // which of these programs are not on the PATH
 	// Variables asks which of these environment variables are not set, undefined or empty; never their values.
 	Variables []string
@@ -80,7 +81,7 @@ func (s Step) None() bool { return s.asks() == 0 }
 func (s Step) asks() int {
 	n := 0
 	for _, asks := range []bool{s.Branch, s.Refs, s.Hash, s.Changed, s.Diff, s.Commit, s.Files != nil, s.Rules, s.State, s.Ignored != "",
-		s.Real != nil, s.Foreign != "", s.Programs != nil, s.Variables != nil, s.Contains != nil, s.Read != "", s.Run != nil,
+		s.Real != nil, s.Foreign != "", s.Link != "", s.Programs != nil, s.Variables != nil, s.Contains != nil, s.Read != "", s.Run != nil,
 		s.Check != nil, s.Append != nil, s.Compare != "", s.Restore != nil} {
 		if asks {
 			n++

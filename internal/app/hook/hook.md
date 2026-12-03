@@ -51,7 +51,7 @@ The errors are plain texts joined with `errors.Join`; the domain declares no nam
   the state below the git directory, whether the file names of the system ignore case (darwin, windows), whether it
   runs on Windows.
 - `Evaluation.KnowBranch`, `KnowHash`, `KnowChanged`, `KnowDiff`, `KnowCommit`, `KnowExists`, `KnowRules`, `KnowState`,
-  `KnowIgnored`, `KnowReal`, `KnowForeign`, `KnowMissing`, `KnowUnset`, `KnowContent`, `KnowFound`, `KnowTreeDiff`, `KnowRefs`:
+  `KnowIgnored`, `KnowReal`, `KnowForeign`, `KnowLink`, `KnowMissing`, `KnowUnset`, `KnowContent`, `KnowFound`, `KnowTreeDiff`, `KnowRefs`:
   return the copy that knows the fact; an error of the hash, the diff or the commit becomes a warning of the call.
 - `Evaluation.Note(output, err)`: the copy with the outcome of the step that acted last appended to a copy of the
   journal.

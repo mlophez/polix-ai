@@ -856,18 +856,22 @@ func TestWatchDerivedBlockOnceTwoPaths(t *testing.T) {
 	}
 }
 
-// FND-17: a path a command turned into a symbolic link, inside the repository or pointing outside it, gets no
-// derived post_edit, so the formatter never writes through the link; a regular file does.
+// FND-17, FND-26: a path a command turned into a symbolic link, inside the repository, pointing outside it or
+// dangling (its target not created yet, which the real path alone takes for a file), gets no derived post_edit, so the
+// formatter never writes through the link; a regular file does. The entry itself decides, not the real path.
 func TestWatchDerivedLinkNoPostEdit(t *testing.T) {
 	yaml := "version: 1\nguardrails:\n  format_on_edit:\n    - { path: \"*.md\", run: \"fmt {path}\" }\n"
 	root := filepath.FromSlash("/repo")
 	link := filepath.Join(root, "docs", "README.md")
-	for name, reals := range map[string]map[string]string{
-		"outside": {link: filepath.FromSlash("/shared/README.md")},
-		"inside":  {link: filepath.Join(root, "docs", "real.md")},
+	for name, f := range map[string]facts{
+		"outside":  {reals: map[string]string{link: filepath.FromSlash("/shared/README.md")}},
+		"inside":   {reals: map[string]string{link: filepath.Join(root, "docs", "real.md")}},
+		"dangling": {},
+		"loop":     {},
 	} {
-		f := facts{branch: "main", head: "c1", hashes: []string{"new", "new2"}, trees: []string{"docs/README.md"},
-			reals: reals, state: stateOf(snapshotLine("toolu_1", "old"))}
+		f.symlinks = map[string]bool{link: true}
+		f.branch, f.head, f.hashes, f.trees = "main", "c1", []string{"new", "new2"}, []string{"docs/README.md"}
+		f.state = stateOf(snapshotLine("toolu_1", "old"))
 		ans, steps, _ := wholeCall(t, command(t, yaml, workflow.PostCommand, "ln -s x docs/README.md", "toolu_1"), f)
 		if len(runs(steps)) > 0 || ans.Block {
 			t.Fatalf("%s: the formatter ran on a link: answer %+v, runs %q", name, ans, runs(steps))

@@ -47,6 +47,7 @@ type Facts struct {
 	Ignored    map[string]bool
 	Reals      map[string]string
 	Foreign    map[string]bool   // per absolute folder, whether it is inside another git repository
+	Links      map[string]bool   // per absolute path, whether its entry is itself a symbolic link
 	Missing    []string          // the programs the PATH does not run, of those looked up
 	HasMissing bool              // whether the programs were looked up
 	Unset      []string          // the environment variables not set, undefined or empty, of those looked up
@@ -317,6 +318,14 @@ func (f Facts) learnForeign(dir string, foreign bool) Facts {
 	maps.Copy(m, f.Foreign)
 	m[dir] = foreign
 	f.Foreign = m
+	return f
+}
+
+func (f Facts) learnLink(path string, link bool) Facts {
+	m := make(map[string]bool, len(f.Links)+1)
+	maps.Copy(m, f.Links)
+	m[path] = link
+	f.Links = m
 	return f
 }
 

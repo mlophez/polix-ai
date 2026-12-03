@@ -140,6 +140,12 @@ func (e Evaluation) KnowForeign(dir string, foreign bool) Evaluation {
 	return e
 }
 
+// KnowLink returns the evaluation knowing whether the entry at the absolute path is itself a symbolic link.
+func (e Evaluation) KnowLink(path string, link bool) Evaluation {
+	e.Facts = e.Facts.learnLink(path, link)
+	return e
+}
+
 // KnowMissing returns the evaluation knowing the programs, of those looked up, that the PATH does not run.
 func (e Evaluation) KnowMissing(programs []string) Evaluation {
 	e.Facts = e.Facts.learnMissing(programs)
