@@ -31,34 +31,11 @@ Never use `AskUserQuestion` nor any dialog of the agent.
 > `→` **A**, <the reason of the recommendation in a few words>. Reply `yes`, a letter or your own answer.
 ```
 
-## Title
+## Rules
 
-- The whole question is one quote (`>`): every line starts with `>`, and a line `>` separates its blocks.
-- The title line is a header `#` inside the quote: the number in brackets and inline code, then the kind, then the
-  title in capitals.
-- Number the questions in order; `<total>` is the estimate of the frontier, prefixed with `~` while it may grow.
-- The kind is `[WHAT]` for a decision of the what and `[HOW]` for one of the how (see `What and how` in SKILL.md).
-- A confirmation, such as the brief, the next step or the approval of a plan, has no number nor kind: its title
-  line is `` > # `[CONFIRM]` <TITLE> ``, and its text says what is just above it.
-
-## Options
-
-- Two to four options, lettered from A; the recommended one goes first, marked `· (_Recommended_)`.
-- Every option title is a header `# - ` inside the quote: the dash, its letter in brackets and inline code (`[A]`),
-  and the option.
-- Under its title, a line `>`, the explanation, a line `>`, and the `Pro`, `Con` and `Cost`, all inside the same
-  quote. Never indent with spaces, which makes a code block.
-- The explanation says what the option is and how the change behaves with it, concrete enough to choose without
-  reading the code.
-- One `Pro` and one `Con` line; join two ideas with `;` rather than add a line.
-  A con may be "none" only on a confirmation, and a confirmation drops `Cost`.
-- `Cost` rates effort and risk against the other options, and names the tests the option needs.
-
-## Answer
-
-- The line `→`, the last line of the quote, names the recommended letter, the reason in a few words and how
-  to reply.
-- The answer `yes` takes the recommended option, a letter takes that option, and any other text is a valid answer:
-  record it as given and ask about it only when ambiguous.
-- Every line holds one idea, and the whole question fits in one screen.
-- An unanswered question is asked again; never fill it with a default.
+- Every line of the question starts with `>`; titles are `#` headers inside the quote. Never indent with spaces.
+- `<total>` is the estimate of open decisions, with `~` while it may grow.
+- A confirmation has no number nor kind: `` > # `[CONFIRM]` <TITLE> ``, and says what is just above it.
+- Two to four options, the recommended first; one `Pro`, one `Con` and one `Cost` line each (a confirmation drops `Cost`).
+- `yes` takes the recommended option, a letter takes that one, any other text is recorded as given.
+- The whole question fits in one screen; an unanswered question is asked again, never filled with a default.
