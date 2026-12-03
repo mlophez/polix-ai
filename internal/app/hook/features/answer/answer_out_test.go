@@ -2337,27 +2337,55 @@ func TestContainsSkipsSymlinks(t *testing.T) {
 	expect(t, "edit with the text only behind a link", code, 0, stderr)
 }
 
-// FND-26: Link tells the entry itself: a link whose target exists, a dangling one and a loop are links, a regular
-// file, a folder and a path that does not exist are not.
-func TestAdapterLink(t *testing.T) {
-	if runtime.GOOS == "windows" {
-		t.Skip("symbolic links need privileges on windows")
+// makeJunctions makes a junction in dir, for the systems where symbolic links need privileges.
+func makeJunctions(t *testing.T, dir string) []string {
+	t.Helper()
+	target := filepath.Join(dir, "target")
+	if err := os.Mkdir(target, 0o755); err != nil {
+		t.Fatal(err)
 	}
+	junction := filepath.Join(dir, "junction")
+	if out, err := exec.Command("cmd", "/c", "mklink", "/J", junction, target).CombinedOutput(); err != nil {
+		t.Fatalf("mklink /J %s: %v: %s", junction, err, out)
+	}
+	return []string{junction}
+}
+
+// makeSymlinks makes in dir a link to file, a dangling one and a loop.
+func makeSymlinks(t *testing.T, dir, file string) []string {
+	t.Helper()
+	var links []string
+	targets := map[string]string{"ok": file, "dangling": filepath.Join(dir, "missing.md"), "loop": filepath.Join(dir, "loop")}
+	for name, target := range targets {
+		if err := os.Symlink(target, filepath.Join(dir, name)); err != nil {
+			t.Fatal(err)
+		}
+		links = append(links, filepath.Join(dir, name))
+	}
+	return links
+}
+
+// FND-26: Link tells the entry itself: a link whose target exists, a dangling one, a loop and a junction are links, an
+// entry that cannot be read counts as one, and a regular file, a folder and a path that does not exist are not. The
+// symbolic links need privileges on Windows, so only they are skipped there; a junction is made with mklink /J.
+func TestAdapterLink(t *testing.T) {
 	a := &Adapter{}
 	dir := t.TempDir()
 	file := filepath.Join(dir, "file.md")
 	if err := os.WriteFile(file, []byte("x\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	links := map[string]string{"ok": file, "dangling": filepath.Join(dir, "missing.md"), "loop": filepath.Join(dir, "loop")}
-	for name, target := range links {
-		if err := os.Symlink(target, filepath.Join(dir, name)); err != nil {
-			t.Fatal(err)
-		}
+	var links []string
+	if runtime.GOOS == "windows" {
+		links = makeJunctions(t, dir)
+	} else {
+		links = makeSymlinks(t, dir, file)
 	}
-	for _, name := range []string{"ok", "dangling", "loop"} {
-		if !a.Link(context.Background(), filepath.Join(dir, name)) {
-			t.Errorf("%s is a link", name)
+	// A path with a NUL byte makes Lstat fail with an error that is not "does not exist" on every system.
+	links = append(links, filepath.Join(dir, "unreadable\x00entry"))
+	for _, p := range links {
+		if !a.Link(context.Background(), p) {
+			t.Errorf("%q counts as a link", p)
 		}
 	}
 	for _, p := range []string{file, dir, filepath.Join(dir, "none")} {
