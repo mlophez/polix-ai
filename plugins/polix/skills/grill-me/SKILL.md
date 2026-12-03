@@ -8,60 +8,54 @@ argument-hint: "[the change to grill, or the path of a brief to resume; empty fo
 
 # Grilling a change
 
-Ask the user one decision at a time until nothing about the change is assumed, and save it as a brief.
+Ask user one decision at a time until nothing about change is assumed; save it as brief.
 
 ## Input
 
-- **Subject**: the change, from the arguments, else the conversation; without either, ask for it.
-- **Brief**: the path of a saved brief. Resume it: its decisions stand; ask its `Pending` and what the user reopens.
+- **Subject**: change, from arguments, else conversation. Neither: ask.
+- **Brief**: path of saved brief. Resume it: its decisions stand; ask its `Pending` and what user reopens.
 
 ## Output
 
-- **Brief file**: `<folder of plans>/<slug>.brief.md`, filled from [brief.md](brief.md) in the language of the session.
-  The folder of plans is the one `AGENTS.md`, `CLAUDE.md` or the session names, `ai/plans/` by default.
+- **Brief file**: `<folder of plans>/<slug>.brief.md`, filled from [brief.md](brief.md) in session language.
+  Folder of plans: one `AGENTS.md`, `CLAUDE.md` or session names; `ai/plans/` by default.
 
 ## Limits
 
-- Write only the brief file: never the code, never a commit.
-- Never ask a fact the files, git, the tools or the docs answer.
-- Never settle a decision yourself; take the recommended option only when the user leaves it to you (`delegated`).
-- Ask one decision per message with [question.md](question.md) and wait for the answer.
-- Ask the how only when it changes what a user sees, the cost or the risk, or is hard to undo.
-- Never propose a next step: end when the brief is confirmed.
+- Write only brief file: never code, never commit.
+- Never ask a fact files, git, tools or docs answer.
+- Never settle a decision yourself; take recommended option only when user leaves it to you (`delegated`).
+- Ask one decision per message with [question.md](question.md).
+- Ask the how only when it changes what user sees, cost or risk, or is hard to undo.
+- Never propose next step: end when brief is confirmed.
 
 ## How to operate
 
 ```text
 Grilling progress:
-- [ ] Step 1: Explore the rules and the code the subject touches.
-- [ ] Step 2: Draft the approaches, the cases and the pre-mortem.
-- [ ] Step 3: Ask each open decision.
-- [ ] Step 4: Confirm the brief and write it whole.
+- [ ] Step 1: Explore the rules and the code the subject touches, and draft the approaches and the cases.
+- [ ] Step 2: Ask each open decision.
+- [ ] Step 3: Confirm the brief and write it whole.
 ```
 
-### Step 1: Explore
+### Step 1: Explore and draft
 
-- Read the rules of the project and, with `rg`, the code the subject touches.
-- The code wins over the docs; note the gap in `Facts`.
+- **Rules and code**: read project rules and, with `rg`, code subject touches; code wins over docs: note gap in `Facts`.
+- **Approaches**: two to four when more than one is reasonable; discard, with reason, those breaking a rule.
+- **Cases**: walk `Cases`; each one sources do not settle is a decision.
+- **Size**: change does not fit one review: split by function is first decision.
 
-### Step 2: Draft
+### Step 2: Ask
 
-- **Approaches**: two to four when more than one is reasonable; discard with a reason those that break a rule.
-- **Cases**: walk `Cases`; each one the sources do not settle is a decision.
-- **Pre-mortem**: why the change fails a month later, each reason with its mitigation.
-- **Size**: when the change does not fit one review, the split by function is the first decision.
+- Order: problem and split, then what, then approach, then rest of how.
+- Record each answer as decision; deferred one goes to `Pending`.
+- Answer changes settled decision: reopen those hanging off it.
 
-### Step 3: Ask
+### Step 3: Confirm and write
 
-- Order: the problem and the split, then the what, then the approach, then the rest of the how.
-- Record each answer as a decision; a deferred one goes to `Pending`.
-- An answer that changes a settled decision reopens those that hang off it.
-
-### Step 4: Confirm and write
-
-- Show the decisions and `Pending`, and ask to confirm them with [question.md](question.md).
-- An adjustment reopens the decisions it touches: back to Step 3.
-- Once confirmed, write the brief file whole, overwriting the one resumed.
+- Show decisions and `Pending`; ask to confirm with [question.md](question.md).
+- Adjustment: reopen decisions it touches, back to Step 2.
+- Confirmed: write brief file whole, overwriting one resumed.
 
 ## References
 
@@ -69,6 +63,6 @@ Grilling progress:
 
 - Inputs: empty, missing, duplicated, too large, malformed, at each boundary.
 - Failures: each dependency, file, call or command that can fail or time out.
-- State and compatibility: the data, configuration and versions already there.
-- Interactions: the features and callers that share the code or the data.
+- State and compatibility: data, configuration and versions already there.
+- Interactions: features and callers sharing code or data.
 - Operation and security: concurrent runs, retries, undo, who may trigger it and what it exposes.
