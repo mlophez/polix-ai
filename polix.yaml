@@ -70,11 +70,11 @@ on:
           - Do not implement changes unless the user asks you to.
 
   skill:
-    - when:
-        skill: [build, build-with-agents]
-        started: spec
-      action:
-        block: "This session wrote the plan with polix:spec: the build never runs in it. Open new session."
+    #- when:
+    #    skill: [build, build-with-agents]
+    #    started: spec
+    #  action:
+    #    block: "This session wrote the plan with polix:spec: the build never runs in it. Open new session."
 
     - when:
         skill: [spec, build, build-with-agents]
