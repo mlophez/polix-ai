@@ -126,9 +126,9 @@ func TestShortcutsWaitAgents(t *testing.T) {
 }
 
 // AC6, AC7, AC8, AC9: protected_branches, format_on_edit and check_on_stop expand into the entries, events,
-// conditions, messages, lines and origin of the decisions, before the entries written in on; AC16:
-// protected_files and forbidden_commands expand into no entry, and the workflow holds them as its protections, in
-// file order and with the line of each forbidden command.
+// conditions, messages, lines and origin of the decisions, before the entries written in on; protected_files expands
+// into one block entry of pre_edit per item; AC16: protected_files and forbidden_commands are also held by the
+// workflow as its protections, in file order and with the line of each forbidden command.
 func TestShortcutsExpand(t *testing.T) {
 	w, err := parse(t, shortcutsFile, "dev")
 	if err != nil {
@@ -137,6 +137,10 @@ func TestShortcutsExpand(t *testing.T) {
 	want := map[string][]string{
 		workflow.PreCommand: {
 			` line=23 when=map[] block "regular"`,
+		},
+		workflow.PreEdit: {
+			`guardrails.protected_files line=4 when=map[path:.env] block "{path} is protected in polix.yaml: only a person changes it."`,
+			`guardrails.protected_files line=5 when=map[path:ai/rules/**] block "{path} is protected in polix.yaml: only a person changes it."`,
 		},
 		workflow.PreCommit: {
 			`guardrails.protected_branches line=11 when=map[branch:^(?:main|release/.*)$] block "{branch} is protected in polix.yaml: create a branch for this change and commit there."`,

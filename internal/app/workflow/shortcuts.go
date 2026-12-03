@@ -10,7 +10,8 @@ import (
 
 // Guardrails is the section guardrails of polix.yaml as written: the built-in good practices of builtin and the items
 // of each of its shortcuts, the common cases, in file order and each with its line. protected_files and
-// forbidden_commands are protections the workflow holds as lists (Protected and Forbidden); the rest are only sugar,
+// forbidden_commands are protections the workflow holds as lists (Protected and Forbidden), protected_files also
+// expanding into entries of pre_edit; the rest are only sugar,
 // which Expand turns into entries of on and Githooks into entries of githooks, those of builtin included. The
 // decoding of the file finds what is wrong with the values of an item and keeps it with the item, for Problems to
 // report it with the rest of the problems of the workflow.
@@ -181,11 +182,13 @@ func (c GuardrailCheck) Valid() error {
 	return nil
 }
 
-// Expand returns the entries of on with those builtin and the shortcuts forbidden_skills, protected_branches,
-// exec_on_start, format_on_edit, format_on_save and check_on_stop expand into, before the entries written in on in each event, each
-// group in file order; rules is the folder of the rules, below path. An item with problems expands into nothing:
+// Expand returns the entries of on with those builtin and the shortcuts protected_files, forbidden_skills,
+// protected_branches, exec_on_start, format_on_edit, format_on_save and check_on_stop expand into, before the entries
+// written in on in each event, each group in file order; rules is the folder of the rules, below path. An item with problems expands into nothing:
 // Problems reports them. check_on_save and check_polix_files expand into entries of githooks instead (Githooks).
 //
+//   - protected_files: an entry first on pre_edit per item that blocks when the condition path holds on its glob,
+//     with the message `{path} is protected in polix.yaml: ` and its reason or DefaultProtectedReason.
 //   - forbidden_skills: an entry first on skill per item that blocks when the condition skill holds on its pattern,
 //     with its reason or the default message (skillMessage).
 //   - builtin.format_polix_files: two entries first on post_edit, before those of format_on_edit, that run polix
@@ -205,7 +208,8 @@ func (c GuardrailCheck) Valid() error {
 //
 // Each entry takes the line of its item, the first one for an entry of several items, and the path of its shortcut.
 // Those of builtin take the line of builtin, 0 when the file leaves it out, and the path of their key.
-// protected_files and forbidden_commands expand into nothing: they are protections, not entries.
+// forbidden_commands expands into nothing: it is a protection, not entries. protected_files is both: the protection
+// the command line and the paths of a command keep reading (Protected) and the entries of pre_edit.
 func (g Guardrails) Expand(on map[string][]Entry, rules string) map[string][]Entry {
 	regular := g.entries(rules)
 	if len(regular) == 0 {

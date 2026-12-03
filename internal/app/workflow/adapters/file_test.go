@@ -642,7 +642,7 @@ func TestDecodeBaseBranches(t *testing.T) {
 	}
 	w, err := parse(t, "version: 1\nguardrails:\n  protected_files: [.env, \"ai/rules/**\"]\n"+
 		"  builtin: { format_polix_files: false, check_polix_files: false }\n", "dev")
-	if err != nil || len(w.ProtectedFiles) != 2 || len(w.On) != 0 {
+	if err != nil || len(w.ProtectedFiles) != 2 || len(w.On) != 1 || len(w.On[workflow.PreEdit]) != 2 {
 		t.Fatalf("protected_files: %v %+v", err, w)
 	}
 }

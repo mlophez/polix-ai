@@ -22,8 +22,9 @@ each switchable off with `false`: the agent cannot skip the hooks of git of a co
 `git reset --hard` or a forced `git clean`, and polix formats `polix.yaml` and the rules after every edit and checks
 them on every commit (see [Built-in good practices](#built-in-good-practices)).
 
-`protected_files` and `forbidden_commands` are protections of the engine: they deny before every entry of `on:`,
-for every actor, without exceptions, also on the files git ignores. The other six shortcuts, `protected_branches`
+`forbidden_commands` is a protection of the engine: it denies before every entry of `on:`, for every actor,
+without exceptions, also on the files git ignores. `protected_files` does the same and is also a shortcut that
+expands into `block` entries of `pre_edit`, first among them. The other six shortcuts, `protected_branches`
 and the five lifecycle shortcuts, are only sugar: polix expands each into ordinary entries of `on:`, or of
 `githooks:` for `check_on_save`, when it reads the file, and `polix graph` draws them, those of `githooks:` in a
 subgraph `githooks.<event>` after the events, with the name of their shortcut. Each of their recipes shows its expansion too: write it in `on:` or `githooks:` and tune it when
@@ -145,7 +146,8 @@ guardrails:
 An edit of a protected path is denied with `.env is protected in polix.yaml: only a person changes it.`, and a
 command that writes one with the path it writes, or the protected glob a folder or a wildcard holds:
 `ai holds ai/rules/**, protected in polix.yaml: only a person changes it.` for `rm -rf ai`. The log records the
-denial as `guardrails.protected_files`. Unlike an entry of `on:`, it also covers files git ignores, so an ignored
+denial as `guardrails.protected_files`: it expands into one `block` entry of `pre_edit` per item, so `polix graph`
+draws it as any entry. It also covers files git ignores, so an ignored
 `.env` stays out of reach too, but never an edit outside the repository. On macOS and Windows the globs ignore
 case, so `.ENV` is `.env` there.
 A command the check of its line misses (`python -c ...`, `bash -c "$CMD"`) is caught after it runs: polix puts a

@@ -1,8 +1,6 @@
 package answer
 
 import (
-	"fmt"
-
 	"github.com/mlophez/polix-ai/internal/app/agent"
 	"github.com/mlophez/polix-ai/internal/app/workflow"
 )
@@ -37,10 +35,10 @@ func (r *pass) edit() agent.Answer {
 }
 
 // protectEdit applies the protections of an edit, which come before the entries of the workflow and before the skip
-// of the edits outside the repository, and reports whether one denied it, logged with where it comes from: nobody edits
-// the state of polix, whatever the workflow says, also without one or with an invalid one, its folder and the path
-// compared by their real paths; and, with a valid workflow, no actor, the main session included, edits a path of
-// guardrails.protected_files, also when git ignores it.
+// of the edits outside the repository, and reports whether one denied it, logged as builtin: nobody edits the state of
+// polix, whatever the workflow says, also without one or with an invalid one, its folder and the path compared by
+// their real paths. The paths of guardrails.protected_files are the first entries of pre_edit (see
+// workflow.Guardrails.Expand), which no actor skips, also for a file git ignores.
 func (r *pass) protectEdit() (agent.Answer, bool) {
 	ev, fold := r.ev.Event, r.ev.Fold()
 	if abs := absolute(r.ev.Root, "", ev.AbsPath); abs != "" {
@@ -51,13 +49,6 @@ func (r *pass) protectEdit() (agent.Answer, bool) {
 		if within(reals[r.ev.StateDir()], reals[abs], fold) {
 			return r.deny(builtinProtection, 0, reasonStateEdit)
 		}
-	}
-	if ev.Outside || ev.Path == "" {
-		return agent.Answer{}, false
-	}
-	if f, ok := protectedBy(r.guardrails().ProtectedFiles, ev.Path, fold); ok {
-		return r.deny(protectedFilesShortcut, 0, fmt.Sprintf("%s is protected in %s: %s", ev.Path, workflow.File,
-			protectedAdvice(f)))
 	}
 	return agent.Answer{}, false
 }

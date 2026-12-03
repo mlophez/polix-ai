@@ -123,6 +123,38 @@ func TestGuardrailsExpand(t *testing.T) {
 	}
 }
 
+// AC-04: each valid item of protected_files expands into a block entry of pre_edit, one per item in file order, first
+// before the entries written in on, with the message of its reason or the default one, at the line of its item and
+// from guardrails.protected_files; an item with problems or an empty glob expands into nothing.
+func TestExpandProtectedFiles(t *testing.T) {
+	written := map[string][]Entry{PreEdit: {{Action: Action{Block: &Block{Message: "regular"}}, Line: 25}}}
+	g := Guardrails{
+		ProtectedFiles: []GuardrailItem{{Text: ".env", Line: 3}, {Text: " ", Line: 4},
+			{Text: "ai/rules/**", Line: 5, Reason: "Only the team changes the rules."},
+			{Line: 6, Problems: []string{"guardrails.protected_files: an item needs a path"}}},
+		ProtectedBranches: []GuardrailItem{{Text: "main", Line: 9}},
+	}
+	want := []string{
+		`guardrails.protected_files line=3 when=map[path:.env] block "{path} is protected in polix.yaml: only a person changes it."`,
+		`guardrails.protected_files line=5 when=map[path:ai/rules/**] block "{path} is protected in polix.yaml: Only the team changes the rules."`,
+		` line=25 when=map[] block "regular"`,
+	}
+	on := g.Expand(written, DefaultRulesPath)
+	got := make([]string, len(on[PreEdit]))
+	for i, e := range on[PreEdit] {
+		got[i] = shortcutsSummary(e)
+		if e.Valid() != nil {
+			t.Errorf("entry %d is not valid: %v", i, e.Valid())
+		}
+	}
+	if strings.Join(got, "\n") != strings.Join(want, "\n") || len(written[PreEdit]) != 1 {
+		t.Fatalf("pre_edit:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
+	}
+	if len(on[PreCommit]) != 1 {
+		t.Errorf("protected_branches still expands: %v", on[PreCommit])
+	}
+}
+
 // CUJ-10, AC-07: an item of check_on_stop with also_on_save true expands on stop, with agents_are_running false when
 // it waits, and also on githooks.pre_commit, after the entries of check_on_save and before those written there,
 // without agents_are_running, with its command, changed and message, both from guardrails.check_on_stop at the line

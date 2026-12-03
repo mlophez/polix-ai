@@ -88,11 +88,11 @@ func (r *pass) protectCommand() (agent.Answer, bool) {
 		return agent.Answer{}, false
 	case ok && held != "":
 		return r.deny(protectedFilesShortcut, 0, fmt.Sprintf("%s holds %s, protected in %s: %s", p, held,
-			workflow.File, protectedAdvice(heldBy(wf.ProtectedFiles, held))))
+			workflow.File, heldBy(wf.ProtectedFiles, held).Advice()))
 	case ok:
 		f, _ := protectedBy(wf.ProtectedFiles, p, r.ev.Fold())
 		return r.deny(protectedFilesShortcut, 0, fmt.Sprintf("%s is protected in %s: %s", p, workflow.File,
-			protectedAdvice(f)))
+			f.Advice()))
 	}
 	if f, ok := forbidden(wf.ForbiddenCommands, ev.Command, r.ev.Windows()); ok {
 		reason := f.Reason

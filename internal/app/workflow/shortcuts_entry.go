@@ -47,6 +47,16 @@ func (g Guardrails) Githooks(githooks map[string][]Entry) map[string][]Entry {
 // the folder of the rules rules (see Expand).
 func (g Guardrails) entries(rules string) map[string][]Entry {
 	regular := map[string][]Entry{}
+	for _, it := range g.ProtectedFiles {
+		f := ProtectedFile{Glob: it.Text, Reason: it.Reason}
+		if it.Valid() != nil || f.Valid() != nil {
+			continue
+		}
+		when := Cond{"path": f.Glob}
+		message := "{path} is protected in " + File + ": " + f.Advice()
+		e, _ := when.shortcutBlock("guardrails."+ShortcutProtectedFiles, it.Line, message)
+		regular[PreEdit] = append(regular[PreEdit], e)
+	}
 	for _, f := range g.ForbiddenSkills {
 		if f.skillValid() != nil {
 			continue

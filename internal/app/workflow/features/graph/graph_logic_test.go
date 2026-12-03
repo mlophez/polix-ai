@@ -115,29 +115,33 @@ on:
 	}
 	want := "flowchart TD\n" +
 		"  subgraph guardrails\n" +
-		"    n0[\"protected_files: .env, AGENTS.md\"]\n" +
-		"    n1[\"forbidden_commands: rm -rf /*\"]\n" +
+		"    n0[\"forbidden_commands: rm -rf /*\"]\n" +
+		"    n1[\"forbidden_commands: git push --force*<br/>Force pushes are for 'a person'.\"]\n" +
 		"    n0 --> n1\n" +
-		"    n2[\"forbidden_commands: git push --force*<br/>Force pushes are for 'a person'.\"]\n" +
-		"    n1 --> n2\n" +
 		"  end\n" +
 		"  subgraph pre_edit\n" +
-		"    n3[\"when path=secrets/**<br/>block: Secrets.\"]\n" +
-		"    n4[\"block: Written.\"]\n" +
+		"    n2[\"when path=.env<br/>block: {path} is protected in polix.yaml: only a person changes it.<br/>" +
+		"from guardrails.protected_files\"]\n" +
+		"    n3[\"when path=AGENTS.md<br/>block: {path} is protected in polix.yaml: only a person changes it.<br/>" +
+		"from guardrails.protected_files\"]\n" +
+		"    n2 --> n3\n" +
+		"    n4[\"when path=secrets/**<br/>block: Secrets.\"]\n" +
 		"    n3 --> n4\n" +
+		"    n5[\"block: Written.\"]\n" +
+		"    n4 --> n5\n" +
 		"  end\n" +
 		"  subgraph post_edit\n" +
-		"    n5[\"when path=*.go<br/>run gofmt -w {path}<br/>from guardrails.format_on_edit\"]\n" +
+		"    n6[\"when path=*.go<br/>run gofmt -w {path}<br/>from guardrails.format_on_edit\"]\n" +
 		"  end\n" +
 		"  subgraph pre_commit\n" +
-		"    n6[\"when branch=^(?:main)$<br/>block: {branch} is protected in polix.yaml: " +
+		"    n7[\"when branch=^(?:main)$<br/>block: {branch} is protected in polix.yaml: " +
 		"create a branch for this change and commit there.<br/>from guardrails.protected_branches\"]\n" +
 		"  end\n" +
 		"  subgraph stop\n" +
-		"    n7[\"when agents_are_running=false, changed=*.go<br/>run go test ./...<br/>from guardrails.check_on_stop\"]\n" +
-		"    n8[\"when agents_are_running=true, changed=[*.go]<br/>notify: check_on_stop waits for the subagents still " +
+		"    n8[\"when agents_are_running=false, changed=*.go<br/>run go test ./...<br/>from guardrails.check_on_stop\"]\n" +
+		"    n9[\"when agents_are_running=true, changed=[*.go]<br/>notify: check_on_stop waits for the subagents still " +
 		"running: its checks run on the next stop after they end. (always)<br/>from guardrails.check_on_stop\"]\n" +
-		"    n7 --> n8\n" +
+		"    n8 --> n9\n" +
 		"  end\n"
 	if out := Decide(wf, true); out.Mermaid != want {
 		t.Fatalf("got:\n%s\nwant:\n%s", out.Mermaid, want)
@@ -285,7 +289,6 @@ guardrails:
 			destructive,
 		"forbidden_commands: git clean*--force*<br/>git clean -f deletes untracked files for good: ask the user to " +
 			"run it." + destructive,
-		"protected_files: .env",
 		"forbidden_commands: rm -rf /*",
 	}
 	var b strings.Builder
@@ -297,6 +300,8 @@ guardrails:
 		}
 	}
 	b.WriteString("  end\n")
+	fmt.Fprintf(&b, "  subgraph pre_edit\n    n%d[\"when path=.env<br/>block: {path} is protected in polix.yaml: only a "+
+		"person changes it.<br/>from guardrails.protected_files\"]\n  end\n", len(labels))
 	if out, want := Decide(wf, true), b.String(); out.Mermaid != want {
 		t.Fatalf("got:\n%s\nwant:\n%s", out.Mermaid, want)
 	}

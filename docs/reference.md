@@ -422,10 +422,12 @@ guardrails:
 ```
 
 `protected_files` and `forbidden_commands` are protections of the engine: with a valid file, the hook applies them
-right after the protection of the state of polix, before every entry of `on` and before the skip of the edits
-outside the repository, to every actor, the main session included, without exceptions. A denial is logged as
-`guardrails.protected_files` or `guardrails.forbidden_commands`, or from `guardrails.builtin.<key>` for an item a
-preset of `builtin` adds, and `polix graph` draws both lists in a subgraph `guardrails` before the events.
+right after the protection of the state of polix, before every entry of `on`, to every actor, the main session
+included, without exceptions. `protected_files` is also a shortcut: each item expands into one `block` entry of
+`pre_edit`, first among the entries of `pre_edit`, and `polix graph` draws it as any entry, `from
+guardrails.protected_files`. A denial is logged as `guardrails.protected_files` or `guardrails.forbidden_commands`, or
+from `guardrails.builtin.<key>` for an item a preset of `builtin` adds, and `polix graph` draws the written
+`forbidden_commands` in a subgraph `guardrails` before the events.
 
 `protected_branches`, `forbidden_skills` and the lifecycle shortcuts are only sugar: when polix reads the file it
 expands each one into ordinary entries of `on`, or of `githooks` for `check_on_save`, and from then on the hook,
@@ -492,7 +494,8 @@ guardrails:
   globs that share its `reason` (`- { path: ["/polix.yaml", "ai/rules/**"], reason: "Ask your human." }`); an
   empty list is an error. An empty `reason` is none. A polix older than it rejects a map item, or a list in its
   `path`, so a file that uses one sets `requires` to a release that knows it.
-- Paths no actor writes, the main session included. An edit of a matching path is denied, and so is a command that
+- Paths no actor writes, the main session included. It expands into one `block` entry of `pre_edit` per item, first
+  among those of `pre_edit`, with the message `{path} is protected in polix.yaml: <reason>`. An edit of a matching path is denied, and so is a command that
   writes files and names one (the heuristic of [`writes`](#writes)), on `pre_command` and `pre_commit`. Reading is
   allowed. It also covers the files git ignores, such as `.env`, but never an edit outside the repository.
 - A glob without `/` matches the name in any folder (`.env`); a leading `/` anchors it to the root
@@ -790,7 +793,8 @@ On `start`, the entry that installs the hooks of git comes before all of them. O
 `also_on_save` come before those written there.
 
 So the basics run before the flow of the team, and `protected_files` and `forbidden_commands`, the items of the
-presets of `builtin` included, which are no entries, before both.
+presets of `builtin` included, which are no entries, before both; the entries of `protected_files` are the first of
+`pre_edit`.
 
 ## Entries
 

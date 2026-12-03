@@ -66,9 +66,8 @@ func labelsOf(entries []workflow.Entry) []string {
 }
 
 // guardrails describes the protections of the workflow: first one label per item of forbidden_commands the presets
-// of guardrails.builtin add, then one for the globs of protected_files, then one per item written in
-// forbidden_commands, in the order the hook applies them; each item with its pattern, its reason and, for a preset,
-// its origin.
+// of guardrails.builtin add, then one per item written in forbidden_commands, in the order the hook applies them; each
+// item with its pattern, its reason and, for a preset, its origin. protected_files is drawn as its entries of pre_edit.
 func guardrails(wf workflow.Workflow) []string {
 	var labels, written []string
 	for _, f := range wf.ForbiddenCommands {
@@ -81,9 +80,6 @@ func guardrails(wf workflow.Workflow) []string {
 			continue
 		}
 		labels = append(labels, text(label+"<br/>from "+f.From))
-	}
-	if len(wf.ProtectedFiles) > 0 {
-		labels = append(labels, text(workflow.ShortcutProtectedFiles+": "+strings.Join(wf.ProtectedGlobs(), ", ")))
 	}
 	return append(labels, written...)
 }

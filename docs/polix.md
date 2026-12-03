@@ -336,13 +336,16 @@ the state is found in any case.
 
 polix protects nothing else on its own: `AGENTS.md`, `CLAUDE.md`, `ai/rules/` and `polix.yaml` may be edited by
 any agent unless the workflow protects them. With a valid `polix.yaml`, two protections of `guardrails` come right
-after the protection of the state, before the skip of the edits outside the repository and before every entry of
-`on`, for every actor, the main session included, without exceptions; the first one that denies ends the
-evaluation of the event:
+after the protection of the state, before every other entry of `on`, for every actor, the main session included,
+without exceptions; the first one that denies ends the evaluation of the event. `forbidden_commands` is applied by the
+engine before the skip of the edits outside the repository; `protected_files` is also a shortcut that expands into
+entries of `pre_edit`, placed before the others:
 
 - `guardrails.protected_files` lists path globs that no actor writes, each a glob or a map of `path` (a glob or a list of globs) and `reason`
-  (see [Guardrails](#guardrails)): it denies an edit of a matching path (never
-  one outside the repository) and, on `pre_command` and `pre_commit`, a command that writes files and names one.
+  (see [Guardrails](#guardrails)): it expands into one `block` entry of `pre_edit` per item, first among the entries
+  of `pre_edit`, with the message `{path} is protected in polix.yaml: <reason>`, so it denies an edit of a matching
+  path (never one outside the repository) and, on `pre_command` and `pre_commit`, a command that writes files and
+  names one, which the check of the command line still reads from its globs.
   Reading is allowed. The reason names the path, `<path> is protected in polix.yaml: only a person changes it.`, or
   the protected glob a folder or a wildcard holds, `ai holds ai/rules/**, protected in polix.yaml: only a person
   changes it.` for `rm -rf ai`, and the log records a `deny` decision of the action `guardrails.protected_files`.
@@ -661,7 +664,8 @@ three groups, which `polix config fmt` writes in this order:
 
 `protected_files` and `forbidden_commands` are protections of the engine, which the workflow holds as lists
 (`workflow.Workflow.ProtectedFiles` and `ForbiddenCommands`) and the hook applies before every entry, also on the
-files git ignores, to every actor and without exceptions (see [Protections](#protections)):
+files git ignores, to every actor and without exceptions (see [Protections](#protections)); `protected_files` also
+expands into the first entries of `pre_edit`, so its edits are denied as any `block` of `pre_edit`:
 
 - `protected_files`, a list of path globs, each written as a string (`- AGENTS.md`) or as a map of `path` and an
   optional `reason` (`- { path: "internal/platform/**", reason: "Ask your human." }`): no actor edits a matching
@@ -742,7 +746,8 @@ and `check_on_stop` come first, then the entries written in `on`, each group in 
 item, or of `builtin`, so the messages of `polix config check`, the keys of the repeat rules and the loop guard tell
 them apart, and the path of its shortcut (`workflow.Entry.From`), which `polix graph` names; `polix graph` draws the
 items of `forbidden_commands` the presets of `builtin` add, each `from guardrails.builtin.<key>`, then
-`protected_files` and the written `forbidden_commands` in a subgraph `guardrails` before the events, and the entries
+the written `forbidden_commands` in a subgraph `guardrails` before the events, and the items of `protected_files` as
+the entries of `pre_edit` they expand into, each `from guardrails.protected_files`, and the entries
 of `githooks` in a subgraph `githooks.<event>` after them. `polix config check` reports a value in another form than
 its own (a single string where a list goes, a string where a map goes) with the expected form, an unknown key inside
 `guardrails` or inside an item, an empty glob, pattern or branch, an item without `path`, `pattern` or `run`, and

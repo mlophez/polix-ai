@@ -305,3 +305,22 @@ func TestForbiddenNormalized(t *testing.T) {
 		}
 	}
 }
+
+// CUJ-09, AC-04: the edit tool on a protected path, also one git ignores, is denied by the entry protected_files
+// expands into with the message of its reason, logged as a denial of guardrails.protected_files, for the main session
+// and for a subagent; a path no item covers is not denied.
+func TestProtectedFilesAsEntry(t *testing.T) {
+	yaml := "version: 1\nguardrails:\n  protected_files: [.env]\n"
+	for _, actor := range []string{agent.ActorSession, "builder"} {
+		ev := edit(t, eval(t, yaml, workflow.PreEdit), workflow.PreEdit, ".env", actor)
+		out, steps := walk(t, ev, facts{branch: "main", ignored: map[string]bool{".env": true}})
+		want := ".env is protected in polix.yaml: only a person changes it."
+		if !out.Answer.Block || !slices.Equal(out.Answer.Reasons, []string{want}) {
+			t.Fatalf("%s: answer %+v", actor, out.Answer)
+		}
+		denials := decided(steps, "deny")
+		if len(denials) != 1 || denials[0].Action != protectedFilesShortcut || denials[0].Reason != want {
+			t.Fatalf("%s: decisions %+v", actor, appended(steps))
+		}
+	}
+}

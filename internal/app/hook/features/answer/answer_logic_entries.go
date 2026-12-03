@@ -108,6 +108,10 @@ func (r *pass) apply(e workflow.Entry, ans agent.Answer) (agent.Answer, bool) {
 		if r.waiting() {
 			return ans, false
 		}
+		if r.byCommand && e.From == protectedFilesShortcut {
+			// watch puts a protected path back and refuses the command itself.
+			return ans, false
+		}
 		if r.byCommand {
 			r.log(workflow.VerbBlock, e.Line, "inform", reason)
 			return ans.Inform(reason), false
@@ -133,6 +137,10 @@ func (r *pass) apply(e workflow.Entry, ans agent.Answer) (agent.Answer, bool) {
 func (r *pass) block(e workflow.Entry, ans agent.Answer, reason, key string) (agent.Answer, bool) {
 	verb := e.Action.Verb()
 	once := e.Action.Block != nil && e.Action.Block.Once
+	if e.From == protectedFilesShortcut {
+		r.log(protectedFilesShortcut, 0, "deny", reason)
+		return ans.Refuse(reason), true
+	}
 	if !r.loop && !once {
 		r.log(verb, e.Line, "block", reason)
 		return ans.Refuse(reason), true

@@ -194,15 +194,6 @@ func protectedBy(list []workflow.ProtectedFile, p string, fold bool) (workflow.P
 	return workflow.ProtectedFile{}, false
 }
 
-// protectedAdvice returns what follows the protected path in a denial: the reason of its item, or the default advice
-// that only a person changes it.
-func protectedAdvice(f workflow.ProtectedFile) string {
-	if f.Reason != "" {
-		return f.Reason
-	}
-	return "only a person changes it."
-}
-
 // forbidden returns the first of the forbidden commands, in file order, whose pattern matches one of the commands of
 // the line, wherever it comes in it (see matchingCommands); false when none does. windows says whether the system is
 // Windows.
