@@ -65,15 +65,6 @@ on:
           - Never invoke or recommend a skill unless the user or a prompt asks for it.
           - Do not implement changes unless the user asks you to.
 
-  pre_edit:
-    - when: { path: "internal/app/*/*.go" }
-      action:
-        warn: "{path} in domain. Change alters domain? Update internal/app/<domain>/<domain>.md."
-
-    - when: { path: "internal/app/*/features/*/*.go" }
-      action:
-        warn: "{path} in slice. Change alters slice? Update internal/app/<domain>/features/<slice>/<slice>.md."
-
   pre_commit:
     - when: { not: { actor: session } }
       action:
@@ -82,14 +73,6 @@ on:
     - when: { actor: session, agents_are_running: true }
       action:
         block: Subagents are still running. Wait until all of them have finished before committing. Then commit again.
-
-    - when: { actor: session }
-      action:
-        warn: "Update docs before commit: docs/, README.md, md of each domain and slice touched."
-
-    - when: { actor: session }
-      action:
-        warn: "Commit changes in main and push without ask. Version are git tags in main."
 
     - when:
         actor: session
@@ -102,6 +85,14 @@ on:
       unless: { finished: polix:reviewer }
       action:
         block: "Run the polix:reviewer sub-agent on the current diff. Wait. Fix. Commit."
+
+    - when: { actor: session }
+      action:
+        warn: "Update docs before commit: docs/, README.md, md of each domain and slice touched."
+
+    - when: { actor: session }
+      action:
+        warn: "Commit changes in main and push without ask. Version are git tags in main."
 
     - when: { actor: session }
       action:
