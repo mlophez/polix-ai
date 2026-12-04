@@ -89,7 +89,7 @@ on:
 
     - when: { actor: session }
       action:
-        warn: "Commit changes in main. Version are git tags in main."
+        warn: "Commit changes in main and push. Version are git tags in main."
 
     - when:
         actor: session
