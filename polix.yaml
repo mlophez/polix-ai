@@ -73,38 +73,38 @@ on:
     #  action:
     #    block: "This session wrote the plan with polix:spec: the build never runs in it. Open new session."
 
-    - when:
-        skill: [spec, build, build-with-agents]
-        not: { started: grill-me }
-      action:
-        block: "/{skill} needs a /polix:grill-me first in this session. Do not run /{skill} yet: invoke /polix:grill-me, then /{skill} again."
+    #- when:
+    #    skill: [spec, build, build-with-agents]
+    #    not: { started: grill-me }
+    #  action:
+    #    block: "/{skill} needs a /polix:grill-me first in this session. Do not run /{skill} yet: invoke /polix:grill-me, then /{skill} again."
 
-    - when: { skill: spec }
-      action:
-        inject: { file: ai/spec.md }
+    #- when: { skill: spec }
+    #  action:
+    #    inject: { file: ai/spec.md }
 
-    - when: { skill: [build, build-with-agents] }
-      action:
-        inject: { file: ai/build.md }
+    #- when: { skill: [build, build-with-agents] }
+    #  action:
+    #    inject: { file: ai/build.md }
 
   subagent_start:
-    - when: { actor: polix:builder }
-      action:
-        inject: { file: ai/build.md }
+    #- when: { actor: polix:builder }
+    #  action:
+    #    inject: { file: ai/build.md }
 
   pre_edit:
-    - when:
-        path: "*.go"
-        not: { started: grill-me }
-      action:
-        block: "Editing source code needs a /polix:grill-me first in this session. Do not edit {path} yet: invoke /polix:grill-me."
+    #- when:
+    #    path: "*.go"
+    #    not: { started: grill-me }
+    #  action:
+    #    block: "Editing source code needs a /polix:grill-me first in this session. Do not edit {path} yet: invoke /polix:grill-me."
 
-    - when:
-        started: grill-me
-        path: "*.go"
-        not: { started: [build, build-with-agents] }
-      action:
-        block: "Editing source code needs /polix:build in this session. Do not edit {path} yet: invoke /polix:build."
+    #- when:
+    #    started: grill-me
+    #    path: "*.go"
+    #    not: { started: [build, build-with-agents] }
+    #  action:
+    #    block: "Editing source code needs /polix:build in this session. Do not edit {path} yet: invoke /polix:build."
 
   pre_commit:
     - when: { not: { actor: session } }
