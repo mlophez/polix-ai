@@ -87,6 +87,10 @@ on:
       action:
         warn: "Update docs before commit: docs/, README.md, md of each domain and slice touched."
 
+    - when: { actor: session }
+      action:
+        warn: "Commit changes in main. Version are git tags in main."
+
     - when:
         actor: session
         changed: ["*.go", "go.mod", "go.sum"]
