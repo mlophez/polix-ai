@@ -240,7 +240,12 @@ The rules it follows, as before this use case:
    `post_command` and `post_commit` (`workflow.Informed`), reaches the AI as context and is logged as `inform`; `inject`
    injects a text, a file or the rules of a path; `notify` adds its expanded message to the messages for the user (rule
    15), never to the AI, logged as a `notify` decision with the text, and a message that expands to nothing shows
-   nothing. On an edit a command made (rule 16), which already happened, a `block` and a failing `run` reach the AI as
+   nothing; `warn` adds its expanded message both to the contexts, for the AI, and to the messages for the user, every
+   time its entry applies with no observation, logged as a `warn` decision with the text, and a message that expands
+   to nothing is neither added nor logged. A block
+   of a prompt call, on the prompt or on the skill it types, drops the warn decisions of the call, since the refused
+   prompt never reaches the AI (`hook.Facts.Answered`, with `PromptCall`); on the other events the
+   warning reaches the AI after the reasons of the block. On an edit a command made (rule 16), which already happened, a `block` and a failing `run` reach the AI as
    context, logged as `inform`, and the evaluation goes on.
 6. Repeat rules, on the observations of the records of the log of the session of the event (`state.Observation`, read
    with `state.Query`): the state the hook reads is the file of that session alone, its subagents included, so a line
@@ -324,7 +329,7 @@ The rules it follows, as before this use case:
    where it blocks, ends the evaluation. The entries after it never run, so a `stop` answers with one failure
    at a time, in the order of the file, and the next one reruns only the runs that did not pass; the contexts of the
    entries before it reach the agent with the block. A block let through by the loop guard, an `inject`, a `notify`,
-   a skipped verb, a passing `run` and a failing `run` on the events where it only informs never end it.
+   a `warn`, a skipped verb, a passing `run` and a failing `run` on the events where it only informs never end it.
 8. `finished: <subagent>` (or a list, all of them) holds when the latest observed `finished` line of that type in the
    session, on the current branch or the same HEAD commit (rule 6), with a hash, has a tree whose paths that differ from
    the current content (`hook.Step.Compare`, answered by `TreeDiff`) are all outside the scope of the entry: the globs
@@ -419,7 +424,7 @@ The rules it follows, as before this use case:
     ends with `Before doing anything else, tell the user which ones are missing and propose how to install or set them;
     install or set nothing without the user's approval.`; its key names the missing programs, then the unset
     variables. With only programs missing, the text and the key are those above.
-15. The messages for the user (`agent.Answer.Warnings`: the notices of `notify`, the warnings of the pass and of the
+15. The messages for the user (`agent.Answer.Warnings`: the notices of `notify`, the texts of `warn`, the warnings of the pass and of the
     call, such as a log that cannot be read or an unknown hash, the warning of the loop guard and that of a workflow
     that cannot be used)
     are added to the answer at the end of each family, a denial of a protection and a refusal of a workflow that

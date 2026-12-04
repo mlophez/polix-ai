@@ -15,7 +15,7 @@ import (
 const actionMessage = "message"
 
 // evaluate answers the event from ans with its entries (see entries), then writes the once-only injects that reached
-// the AI (see writeInjected) and adds the warnings of the call (see warn): the whole evaluation of the events whose
+// the AI (see writeInjected) and adds the warnings of the call (see callWarnings): the whole evaluation of the events whose
 // family adds nothing after the entries.
 func (r *pass) evaluate(ans agent.Answer) agent.Answer {
 	ans = r.entries(ans)
@@ -26,7 +26,7 @@ func (r *pass) evaluate(ans agent.Answer) agent.Answer {
 	if r.waiting() {
 		return ans
 	}
-	return r.warn(ans)
+	return r.callWarnings(ans)
 }
 
 // entries evaluates the entries of the event in order, from ans, until the first one that actually blocks, a block
@@ -61,11 +61,11 @@ func (r *pass) entries(ans agent.Answer) agent.Answer {
 	return ans
 }
 
-// warn adds to ans the warnings of the pass and of the call it does not hold yet, those of the earlier events of the
+// callWarnings adds to ans the warnings of the pass and of the call it does not hold yet, those of the earlier events of the
 // call included (hook.Facts.Answered): the messages for the user, which the agent shows only when the call is not
 // blocked (a systemMessage on exit 0). When ans is blocked, or an earlier event of the call blocked, each of its
 // messages is logged as a skip decision of actionMessage that says it was not shown (see unshown).
-func (r *pass) warn(ans agent.Answer) agent.Answer {
+func (r *pass) callWarnings(ans agent.Answer) agent.Answer {
 	for _, w := range append(slices.Clone(r.warnings), r.ev.Facts.Warnings...) {
 		if !slices.Contains(ans.Warnings, w) {
 			ans = ans.Warn(w)
@@ -123,6 +123,8 @@ func (r *pass) apply(e workflow.Entry, ans agent.Answer) (agent.Answer, bool) {
 		return r.inject(e, ans), false
 	case workflow.VerbNotify:
 		return r.notify(e, ans), false
+	case workflow.VerbWarn:
+		return r.warn(e, ans), false
 	}
 	return ans, false
 }
@@ -374,20 +376,20 @@ func (r *pass) unusable() (problems, reason string, tooOld bool) {
 // warnUnusable answers an event with a workflow that cannot be used only with a warning, for the events whose block
 // would not help to fix it: a blocked stop would keep the agent in a loop it cannot leave. The warning, as every
 // message for the user, goes without the prefix polix:, which the render adds; the pending warnings of the call
-// follow it (see warn).
+// follow it (see callWarnings).
 func (r *pass) warnUnusable() agent.Answer {
 	problems, _, tooOld := r.unusable()
 	if tooOld {
-		return r.warn(agent.Answer{}.Warn(problems + ": run polix update"))
+		return r.callWarnings(agent.Answer{}.Warn(problems + ": run polix update"))
 	}
-	return r.warn(agent.Answer{}.Warn("the workflow is not valid: " + problems))
+	return r.callWarnings(agent.Answer{}.Warn("the workflow is not valid: " + problems))
 }
 
 // refuseUnusable refuses the event for a workflow that cannot be used, logged as invalid: edits and commands fail
 // closed, so a broken file is noticed at once instead of silently disabling the workflow. The pending warnings of
-// the call are logged as not shown (see warn).
+// the call are logged as not shown (see callWarnings).
 func (r *pass) refuseUnusable() agent.Answer {
 	problems, reason, _ := r.unusable()
 	r.log("invalid", 0, "block", problems)
-	return r.warn(agent.Answer{}.Refuse(reason))
+	return r.callWarnings(agent.Answer{}.Refuse(reason))
 }

@@ -93,7 +93,15 @@ func label(e workflow.Entry) string {
 	if c := cond(e.Unless); c != "" {
 		parts = append(parts, "unless "+c)
 	}
-	a := e.Action
+	parts = append(parts, action(e.Action))
+	if e.From != "" {
+		parts = append(parts, "from "+e.From)
+	}
+	return text(strings.Join(parts, "<br/>"))
+}
+
+// action describes the action of an entry: its verb, then what the verb acts with and its flags.
+func action(a workflow.Action) string {
 	act := a.Verb()
 	switch act {
 	case workflow.VerbBlock:
@@ -127,12 +135,10 @@ func label(e workflow.Entry) string {
 		if a.Notify.Always {
 			act += " (always)"
 		}
+	case workflow.VerbWarn:
+		act += ": " + a.Warn.Message
 	}
-	parts = append(parts, act)
-	if e.From != "" {
-		parts = append(parts, "from "+e.From)
-	}
-	return text(strings.Join(parts, "<br/>"))
+	return act
 }
 
 // text writes a label with single quotes for double ones, which would end it, and the line breaks of a

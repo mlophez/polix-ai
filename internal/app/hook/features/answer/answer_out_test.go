@@ -2464,3 +2464,174 @@ func TestRequirementsVariablesNoValue(t *testing.T) {
 		t.Fatalf("the empty variable: %+v", out.Answer)
 	}
 }
+
+// warnDocs is the workflow of CUJ-01: a warn on each edit of the docs.
+const warnDocs = `version: 1
+on:
+  pre_edit:
+    - when: { path: "docs/**" }
+      action: { warn: "Editas {path}: revisa docs/polix.md." }
+`
+
+// warnDocsOut is LIT-01, the answer to an edit of docs/reference.md under warnDocs.
+const warnDocsOut = `{"systemMessage":"polix: Editas docs/reference.md: revisa docs/polix.md.",` +
+	`"hookSpecificOutput":{"additionalContext":"Editas docs/reference.md: revisa docs/polix.md.",` +
+	`"hookEventName":"PreToolUse"}}` + "\n"
+
+// CUJ-01, CUJ-03, CUJ-07, AC-01: a warn lets the edit go on and reaches the agent and the user, in Claude Code and
+// in Codex, and two warns of one event reach them together in entry order.
+func TestWarn(t *testing.T) {
+	r := newRepo(t, "main")
+	r.write("polix.yaml", warnDocs)
+	code, stdout, stderr := r.edit("docs/reference.md", "")
+	expect(t, "claude edits the docs", code, 0, stderr)
+	if stdout != warnDocsOut || stderr != "" {
+		t.Fatalf("claude: stdout %q, stderr %q, want stdout %q", stdout, stderr, warnDocsOut)
+	}
+	code, stdout, stderr = r.hook("codex", map[string]any{"hook_event_name": "PreToolUse", "tool_name": "Edit",
+		"tool_input": map[string]any{"file_path": "docs/reference.md"}})
+	expect(t, "codex edits the docs", code, 0, stderr)
+	if stdout != warnDocsOut || stderr != "" {
+		t.Fatalf("codex: stdout %q, stderr %q, want stdout %q", stdout, stderr, warnDocsOut)
+	}
+
+	r2 := newRepo(t, "main")
+	r2.write("polix.yaml", `version: 1
+on:
+  pre_edit:
+    - action: { warn: "Primero." }
+    - action: { warn: "Segundo." }
+`)
+	want := `{"systemMessage":"polix: Primero.\npolix: Segundo.","hookSpecificOutput":` +
+		`{"additionalContext":"Primero.\n\nSegundo.","hookEventName":"PreToolUse"}}` + "\n"
+	code, stdout, stderr = r2.edit("README.md", "")
+	expect(t, "two warns", code, 0, stderr)
+	if stdout != want {
+		t.Fatalf("two warns: stdout %q, want %q", stdout, want)
+	}
+}
+
+// CUJ-02, AC-02: a warn acts on every event its entry applies to, with no injected nor notified line in the log.
+func TestWarnRepeats(t *testing.T) {
+	r := newRepo(t, "main")
+	r.write("polix.yaml", warnDocs)
+	for i := range 2 {
+		code, stdout, stderr := r.edit("docs/reference.md", "")
+		expect(t, fmt.Sprintf("edit %d", i+1), code, 0, stderr)
+		if stdout != warnDocsOut {
+			t.Fatalf("edit %d: stdout %q, want %q", i+1, stdout, warnDocsOut)
+		}
+	}
+	if log := r.log(); strings.Contains(log, "injected") || strings.Contains(log, "notified") {
+		t.Fatalf("the log should keep no state of a warn:\n%s", log)
+	}
+	if n := r.lines("kind=decision", "action=warn", "outcome=warn",
+		"reason=Editas docs/reference.md: revisa docs/polix.md."); n != 2 {
+		t.Fatalf("%d warn decisions, want one per edit:\n%s", n, r.log())
+	}
+}
+
+// A warn before a block that refuses a prompt never reaches the AI, so it is not logged as given; on another event
+// the warning reaches the AI with the reasons of the block, so it stays logged.
+func TestWarnUnreachedOnPrompt(t *testing.T) {
+	entries := "    - action: { warn: \"Aviso.\" }\n    - action: { block: \"No.\" }\n"
+	r := newRepo(t, "main")
+	r.write("polix.yaml", "version: 1\non:\n  prompt:\n"+entries)
+	code, _, stderr := r.hook("claude", map[string]any{"hook_event_name": "UserPromptSubmit", "prompt": "hola"})
+	expect(t, "refused prompt", code, 2, stderr)
+	if n := r.lines("kind=decision", "action=warn"); n != 0 {
+		t.Fatalf("%d warn decisions on a refused prompt, want none:\n%s", n, r.log())
+	}
+	r = newRepo(t, "main")
+	r.write("polix.yaml", "version: 1\non:\n  pre_command:\n"+entries)
+	code, _, stderr = r.bash("ls", false)
+	expect(t, "refused command", code, 2, stderr)
+	if n := r.lines("kind=decision", "action=warn"); n != 1 {
+		t.Fatalf("%d warn decisions on a refused command, want one:\n%s", n, r.log())
+	}
+}
+
+// A typed skill refused by a block on skill refuses its whole prompt call: no warn of the call, on prompt or on
+// skill, reaches the AI, so none is logged as given.
+func TestWarnUnreachedOnTypedSkill(t *testing.T) {
+	r := newRepo(t, "main")
+	r.write("polix.yaml", `version: 1
+on:
+  prompt:
+    - action: { warn: "Aviso del prompt." }
+  skill:
+    - action: { warn: "Aviso de la skill." }
+    - when: { skill: spec }
+      action: { block: "No." }
+`)
+	code, _, stderr := r.hook("claude", map[string]any{"hook_event_name": "UserPromptSubmit", "prompt": "/spec algo"})
+	expect(t, "refused typed skill", code, 2, stderr)
+	if n := r.lines("kind=decision", "action=warn"); n != 0 {
+		t.Fatalf("%d warn decisions on a refused prompt call, want none:\n%s", n, r.log())
+	}
+	// No entry acts on the prompt: the call is still a prompt call.
+	r = newRepo(t, "main")
+	r.write("polix.yaml", `version: 1
+on:
+  skill:
+    - action: { warn: "Aviso." }
+    - when: { skill: spec }
+      action: { block: "No." }
+`)
+	code, _, stderr = r.hook("claude", map[string]any{"hook_event_name": "UserPromptSubmit", "prompt": "/spec algo"})
+	expect(t, "typed skill refused, nothing on the prompt", code, 2, stderr)
+	if n := r.lines("kind=decision", "action=warn"); n != 0 {
+		t.Fatalf("%d warn decisions on a refused prompt call, want none:\n%s", n, r.log())
+	}
+	// The prompt blocks first: the warn of the typed skill, which does not block, is not logged either.
+	r = newRepo(t, "main")
+	r.write("polix.yaml", `version: 1
+on:
+  prompt:
+    - when: { branch: main }
+      action: { block: "No en main." }
+  skill:
+    - action: { warn: "Aviso de la skill." }
+`)
+	code, _, stderr = r.hook("claude", map[string]any{"hook_event_name": "UserPromptSubmit", "prompt": "/spec algo"})
+	expect(t, "prompt refused before its typed skill", code, 2, stderr)
+	if n := r.lines("kind=decision", "action=warn"); n != 0 {
+		t.Fatalf("%d warn decisions on a refused prompt call, want none:\n%s", n, r.log())
+	}
+}
+
+// A warn whose message expands to nothing warns nothing and logs nothing: on main, suffix is the empty group.
+func TestWarnBlank(t *testing.T) {
+	r := newRepo(t, "main")
+	r.write("polix.yaml", `version: 1
+vars:
+  suffix: { branch: "^main(.*)$" }
+on:
+  pre_edit:
+    - action: { warn: "{suffix}" }
+`)
+	code, stdout, stderr := r.edit("README.md", "")
+	expect(t, "blank warn", code, 0, stderr)
+	if stdout != "" || r.lines("kind=decision", "action=warn") != 0 {
+		t.Fatalf("a blank warn should do nothing: stdout %q, log:\n%s", stdout, r.log())
+	}
+}
+
+// CUJ-04, AC-03: a warn before a block reaches the agent after the reason; after the block it never runs. The block
+// has a when, since a warn after a block that always blocks is a problem of the check.
+func TestWarnBlocked(t *testing.T) {
+	warn := `    - action: { warn: "Cuidado con {command}." }` + "\n"
+	block := `    - when: { command: "rm *" }` + "\n" + `      action: { block: "No ejecutes comandos." }` + "\n"
+	for name, c := range map[string]struct{ entries, want string }{
+		"warn first":  {warn + block, "No ejecutes comandos.\n\nCuidado con rm -rf build.\n"},
+		"block first": {block + warn, "No ejecutes comandos.\n"},
+	} {
+		r := newRepo(t, "main")
+		r.write("polix.yaml", "version: 1\non:\n  pre_command:\n"+c.entries)
+		code, stdout, stderr := r.bash("rm -rf build", false)
+		expect(t, name, code, 2, stderr)
+		if stdout != "" || stderr != c.want {
+			t.Fatalf("%s: stdout %q, stderr %q, want stderr %q", name, stdout, stderr, c.want)
+		}
+	}
+}

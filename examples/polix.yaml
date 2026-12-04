@@ -44,7 +44,8 @@
 #     subagent_start, post_edit, post_command and post_commit, which already happened);
 #   - inject: on every event but subagent_stop and stop (an agent that stops cannot receive context);
 #   - run: on every event; it blocks where block is valid, and elsewhere a failure reaches the AI as context;
-#   - notify: on every event; a message for the user, never for the AI.
+#   - notify: on every event; a message for the user, never for the AI;
+#   - warn: on every event but subagent_stop and stop; a message for the AI and the user that never blocks.
 # - Conditions that hold only on some events (`polix config check` rejects them elsewhere):
 #   - path: pre_edit, post_edit;
 #   - command, writes: pre_command, post_command, pre_commit, post_commit;
@@ -459,7 +460,8 @@ on:
   #     run:    run a command, or the checks of the rules (see post_edit);
   #     inject: inject text for the AI (see start);
   #     block:  block the event with a message for the AI (see pre_edit);
-  #     notify: show a message to the user, never to the AI (see prompt).
+  #     notify: show a message to the user, never to the AI (see prompt);
+  #     warn:   tell the AI and the user, without blocking (see prompt).
   # A YAML comment above the entry is the place for its reason, for people; the message of a block or a run is the
   # reason the AI reads.
   #
@@ -499,6 +501,7 @@ on:
   #   {path} gives once per path.
   # - notify reaches the user once per session for each entry and text it expands to, whatever the actor, and never
   #   again in that session, not even after a compaction. `always: true` shows it every time its entry applies.
+  # - warn acts every time its entry applies, with no state in the log.
   # The scope of an entry is the set of files the `changed` of its `when` names (the nearest `changed`, as the
   # measures take it), or the whole tree without one: `finished` and a `once` block compare only the files of that
   # scope, so an edit of README.md or docs/ keeps a review of `changed: "src/**"` and a reminder already given. Name
@@ -586,6 +589,13 @@ on:
     - when: { var: release }
       action:
         notify: "Rama de release {release}: avisa a QA antes de publicar."
+
+    # warn: a message for the AI, added unchanged to its context, and shown to the user as `polix: <message>`; it
+    # never blocks and acts every time its entry applies. Only the short form, the message (placeholders allowed).
+    # Valid on every event but subagent_stop and stop.
+    - when: { branch: "main" }
+      action:
+        warn: "Estás en main: los cambios se quedarán aquí hasta que crees una rama."
 
   # skill: a skill starts, typed by the user (/spec, /tmp is full) or invoked by the agent through the tool Skill. It
   # comes right after the prompt of a typed skill, and a block refuses the skill (a typed one, with its prompt). Its

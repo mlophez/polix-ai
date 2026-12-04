@@ -66,6 +66,7 @@ log is kept even when it would not be writable, since a log may hold lines of a 
   the reading failed or the state is not valid.
 - `Loaded.Fail(err)`: the copy with an empty state and `err`.
 - `Record.Unnotified()`: the copy without its notified observations, sharing no list with the record.
+- `Record.WithoutActions(action)`: the copy without its actions named action, sharing no list with the record.
 - `Record.Stamped(at)`: the copy with `at` as its time when it has none.
 - `Record.Acts()`: whether the record has an action or an observation.
 - `Observation.Chained(before)`: the copy carrying `Before` when it is a blocked observation on a known content and

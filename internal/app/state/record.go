@@ -273,6 +273,13 @@ func (r Record) Unnotified() Record {
 	return r
 }
 
+// WithoutActions returns the record without its actions named action, sharing no list with the record.
+func (r Record) WithoutActions(action string) Record {
+	r.Observations = slices.Clone(r.Observations)
+	r.Actions = slices.DeleteFunc(slices.Clone(r.Actions), func(a Action) bool { return a.Action == action })
+	return r
+}
+
 // Stamped returns the record with at as its time when it has none; one that has a time keeps it.
 func (r Record) Stamped(at string) Record {
 	if r.At == "" {

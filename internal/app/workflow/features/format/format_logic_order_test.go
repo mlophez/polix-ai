@@ -381,7 +381,7 @@ on:
 	if string(got) != want {
 		t.Fatalf("got:\n%s\nwant:\n%s", got, want)
 	}
-	if got := order([]string{"on", "prompt", "-", "action"}); got[len(got)-1] != "notify" {
+	if got := order([]string{"on", "prompt", "-", "action"}); got[len(got)-1] != "warn" {
 		t.Fatalf("the verbs: %q", got)
 	}
 }
@@ -526,5 +526,18 @@ guardrails:
 	got, err := formatData([]byte(src))
 	if err != nil || string(got) != want {
 		t.Fatalf("got: %v\n%s\nwant:\n%s", err, got, want)
+	}
+}
+
+// CUJ-06, AC-05: fmt keeps a warn as written.
+func TestWarnKept(t *testing.T) {
+	src := "version: 1\non:\n  pre_edit:\n    - when: { path: \"docs/**\" }\n" +
+		"      action: { warn: \"Editas {path}: revisa docs/polix.md.\" }\n"
+	got, err := formatData([]byte(src))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(got) != src {
+		t.Fatalf("got:\n%s\nwant:\n%s", got, src)
 	}
 }

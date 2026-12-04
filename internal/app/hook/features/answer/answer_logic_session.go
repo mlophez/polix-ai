@@ -69,7 +69,7 @@ func (r *pass) session() agent.Answer {
 	if r.waiting() {
 		return ans
 	}
-	return r.warn(ans)
+	return r.callWarnings(ans)
 }
 
 // observeStart notes that the session or the subagent started, when start and the workflow observes it, and that the

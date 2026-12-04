@@ -79,7 +79,7 @@ makes it.
 
 - **Tied to content.** A green check or a finished review holds until the files change; edit one line and the gate
   applies again.
-- **Gates, reminders and notices.** `block`, `once: true`, `inject` and `notify`, each one line of YAML.
+- **Gates, reminders and notices.** `block`, `once: true`, `inject`, `notify` and `warn`, each one line of YAML.
 - **Every commit, not only the agent's.** `githooks:` gates commits by branch, staged files or message, including
   the ones people make.
 - **Rules for the agent and for CI.** Rules in `ai/rules/` reach the agent for the file it edits, and CI through

@@ -808,7 +808,7 @@ presets of `builtin` included, which are no entries, before both; the entries of
 
 - `when`: a map of [conditions](#conditions), all of which must hold. Without it the entry always applies.
 - `unless`: a map of conditions; the entry is skipped when all of them hold. Without it nothing skips the entry.
-- `action`: a map with exactly one [verb](#verbs): `block`, `run`, `inject` or `notify`.
+- `action`: a map with exactly one [verb](#verbs): `block`, `run`, `inject`, `notify` or `warn`.
 
 An exception to an entry is a `not` in its `when`, or a condition in its `unless`. A YAML comment above the entry
 is the place for its reason, for people; the message of a `block` or a `run` is the reason the AI reads, and the
@@ -834,7 +834,7 @@ verb at the line of its entry, naming the event, the verb, why and the verbs the
 ### start
 
 - When: a session starts, resumes, is cleared or is compacted.
-- Verbs: `inject`, `run`, `notify`. It cannot be blocked: a failing `run` reaches the AI as context.
+- Verbs: `inject`, `run`, `notify`, `warn`. It cannot be blocked: a failing `run` reaches the AI as context.
 - Every `inject` acts every time on `start`, so the context survives a compaction; `always` has no effect. A
   `notify` already shown in the session is not shown again after a compaction.
 - The [start context](#start-context) always comes first, before the contexts of the entries.
@@ -842,13 +842,13 @@ verb at the line of its entry, naming the event, the verb, why and the verbs the
 ### prompt
 
 - When: the user sends a prompt.
-- Verbs: `block`, `run`, `inject`, `notify`. A block rejects the prompt before the model sees it; an inject adds
+- Verbs: `block`, `run`, `inject`, `notify`, `warn`. A block rejects the prompt before the model sees it; an inject adds
   context to it. An inject before a block that rejects the prompt is not counted as given.
 
 ### subagent_start
 
 - When: a subagent starts, with a new context, before its first tool use; `actor` is its type.
-- Verbs: `inject`, `run`, `notify`. It cannot be blocked: a failing `run` reaches the subagent as context.
+- Verbs: `inject`, `run`, `notify`, `warn`. It cannot be blocked: a failing `run` reaches the subagent as context.
 - Every `inject` acts every time on `subagent_start`, as on `start`; `always` has no effect. It gets neither the
   start context nor the context of `requirements`, which go to the main session.
 - When the workflow has an `inject` that acts once, it makes those injects due again for that subagent type only:
@@ -857,32 +857,32 @@ verb at the line of its entry, naming the event, the verb, why and the verbs the
 ### pre_edit
 
 - When: before the agent edits a file, once per path.
-- Verbs: `block`, `run`, `inject`, `notify`. A block denies the edit.
+- Verbs: `block`, `run`, `inject`, `notify`, `warn`. A block denies the edit.
 - Conditions of its own: [`path`](#path).
 
 ### post_edit
 
 - When: after the agent edited a file, once per path.
-- Verbs: `run`, `inject`, `notify`. It cannot be blocked: a failing `run` reaches the AI as context (feedback, not a
+- Verbs: `run`, `inject`, `notify`, `warn`. It cannot be blocked: a failing `run` reaches the AI as context (feedback, not a
   gate).
 - Conditions of its own: [`path`](#path).
 
 ### pre_command
 
 - When: before a shell command runs.
-- Verbs: `block`, `run`, `inject`, `notify`. A block denies the command.
+- Verbs: `block`, `run`, `inject`, `notify`, `warn`. A block denies the command.
 - Conditions of its own: [`command`](#command), [`writes`](#writes).
 
 ### post_command
 
 - When: after a shell command ran, or failed to run.
-- Verbs: `run`, `inject`, `notify`. It cannot be blocked: a failing `run` reaches the AI as context.
+- Verbs: `run`, `inject`, `notify`, `warn`. It cannot be blocked: a failing `run` reaches the AI as context.
 - Conditions of its own: [`command`](#command), [`writes`](#writes), [`exit`](#exit).
 
 ### pre_commit
 
 - When: before a command line that holds a `git commit` runs, right after its `pre_command`.
-- Verbs: `block`, `run`, `inject`, `notify`. A block denies the commit.
+- Verbs: `block`, `run`, `inject`, `notify`, `warn`. A block denies the commit.
 - Conditions of its own: [`command`](#command), [`writes`](#writes).
 
 ### post_commit
@@ -892,7 +892,7 @@ verb at the line of its entry, naming the event, the verb, why and the verbs the
   decide the exit code (`git commit -m x; echo done`) and a line whose commits all happen in another repository
   (`git -C ../other commit`) give none. It is polix's event: no new hook is installed. It covers the commits of the
   agent, not those a person makes.
-- Verbs: `run`, `inject`, `notify`. It cannot be blocked, since the commit already happened: `block` is rejected, and
+- Verbs: `run`, `inject`, `notify`, `warn`. It cannot be blocked, since the commit already happened: `block` is rejected, and
   a failing `run` reaches the AI as context.
 - Every `inject` and `notify` acts every time on `post_commit`, so the reminder follows each commit; `always` has no
   effect and polix writes no `injected` or `notified` line for them.
@@ -912,14 +912,15 @@ verb at the line of its entry, naming the event, the verb, why and the verbs the
 ### subagent_stop
 
 - When: a subagent is about to end; `actor` is its type.
-- Verbs: `block`, `run`, `notify`. A block keeps the subagent working, up to the loop guard. `inject` is rejected:
+- Verbs: `block`, `run`, `notify`. A block keeps the subagent working, up to the loop guard. `inject` and `warn` are rejected:
   an agent that stops cannot receive context.
 
 ### stop
 
 - When: the main session is about to end its turn; `actor` is always `session`. A subagent ends with
   `subagent_stop`, which never runs these entries.
-- Verbs: `block`, `run`, `notify`. A block keeps the session working, up to the loop guard. `inject` is rejected.
+- Verbs: `block`, `run`, `notify`. A block keeps the session working, up to the loop guard. `inject` and `warn` are
+  rejected.
 
 ## Conditions
 
@@ -1301,6 +1302,27 @@ action:
   notify:
     always: true
     message: "Estás en {branch}."
+```
+
+### warn
+
+Tells the AI something without blocking the event, and shows the same text to the user: the text is added unchanged
+to the context of the AI (the `additionalContext` of the answer of the hook), and the agent shows it to the user as
+`polix: <message>` (the `systemMessage`).
+
+- Events: all but `stop` and `subagent_stop`, where the agent cannot receive context; never in `githooks`.
+- Short form only: the message (placeholders allowed). A map is an error of the loading, `warn takes a message`.
+- A message that expands to nothing warns nothing and is not logged.
+- Repeat: every time its entry applies, with no state in the log; there is no `once` nor `always`. Each warning is a
+  `warn` decision in the log, listed by `polix log`.
+- With an entry after it that blocks the event, the warning follows the reasons of the block; when the block
+  refuses a prompt, on `prompt` or on the `skill` it types, the prompt never reaches the AI, so no warning of the
+  call is logged. After an entry that blocks, it never runs, as
+  any entry.
+
+```yaml
+action:
+  warn: "Editas {path}: revisa docs/polix.md."
 ```
 
 ## Githooks

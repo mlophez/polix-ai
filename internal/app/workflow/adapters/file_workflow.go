@@ -63,6 +63,7 @@ type actionYAML struct {
 	Inject *injectYAML `yaml:"inject"`
 	Block  *blockYAML  `yaml:"block"`
 	Notify *notifyYAML `yaml:"notify"`
+	Warn   *warnYAML   `yaml:"warn"`
 	keys   []string
 }
 
@@ -89,6 +90,11 @@ type blockYAML struct {
 	Message string `yaml:"message"`
 	Once    bool   `yaml:"once"`
 	keys    []string
+}
+
+// warnYAML is the verb warn: a message only.
+type warnYAML struct {
+	Message string
 }
 
 // notifyYAML is the verb notify: a message or a map.
@@ -132,6 +138,7 @@ func (workflowYAML) names() *strings.Replacer {
 		"adapters.injectYAML", "workflow.Inject",
 		"adapters.blockYAML", "workflow.Block",
 		"adapters.notifyYAML", "workflow.Notify",
+		"adapters.warnYAML", "workflow.Warn",
 		"adapters.rulesYAML", "workflow.Rules",
 		"adapters.stringsYAML", "[]string",
 		"adapters.argsYAML", "[]string",
@@ -244,7 +251,12 @@ func (y actionYAML) action() (workflow.Action, error) {
 		n, _ := y.Notify.notify()
 		notify = &n
 	}
-	a := workflow.Action{Run: run, Inject: inject, Block: block, Notify: notify, Keys: y.keys}
+	var warn *workflow.Warn
+	if y.Warn != nil {
+		w, _ := y.Warn.warn()
+		warn = &w
+	}
+	a := workflow.Action{Run: run, Inject: inject, Block: block, Notify: notify, Warn: warn, Keys: y.keys}
 	return a, a.Valid()
 }
 
@@ -261,6 +273,11 @@ func (y injectYAML) inject() (workflow.Inject, error) {
 func (y blockYAML) block() (workflow.Block, error) {
 	b := workflow.Block{Message: y.Message, Once: y.Once, Keys: y.keys}
 	return b, b.Valid()
+}
+
+func (y warnYAML) warn() (workflow.Warn, error) {
+	w := workflow.Warn{Message: y.Message}
+	return w, w.Valid()
 }
 
 func (y notifyYAML) notify() (workflow.Notify, error) {

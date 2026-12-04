@@ -85,7 +85,7 @@ type passInject struct {
 // in order, each with its conditions and its action, through the engine. It walks the event from its start every
 // time it is asked, so the step it returns is the first one whose result the evaluation does not know yet; with
 // none, the event is answered, and the facts the next event starts from know the answer and the record of the event
-// (hook.Facts.Answered), so the messages for the user a block of the call hides are logged as not shown (see warn),
+// (hook.Facts.Answered), so the messages for the user a block of the call hides are logged as not shown (see callWarnings),
 // and the notices the user never sees are dropped (see settle). The record of the event, with its actions and its
 // observations, waits in the facts until the last event of the call, which appends every one, one line each (see
 // flush). An edit a command made already happened, so it is evaluated as informed, but for its blocks. An event whose session names no
@@ -110,7 +110,7 @@ func Decide(ev hook.Evaluation) Output {
 	if r.step != nil {
 		return Output{Step: *r.step}
 	}
-	facts := ev.Facts.Carry(r.epoch).Answered(ans, rec)
+	facts := ev.Facts.Carry(r.epoch).OfEvent(ev.Event.Name).Answered(ans, rec)
 	if ev.Last() && len(r.follow) == 0 {
 		ans = r.flush(ans, facts.Pending)
 		if r.step != nil {

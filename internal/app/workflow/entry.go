@@ -27,6 +27,7 @@ type Action struct {
 	Inject *Inject
 	Block  *Block
 	Notify *Notify
+	Warn   *Warn
 	Keys   []string // the keys the file used, so Valid rejects unknown ones
 }
 
@@ -64,6 +65,12 @@ type Notify struct {
 	Message string
 	Always  bool // show it every time, not once per session
 	Keys    []string
+}
+
+// Warn tells the agent Message, as context, and the user, as a message, every time its entry applies, without
+// blocking the event.
+type Warn struct {
+	Message string
 }
 
 // Cond is a set of conditions that must all hold.
@@ -104,7 +111,7 @@ func (a Action) Valid() error {
 	return nil
 }
 
-// Verb names the verb the action holds (VerbRun, VerbInject, VerbBlock or VerbNotify), the first one when it holds
+// Verb names the verb the action holds (VerbRun, VerbInject, VerbBlock, VerbNotify or VerbWarn), the first one when it holds
 // several, or "" when it holds none.
 func (a Action) Verb() string {
 	for _, verb := range a.verbs() {
@@ -127,6 +134,9 @@ func (a Action) verbs() []string {
 	}
 	if a.Notify != nil {
 		out = append(out, VerbNotify)
+	}
+	if a.Warn != nil {
+		out = append(out, VerbWarn)
 	}
 	return out
 }
@@ -155,6 +165,16 @@ func (c Inject) Valid() error {
 func (b Block) Valid() error {
 	v := &validator{}
 	v.block("", 0, b)
+	if len(v.problems) > 0 {
+		return InvalidError(v.problems)
+	}
+	return nil
+}
+
+// Valid tells why the warn is not valid: no message.
+func (w Warn) Valid() error {
+	v := &validator{}
+	v.warn("", 0, w)
 	if len(v.problems) > 0 {
 		return InvalidError(v.problems)
 	}
@@ -229,6 +249,9 @@ func (v *validator) action(ev string, line int, a Action, old bool) {
 	}
 	if a.Notify != nil {
 		v.notify(ev, line, *a.Notify)
+	}
+	if a.Warn != nil {
+		v.warn(ev, line, *a.Warn)
 	}
 	v.allowed(ev, line, verbs)
 }
@@ -306,6 +329,15 @@ func (v *validator) block(ev string, line int, b Block) {
 		v.add(line, "block needs a message")
 	}
 	v.placeholders(ev, line, b.Message)
+}
+
+// warn reports the problems of w of event ev at line: a blank message and its placeholders; the event is checked by
+// allowed.
+func (v *validator) warn(ev string, line int, w Warn) {
+	if strings.TrimSpace(w.Message) == "" {
+		v.add(line, "warn needs a message")
+	}
+	v.placeholders(ev, line, w.Message)
 }
 
 // notify reports the problems of n of event ev at line, its keys first; the event is checked by allowed.

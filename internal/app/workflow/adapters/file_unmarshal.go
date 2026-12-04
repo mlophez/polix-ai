@@ -177,6 +177,15 @@ func (y *blockYAML) UnmarshalYAML(n *yaml.Node) error {
 	}
 }
 
+// UnmarshalYAML reads the warn: only a string, the message.
+func (y *warnYAML) UnmarshalYAML(n *yaml.Node) error {
+	if n.Kind != yaml.ScalarNode {
+		return fmt.Errorf("line %d: warn takes a message", n.Line)
+	}
+	*y = warnYAML{Message: n.Value}
+	return nil
+}
+
 // UnmarshalYAML reads the notify: a string is the message, and a map keeps its keys, so Valid can reject unknown
 // ones.
 func (y *notifyYAML) UnmarshalYAML(n *yaml.Node) error {

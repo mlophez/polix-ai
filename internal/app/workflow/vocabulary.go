@@ -22,6 +22,7 @@ const (
 	VerbInject = "inject"
 	VerbBlock  = "block"
 	VerbNotify = "notify"
+	VerbWarn   = "warn"
 )
 
 // Events lists every neutral event in lifecycle order.
@@ -29,7 +30,7 @@ var Events = []string{Start, Prompt, Skill, SubagentStart, PreEdit, PostEdit, Pr
 	PostCommit, SubagentStop, Stop}
 
 // Actions are the verbs an action can hold, exactly one per entry.
-var Actions = []string{VerbRun, VerbInject, VerbBlock, VerbNotify}
+var Actions = []string{VerbRun, VerbInject, VerbBlock, VerbNotify, VerbWarn}
 
 // Conditions a `when` or `unless` can use.
 var Conditions = []string{"actor", "skill", "started", "finished", "finished_since_commit", "agents_are_running", "branch", "var",
@@ -82,19 +83,19 @@ var Informed = []string{Start, SubagentStart, PostEdit, PostCommand, PostCommit}
 
 // EventVerbs are the verbs each event of Events allows, in the order of Actions: what both agents support on it, so
 // polix.yaml means the same in each. A block cannot stop the events that already happened (Informed), an inject
-// cannot reach the agent on a stop, which takes no context, and a notify, a message for the user, works on every
-// event.
+// and a warn cannot reach the agent on a stop, which takes no context, and a notify, a message for the user, works on
+// every event.
 var EventVerbs = map[string][]string{
-	Start:         {VerbRun, VerbInject, VerbNotify},
-	Prompt:        {VerbRun, VerbInject, VerbBlock, VerbNotify},
-	Skill:         {VerbRun, VerbInject, VerbBlock, VerbNotify},
-	SubagentStart: {VerbRun, VerbInject, VerbNotify},
-	PreEdit:       {VerbRun, VerbInject, VerbBlock, VerbNotify},
-	PostEdit:      {VerbRun, VerbInject, VerbNotify},
-	PreCommand:    {VerbRun, VerbInject, VerbBlock, VerbNotify},
-	PostCommand:   {VerbRun, VerbInject, VerbNotify},
-	PreCommit:     {VerbRun, VerbInject, VerbBlock, VerbNotify},
-	PostCommit:    {VerbRun, VerbInject, VerbNotify},
+	Start:         {VerbRun, VerbInject, VerbNotify, VerbWarn},
+	Prompt:        {VerbRun, VerbInject, VerbBlock, VerbNotify, VerbWarn},
+	Skill:         {VerbRun, VerbInject, VerbBlock, VerbNotify, VerbWarn},
+	SubagentStart: {VerbRun, VerbInject, VerbNotify, VerbWarn},
+	PreEdit:       {VerbRun, VerbInject, VerbBlock, VerbNotify, VerbWarn},
+	PostEdit:      {VerbRun, VerbInject, VerbNotify, VerbWarn},
+	PreCommand:    {VerbRun, VerbInject, VerbBlock, VerbNotify, VerbWarn},
+	PostCommand:   {VerbRun, VerbInject, VerbNotify, VerbWarn},
+	PreCommit:     {VerbRun, VerbInject, VerbBlock, VerbNotify, VerbWarn},
+	PostCommit:    {VerbRun, VerbInject, VerbNotify, VerbWarn},
 	SubagentStop:  {VerbRun, VerbBlock, VerbNotify},
 	Stop:          {VerbRun, VerbBlock, VerbNotify},
 }
@@ -135,4 +136,5 @@ var githookOnly = map[string]string{"message": CommitMsg}
 var refusals = map[string]string{
 	VerbBlock:  "block cannot stop %s, which already happened: use inject, or a run whose failure reaches the AI",
 	VerbInject: "inject does not reach the agent on %s, which cannot receive context",
+	VerbWarn:   "warn does not reach the agent on %s, which cannot receive context",
 }

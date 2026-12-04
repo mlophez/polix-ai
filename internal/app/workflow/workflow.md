@@ -4,7 +4,7 @@
 
 The workflow is polix.yaml, the rules of the process the agents follow in a repository: for each neutral event, an
 ordered list of entries, each with optional `when` and `unless` conditions and an action with one verb (run, inject,
-block or notify); plus the variables, the base branches, the required programs, the protected files, the forbidden
+block, notify or warn); plus the variables, the base branches, the required programs, the protected files, the forbidden
 commands, the loop guard, the runners of the checks of the rules, the weights of the risk score and the gates of git
 (githooks). The shortcuts of the section guardrails are expanded into entries and protections when the file is loaded.
 
@@ -17,7 +17,7 @@ applying, and a name of the old vocabulary is reported with its new spelling. It
 - **Event**: a neutral moment of the agent (`Events`: start, prompt, skill, subagent_start, pre_edit, post_edit,
   pre_command, post_command, pre_commit, post_commit, subagent_stop, stop).
 - **Entry**: a condition and an action on one event (`Entry`).
-- **Verb**: what an action does (`VerbRun`, `VerbInject`, `VerbBlock`, `VerbNotify`).
+- **Verb**: what an action does (`VerbRun`, `VerbInject`, `VerbBlock`, `VerbNotify`, `VerbWarn`).
 - **Condition**: a `when` or an `unless` of an entry (`Cond`), of the names of `Conditions`.
 - **Measure**: a condition that holds from a number up (`Measures`: changed_lines, changed_files, risk_score).
 - **Guardrails**: the shortcuts that expand into entries and protections (`Guardrails`), builtin included.
@@ -42,8 +42,8 @@ applying, and a name of the old vocabulary is reported with its new spelling. It
 - An entry has known keys, exactly one verb and conditions of the right shape: `Entry.Valid` reads `When`, `Unless`,
   `Action`, `Keys` and `OldIf`; what depends on the event or on the vars is left to `Workflow.Valid`.
 - An action has known keys and exactly one verb of the right shape: `Action.Valid`; a run has exactly one of command or
-  rules (`Run.Valid`); an inject exactly one of file, text or rules (`Inject.Valid`); a block and a notify a message
-  (`Block.Valid`, `Notify.Valid`); all reading their `Keys`.
+  rules (`Run.Valid`); an inject exactly one of file, text or rules (`Inject.Valid`); a block, a notify and a warn a message
+  (`Block.Valid`, `Notify.Valid`, `Warn.Valid`); all reading their `Keys`.
 - A variable has known keys and a branch expression that compiles: `Var.Valid` reads `Branch` and `Keys`.
 - A forbidden command has a pattern: `ForbiddenCommand.Valid` reads `Pattern`. A protected file has a glob:
   `ProtectedFile.Valid` reads `Glob`.

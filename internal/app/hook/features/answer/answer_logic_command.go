@@ -65,7 +65,7 @@ func (r *pass) afterEdits(ans agent.Answer) (agent.Answer, bool) {
 		return ans, false
 	}
 	if len(r.follow) > 0 {
-		return r.warn(ans), true
+		return r.callWarnings(ans), true
 	}
 	if r.ev.Facts.Blocked {
 		return agent.Answer{}, true

@@ -78,7 +78,7 @@ func shown(notices []passNotice, e workflow.Entry, added []string) []passNotice 
 // settle settles, once the event is answered with ans, the notices of this event: each is noted as a notified
 // observation of the event, without hash, in the order they were shown. The events of one call give one answer, and
 // neither agent shows a message of a blocked one, so a block of the event, or of an earlier one (hook.Facts.Blocked),
-// notes none and they stay due; their messages are logged as not shown (see warn), and a later event that blocks drops
+// notes none and they stay due; their messages are logged as not shown (see callWarnings), and a later event that blocks drops
 // the notices of the earlier ones the same way (hook.Facts.Answered). Otherwise they go to the record of the event,
 // which the last event of the call appends (see flush).
 func (r *pass) settle(ans agent.Answer) {

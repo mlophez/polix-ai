@@ -86,21 +86,26 @@ func TestEventVerbsValid(t *testing.T) {
 		VerbInject: {Inject: &Inject{Text: "x"}, Keys: []string{VerbInject}},
 		VerbBlock:  {Block: &Block{Message: "x"}, Keys: []string{VerbBlock}},
 		VerbNotify: {Notify: &Notify{Message: "x"}, Keys: []string{VerbNotify}},
+		VerbWarn:   {Warn: &Warn{Message: "x"}, Keys: []string{VerbWarn}},
 	}
 	refused := map[string]string{
 		Start + " " + VerbBlock: "polix.yaml:7: block cannot stop start, which already happened: use inject, or a run " +
-			"whose failure reaches the AI (start allows run, inject, notify)",
+			"whose failure reaches the AI (start allows run, inject, notify, warn)",
 		SubagentStart + " " + VerbBlock: "polix.yaml:7: block cannot stop subagent_start, which already happened: " +
-			"use inject, or a run whose failure reaches the AI (subagent_start allows run, inject, notify)",
+			"use inject, or a run whose failure reaches the AI (subagent_start allows run, inject, notify, warn)",
 		PostEdit + " " + VerbBlock: "polix.yaml:7: block cannot stop post_edit, which already happened: use inject, " +
-			"or a run whose failure reaches the AI (post_edit allows run, inject, notify)",
+			"or a run whose failure reaches the AI (post_edit allows run, inject, notify, warn)",
 		PostCommand + " " + VerbBlock: "polix.yaml:7: block cannot stop post_command, which already happened: use " +
-			"inject, or a run whose failure reaches the AI (post_command allows run, inject, notify)",
+			"inject, or a run whose failure reaches the AI (post_command allows run, inject, notify, warn)",
 		PostCommit + " " + VerbBlock: "polix.yaml:7: block cannot stop post_commit, which already happened: use " +
-			"inject, or a run whose failure reaches the AI (post_commit allows run, inject, notify)",
+			"inject, or a run whose failure reaches the AI (post_commit allows run, inject, notify, warn)",
 		Stop + " " + VerbInject: "polix.yaml:7: inject does not reach the agent on stop, which cannot receive " +
 			"context (stop allows run, block, notify)",
 		SubagentStop + " " + VerbInject: "polix.yaml:7: inject does not reach the agent on subagent_stop, which " +
+			"cannot receive context (subagent_stop allows run, block, notify)",
+		Stop + " " + VerbWarn: "polix.yaml:7: warn does not reach the agent on stop, which cannot receive " +
+			"context (stop allows run, block, notify)",
+		SubagentStop + " " + VerbWarn: "polix.yaml:7: warn does not reach the agent on subagent_stop, which " +
 			"cannot receive context (subagent_stop allows run, block, notify)",
 	}
 	for _, ev := range Events {

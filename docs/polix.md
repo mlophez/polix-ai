@@ -564,7 +564,7 @@ on:
   <event>:
     - when: { <condition>: <value>, ... }    # optional: all must hold
       unless: { <condition>: <value>, ... }  # optional: skip the entry when all hold
-      action:                                # required: exactly one verb, block, run, inject or notify
+      action:                                # required: exactly one verb, block, run, inject, notify or warn
         block: <message>                     # or a map of message and once: true
     - action:
         run: <command>                       # or [<arg>, ...], or a map of command or rules, message, always
@@ -572,6 +572,8 @@ on:
         inject: <text>                       # or a map of file, text or rules, and always
     - action:
         notify: <message>                    # or a map of message and always
+    - action:
+        warn: <message>                      # a message only
 githooks:             # the gates git runs on every commit, whoever makes it (optional; see below)
   <pre_commit|commit_msg>:
     - when: { <branch|changed|message>: <value>, ... }
@@ -1110,14 +1112,18 @@ form, a map:
   rejects a `notify` followed in its event by a `block`, or by a `run` on an event where a run blocks (see
   [What polix config check reports](#what-polix-config-check-reports)). A message that expands to nothing shows
   nothing.
+- `warn: <message>` tells the AI something without blocking the event: the message (placeholders allowed) is added
+  unchanged to the context of the AI and shown to the user as `polix: <message>`. It has no long form. Not valid on
+  `stop` or `subagent_stop`, where the agent cannot receive context, nor in `githooks`. A message that expands to
+  nothing warns nothing.
 
 `once` only goes in a `block` and `always` only in a `run`, an `inject` or a `notify`, both as booleans.
 
 The verbs each event allows are one table, the same for every agent: only what Claude Code and Codex both support
 on the event, so `polix.yaml` means the same in each (`workflow.EventVerbs`).
 
-- `start`, `subagent_start`, `post_edit`, `post_command`, `post_commit`: `run`, `inject` and `notify`.
-- `prompt`, `skill`, `pre_edit`, `pre_command`, `pre_commit`: `run`, `inject`, `block` and `notify`.
+- `start`, `subagent_start`, `post_edit`, `post_command`, `post_commit`: `run`, `inject`, `notify` and `warn`.
+- `prompt`, `skill`, `pre_edit`, `pre_command`, `pre_commit`: `run`, `inject`, `block`, `notify` and `warn`.
 - `stop`, `subagent_stop`: `run`, `block` and `notify`.
 
 `polix config check` reports any other verb as a problem at the line of its entry, naming the event, the verb, why
@@ -1136,7 +1142,8 @@ the event:
   output reach the AI as context, as feedback it acts on at once, and the log records an `inform` decision. A lint
   or a formatter on `post_edit` is feedback, not a gate.
 
-A warning is an `inject`: the AI is told and nothing is blocked. A notice for the person is a `notify`: the user is
+A warning is a `warn`: the AI is told on every application, the user sees it, and nothing is blocked; an `inject`
+tells the AI once and the user nothing. A notice for the person is a `notify`: the user is
 told, and the AI neither sees it nor spends context on it. There is no mode to try an entry without
 enforcing it: try a new gate in a branch, and read its decisions with `polix log` once it is enforced.
 
@@ -1170,6 +1177,8 @@ enforcing it: try a new gate in a branch, and read its decisions with `polix log
   compaction or the end of a subagent. Each notice shown is logged as a `notify` decision with its text, and
   `polix log` lists it. A placeholder that changes its text makes a new notice. `always: true` shows it every
   time its entry applies, and on `post_commit` every `notify` shows every time, with no `notified` line written.
+- A `warn` acts every time its entry applies, with no state in the log: each warning is logged as a `warn` decision
+  with its text.
 
 A verb that does not act because of these rules is logged as a `skip` decision of its entry and never blocks.
 When the log cannot be read, a `run`, an `inject`, a `notify` and a `block` with `once` act every time, and the call
@@ -1356,8 +1365,9 @@ or a failing `run` on an event where it blocks, and not let through by the [loop
 after it never run;
 those before it already acted, so the texts of an `inject` before the block reach the agent with it and count as
 given. On `prompt` the rejected prompt never reaches the AI, so an `inject` before the block is not counted as given
-and acts again on the next prompt.
-Everything else goes on to the next entry: an `inject`, a `notify`, a skipped verb, a passing `run`, a failing `run` on
+and acts again on the next prompt. A `warn` before the block reaches the agent after its reasons, but when the block
+refuses a prompt, on `prompt` or on the `skill` it types, it never reaches the AI and is not logged; a `warn` after the block never runs.
+Everything else goes on to the next entry: an `inject`, a `notify`, a `warn`, a skipped verb, a passing `run`, a failing `run` on
 `start`, `subagent_start`, `post_edit`, `post_command` or `post_commit`, and a block the loop guard let through.
 
 The trade-off is one failure per answer: when the lint and the tests of a `stop` both fail, the agent gets the

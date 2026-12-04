@@ -22,6 +22,7 @@ only reads, nor the log (`state.State`), whose records it only prepares (`Facts.
 - **Last event**: the event with no other after it in the call (`Remaining` 0), which writes the pending records.
 - **Pending**: the records of the earlier events of the call, waiting for its end.
 - **Blocked**: an earlier event of the call blocked, so the messages for the user are hidden.
+- **PromptCall**: the call is the one of a prompt, with the skill it types; a block refuses the prompt.
 
 ## Invariants
 
@@ -59,8 +60,9 @@ The errors are plain texts joined with `errors.Join`; the domain declares no nam
 - `Evaluation.Running(running)`: the copy whose `Invalid` carries a hint to run polix update when the problems of the
   workflow may come from a newer polix; a `workflow.TooOldError` and a usable workflow stay as they are.
 - `Facts.Carry(epoch)`: the facts the next event starts from, at the later epoch.
+- `Facts.OfEvent(name)`: the facts for an event; the event prompt marks the call as a prompt call.
 - `Facts.Answered(a, r)`: the facts after an event answered: the record joins the pending ones when it acts; a block
-  marks the call blocked and drops the notified observations; the messages of an answer that does not block become
+  marks the call blocked and drops the notified observations, and, in a prompt call (`PromptCall`), the warn actions of the record and the pending ones; the messages of an answer that does not block become
   warnings.
 - `Facts.Written()`: the facts with no pending record.
 - `Facts.Hash`, `Content`, `Found`, `Exists`, `Removed`, `TreeDiff`: the fact asked, with whether it is known.
@@ -74,7 +76,7 @@ The time comes as a parameter (`Started`, `Took`): the domain never reads the cl
 - The hint of `Evaluation.Running` reads the problems of the workflow (`workflow.TooOldError`,
   `workflow.Problem.Known`, `workflow.File`).
 - `Facts.Answered` merges an `agent.Answer` into the call and filters the `state.Record` of the event (`Acts`,
-  `Unnotified`).
+  `Unnotified`, and `WithoutActions` of the warn actions on a block of a prompt call).
 - `RunBudget` bounds every run of a call; the timeout of the hook in the settings of the agent must be longer
   (`setup.HookTimeout`).
 

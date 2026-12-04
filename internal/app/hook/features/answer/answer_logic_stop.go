@@ -44,7 +44,7 @@ func (r *pass) stop() agent.Answer {
 	if r.waiting() {
 		return ans
 	}
-	return r.warn(ans)
+	return r.callWarnings(ans)
 }
 
 // loopGuard counts the block of the entry e for the loop guard of stop_retries, on the log st, or err when it cannot be

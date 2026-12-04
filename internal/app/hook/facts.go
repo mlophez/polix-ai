@@ -11,6 +11,7 @@ import (
 	"github.com/mlophez/polix-ai/internal/app/diff"
 	"github.com/mlophez/polix-ai/internal/app/rule"
 	"github.com/mlophez/polix-ai/internal/app/state"
+	"github.com/mlophez/polix-ai/internal/app/workflow"
 )
 
 // Facts are what an evaluation learned of the repository during the call, each read once when a step asked for
@@ -66,6 +67,9 @@ type Facts struct {
 	// Blocked tells that an earlier event of the call blocked: the answer of the call is a block, so none of its
 	// messages for the user is shown (see Answered).
 	Blocked bool
+	// PromptCall tells that the call is the one of a prompt, with the skill it types: a block of it refuses the
+	// prompt, so no context of the call, a warning included, reaches the AI (see Answered).
+	PromptCall bool
 	// Pending are the records of the earlier events of the call, which wait for the end of the call: its last event
 	// appends them all (see Evaluation.Last), one line each, once the answer of the whole call is known. Until then
 	// the events of the call read their observations as part of the log. A block of the call drops the notified
@@ -123,8 +127,14 @@ func (f Facts) Carry(epoch int) Facts {
 // the user of an answer that does not block become warnings of the call. A later event then knows the messages of
 // the call its block hides, and whether the block of an earlier one hides its own. The record joins the pending ones
 // (see Pending), unless nothing acted nor was observed on its event; a block drops the notified observations of all
-// of them, and the records left with nothing, since the user never sees their notices.
+// of them, and the records left with nothing, since the user never sees their notices. In a prompt call (PromptCall,
+// set by OfEvent on its event prompt) a block, of this event or an earlier one, drops the warn actions of the record and of the
+// pending ones, since the refused prompt never reaches the AI.
 func (f Facts) Answered(a agent.Answer, r state.Record) Facts {
+	refused := f.PromptCall && (a.Block || f.Blocked)
+	if refused {
+		r = r.WithoutActions(workflow.VerbWarn)
+	}
 	pending := slices.Clone(f.Pending)
 	if r.Acts() {
 		pending = append(pending, r)
@@ -139,9 +149,20 @@ func (f Facts) Answered(a agent.Answer, r state.Record) Facts {
 	f.Blocked = true
 	f.Pending = nil
 	for _, p := range pending {
+		if refused {
+			p = p.WithoutActions(workflow.VerbWarn)
+		}
 		if p = p.Unnotified(); p.Acts() {
 			f.Pending = append(f.Pending, p)
 		}
+	}
+	return f
+}
+
+// OfEvent returns the facts for the event named name: prompt makes the call a prompt call, whatever its record holds.
+func (f Facts) OfEvent(name string) Facts {
+	if name == workflow.Prompt {
+		f.PromptCall = true
 	}
 	return f
 }

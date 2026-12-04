@@ -239,3 +239,16 @@ func TestQueriesSkipLegacy(t *testing.T) {
 		t.Errorf("RunningOthers counts a legacy line: %+v", got)
 	}
 }
+
+// WithoutActions drops the actions with the name it is given, keeps the rest, and shares no list with the record it comes from.
+func TestRecordWithoutActions(t *testing.T) {
+	r := Record{Actions: []Action{{Action: "warn", Outcome: "warn", Reason: "Aviso."}, {Action: "block", Outcome: "block"}},
+		Observations: []Observation{{Outcome: OutcomeStarted}}}
+	got := r.WithoutActions("warn")
+	if len(got.Actions) != 1 || got.Actions[0].Action != "block" || len(got.Observations) != 1 {
+		t.Fatalf("got %+v", got)
+	}
+	if len(r.Actions) != 2 || r.Actions[0].Action != "warn" {
+		t.Fatalf("the record changed: %+v", r)
+	}
+}

@@ -34,10 +34,10 @@ func TestValidRejects(t *testing.T) {
 		name, src, want string
 	}{
 		// AC3: the shape of the action.
-		{"no action", "version: 1\non:\n  pre_command:\n    - when: { branch: x }\n", "polix.yaml:4: the entry needs an action with one of run, inject, block, notify"},
-		{"empty action", "version: 1\non:\n  pre_command:\n    - action: {}\n", "polix.yaml:4: the entry needs an action with one of run, inject, block, notify"},
+		{"no action", "version: 1\non:\n  pre_command:\n    - when: { branch: x }\n", "polix.yaml:4: the entry needs an action with one of run, inject, block, notify, warn"},
+		{"empty action", "version: 1\non:\n  pre_command:\n    - action: {}\n", "polix.yaml:4: the entry needs an action with one of run, inject, block, notify, warn"},
 		{"two verbs", "version: 1\non:\n  pre_command:\n    - action: { block: x, run: ls }\n", "polix.yaml:4: the action has several verbs (run, block): use one entry per verb"},
-		{"unknown key in action", "version: 1\non:\n  pre_command:\n    - action: { block: x, warn: y }\n", `polix.yaml:4: unknown key "warn" in action (run, inject, block, notify)`},
+		{"unknown key in action", "version: 1\non:\n  pre_command:\n    - action: { block: x, alert: y }\n", `polix.yaml:4: unknown key "alert" in action (run, inject, block, notify, warn)`},
 		{"old verb in action", "version: 1\non:\n  pre_command:\n    - action: { deny: x }\n", `polix.yaml:4: unknown key "deny" in action: use block`},
 		{"verb without value", "version: 1\non:\n  pre_command:\n    - action: { block: }\n", "polix.yaml:4: block needs a value"},
 		{"unknown key in run", "version: 1\non:\n  stop:\n    - action: { run: { command: [ls], rule: x } }\n", `unknown key "rule" in run (command, rules, message, always)`},
@@ -56,7 +56,7 @@ func TestValidRejects(t *testing.T) {
 		{"block on start", "version: 1\non:\n  start:\n    - action: { block: x }\n", "block cannot stop start, which already happened"},
 		{"block on post_edit", "version: 1\non:\n  post_edit:\n    - action: { block: x }\n", "block cannot stop post_edit"},
 		{"block on post_command", "version: 1\non:\n  post_command:\n    - action: { block: x }\n", "block cannot stop post_command"},
-		{"block on post_commit", "version: 1\non:\n  post_commit:\n    - action:\n        block: Update the docs.\n", "polix.yaml:4: block cannot stop post_commit, which already happened: use inject, or a run whose failure reaches the AI (post_commit allows run, inject, notify)"},
+		{"block on post_commit", "version: 1\non:\n  post_commit:\n    - action:\n        block: Update the docs.\n", "polix.yaml:4: block cannot stop post_commit, which already happened: use inject, or a run whose failure reaches the AI (post_commit allows run, inject, notify, warn)"},
 		{"exit on post_commit", "version: 1\non:\n  post_commit:\n    - when: { exit: 0 }\n      action: { inject: x }\n", "exit never holds on post_commit (only on post_command)"},
 		{"inject on stop", "version: 1\non:\n  stop:\n    - action: { inject: x }\n", "inject does not reach the agent on stop"},
 		{"inject on subagent_stop", "version: 1\non:\n  subagent_stop:\n    - action: { inject: { file: x } }\n", "inject does not reach the agent on subagent_stop"},
@@ -112,6 +112,34 @@ func TestValidRejects(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
+			if got := validate(t, c.src); !strings.Contains(got, c.want) {
+				t.Fatalf("want a problem with %q, got:\n%s", c.want, got)
+			}
+		})
+	}
+}
+
+// CUJ-05, AC-04: a warn that cannot work fails the check with its problem.
+func TestWarnProblems(t *testing.T) {
+	cases := []struct {
+		name, src, want string
+	}{
+		{"map", "version: 1\non:\n  pre_edit:\n    - action: { warn: { message: x } }\n", "line 4: warn takes a message"},
+		{"stop", "version: 1\non:\n  stop:\n    - action: { warn: x }\n", "warn does not reach the agent on stop, which cannot receive context (stop allows run, block, notify)"},
+		{"subagent_stop", "version: 1\non:\n  subagent_stop:\n    - action: { warn: x }\n", "warn does not reach the agent on subagent_stop, which cannot receive context (subagent_stop allows run, block, notify)"},
+		{"githooks", "version: 1\ngithooks:\n  pre_commit:\n    - action: { warn: x }\n", `githooks.pre_commit: verb "warn" is not allowed (githooks allow run, block)`},
+		{"blank", "version: 1\non:\n  pre_edit:\n    - action: { warn: \"\" }\n", "warn needs a message"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			_, err := parse(t, c.src, "dev")
+			var invalid workflow.InvalidError
+			if err != nil && !errors.As(err, &invalid) {
+				if !strings.Contains(err.Error(), c.want) {
+					t.Fatalf("want an error with %q, got: %v", c.want, err)
+				}
+				return
+			}
 			if got := validate(t, c.src); !strings.Contains(got, c.want) {
 				t.Fatalf("want a problem with %q, got:\n%s", c.want, got)
 			}
@@ -403,7 +431,7 @@ on:
 		"polix.yaml:4: block needs a message",
 		"polix.yaml:6: the action has several verbs (run, block): use one entry per verb",
 		"polix.yaml:8: block cannot stop post_edit, which already happened: use inject, or a run whose failure " +
-			"reaches the AI (post_edit allows run, inject, notify)",
+			"reaches the AI (post_edit allows run, inject, notify, warn)",
 	}, "\n")
 	if got != want {
 		t.Fatalf("got:\n%s\nwant:\n%s", got, want)

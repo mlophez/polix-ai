@@ -105,3 +105,13 @@ func TestCommand(t *testing.T) {
 		t.Fatalf("graph of guardrails: %d %q %q", code, stdout, stderr)
 	}
 }
+
+// CUJ-06, AC-05: the graph shows a warn with its message.
+func TestWarnNode(t *testing.T) {
+	repo := newRepo(t, map[string]string{workflow.File: "version: 1\non:\n  pre_edit:\n" +
+		"    - action: { warn: \"Editas {path}: revisa docs/polix.md.\" }\nguardrails:\n" + builtinOff})
+	code, stdout, stderr := runCommand(t, repo, "graph")
+	if want := "warn: Editas {path}: revisa docs/polix.md."; code != 0 || !strings.Contains(stdout, want) {
+		t.Fatalf("graph: %d %q %q, want %q", code, stdout, stderr, want)
+	}
+}

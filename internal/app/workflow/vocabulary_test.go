@@ -23,7 +23,7 @@ func TestEventVerbs(t *testing.T) {
 		}
 	}
 	// post_commit is an informed event that comes right after pre_commit, with the verbs of post_command.
-	if want := []string{VerbRun, VerbInject, VerbNotify}; !slices.Equal(EventVerbs[PostCommit], want) {
+	if want := []string{VerbRun, VerbInject, VerbNotify, VerbWarn}; !slices.Equal(EventVerbs[PostCommit], want) {
 		t.Errorf("post_commit: %q, want %q", EventVerbs[PostCommit], want)
 	}
 	if !slices.Contains(Informed, PostCommit) {

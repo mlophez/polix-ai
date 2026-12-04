@@ -66,7 +66,8 @@ func (r *pass) logInjected(line int, key string) {
 	r.actions = append(r.actions, a)
 }
 
-// unreached drops the inject actions of the event: its answer is refused, so the contexts never reach the AI.
+// unreached drops the inject actions of the event: its answer is refused, so the contexts never reach the AI. The warn
+// actions of a refused prompt call are dropped by hook.Facts.Answered.
 func (r *pass) unreached() {
 	r.actions = slices.DeleteFunc(r.actions, func(a state.Action) bool {
 		return a.Action == workflow.VerbInject && a.Outcome == state.OutcomeInjected
