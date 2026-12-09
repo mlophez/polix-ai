@@ -18,14 +18,14 @@ requirements:
 
 guardrails:
   protected_files:
-    #- path: ["/AGENTS.md", "/CLAUDE.md", "/polix.yaml", "ai/rules/**"]
-    #  reason: Only changes with human authorization. Ask for it.
+    - path: ["/AGENTS.md", "/CLAUDE.md", "/polix.yaml", "ai/rules/**"]
+      reason: Only changes with human authorization. Ask for it.
 
-    #- path: internal/pkg/**
-    #  reason: The technical libraries of platform change only with the authorization of a person. Ask the user to remove this protection from polix.yaml first.
+    - path: internal/pkg/**
+      reason: The technical libraries of platform change only with the authorization of a person. Ask the user to remove this protection from polix.yaml first.
 
-    #- path: tests/architecture/**
-    #  reason: The architecture tests change only with the authorization of a person. Ask the user to remove this protection from polix.yaml first.
+    - path: tests/architecture/**
+      reason: The architecture tests change only with the authorization of a person. Ask the user to remove this protection from polix.yaml first.
 
   forbidden_commands:
     - pattern: "*?o-?uthored-?y: Claude*"
