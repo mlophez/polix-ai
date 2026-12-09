@@ -1,4 +1,4 @@
-// Package kit: the Kit every use case shares, as internal/platform/kit declares it.
+// Package kit: the Kit every use case shares, as internal/pkg/kit declares it.
 package kit
 
 import "time"

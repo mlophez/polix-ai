@@ -17,7 +17,7 @@ loanclose.Store{Loans: loans}, Kit: k})`, where `loans` is the repository of loa
 ## Injected
 
 - Its own Store: `Store`, with only `Loans`, the `loan.Repository`: it reads nothing else.
-- The Kit of `examples/code/internal/platform/kit`: `Now`, the date of the return, and `Log`.
+- The Kit of `examples/code/internal/pkg/kit`: `Now`, the date of the return, and `Log`.
 - No Port: nothing follows a return yet.
 
 ## Inbound port and adapter

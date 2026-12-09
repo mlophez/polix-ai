@@ -41,7 +41,7 @@ the rules words them, or the error where the loader stops; and `check`, from the
 5. All or nothing: `Write` holds the data to write by name only without any problem and without `check`; else it is
    nil and nothing is written, so a repeated id stops `polix rules fmt` without writing, with or without `--check`.
 
-`rule.Source.Format` lays a rules file out with `internal/platform/yamlfmt`, in the order of the keys that `order` gives and
+`rule.Source.Format` lays a rules file out with `internal/pkg/yamlfmt`, in the order of the keys that `order` gives and
 with the sequence that `spaced` separates:
 
 - The layout of `polix config fmt`: two spaces of indentation, sequences indented below their key, flow collections
@@ -88,7 +88,7 @@ and then the ids repeated or the error where the loader of the rules stops; `Cha
 - `ReadRuleFiles`: the data of the `*.yaml` of the folder by name, `retired.yaml` included and subfolders left out,
   through the loader of the rules of the field `Rules` (`rule.Loaded.Files`); a missing folder has no files and no
   error, and a folder that cannot be read is the error of the loader.
-- `WriteRuleFile`: writes one file of the folder through `internal/platform/file`, keeping its mode and a symlink to
+- `WriteRuleFile`: writes one file of the folder through `internal/pkg/file`, keeping its mode and a symlink to
   it.
 - `RepeatedIDs`: the ids repeated among the rules of the folder, through the field `Rules` of
   the adapter, the loader `ruleadapters.Folder.Load` (`internal/app/rule/adapters`) that `cmd/polix` builds once and passes to

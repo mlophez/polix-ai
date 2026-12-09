@@ -19,8 +19,8 @@ import (
 	"github.com/mlophez/polix-ai/internal/app/rule"
 	"github.com/mlophez/polix-ai/internal/app/state"
 	"github.com/mlophez/polix-ai/internal/app/workflow"
-	"github.com/mlophez/polix-ai/internal/platform/build"
-	"github.com/mlophez/polix-ai/internal/platform/cli"
+	"github.com/mlophez/polix-ai/internal/pkg/build"
+	"github.com/mlophez/polix-ai/internal/pkg/cli"
 )
 
 // Request is what the caller asks of the use case AnswerHook, whatever the transport: the command

@@ -12,7 +12,7 @@ import (
 	"github.com/mlophez/polix-ai/internal/app/diff"
 	"github.com/mlophez/polix-ai/internal/app/workflow"
 	workflowadapters "github.com/mlophez/polix-ai/internal/app/workflow/adapters"
-	"github.com/mlophez/polix-ai/internal/platform/testenv"
+	"github.com/mlophez/polix-ai/internal/pkg/testenv"
 )
 
 // fakePort answers the port of MeasureRisk from memory and records the calls.

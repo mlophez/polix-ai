@@ -6,8 +6,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/mlophez/polix-ai/internal/platform/glob"
-	"github.com/mlophez/polix-ai/internal/platform/shell"
+	"github.com/mlophez/polix-ai/internal/pkg/glob"
+	"github.com/mlophez/polix-ai/internal/pkg/shell"
 )
 
 // writeCheck is what lineWrites checks the commands of a line against: the patterns, the cwd and the root their

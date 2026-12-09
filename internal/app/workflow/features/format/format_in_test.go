@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/mlophez/polix-ai/internal/platform/testenv"
+	"github.com/mlophez/polix-ai/internal/pkg/testenv"
 )
 
 // fakePort answers the port of FormatWorkflow from memory and records what was written.

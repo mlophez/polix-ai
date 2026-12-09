@@ -8,8 +8,8 @@ import (
 	"time"
 
 	"github.com/mlophez/polix-ai/internal/app/state"
-	"github.com/mlophez/polix-ai/internal/platform/jsonl"
-	"github.com/mlophez/polix-ai/internal/platform/text"
+	"github.com/mlophez/polix-ai/internal/pkg/jsonl"
+	"github.com/mlophez/polix-ai/internal/pkg/text"
 )
 
 // logLine is the shape of one line of the file of a session that AnswerHook writes, the event line: the keys in the

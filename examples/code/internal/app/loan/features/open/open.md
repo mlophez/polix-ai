@@ -22,7 +22,7 @@ a loan.
 - Its own Store: `Store`, with only the repositories it uses (GOARCH-53). `Loans`, a `loan.Repository`, loads and
   saves the loan, the one aggregate it changes. `Books` and `Authors`, a `store.Getter` of each, read the book and its
   author: as Getters, the compiler keeps the command from saving them.
-- The Kit of `examples/code/internal/platform/kit`: `Now`, the date of the loan, and `Log`.
+- The Kit of `examples/code/internal/pkg/kit`: `Now`, the date of the loan, and `Log`.
 - Its own Port: `Port`, with `Opened(ctx, l)`, what follows a loan. OpenLoan does not know what it is: the composition
   root wires there the `Run` of NotifyLoan, so neither imports the other. It has no out file.
 

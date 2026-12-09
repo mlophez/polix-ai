@@ -8,8 +8,8 @@ import (
 	"testing"
 
 	"github.com/mlophez/polix-ai/internal/app/setup"
-	"github.com/mlophez/polix-ai/internal/platform/agentconf"
-	"github.com/mlophez/polix-ai/internal/platform/testenv"
+	"github.com/mlophez/polix-ai/internal/pkg/agentconf"
+	"github.com/mlophez/polix-ai/internal/pkg/testenv"
 )
 
 // UpdatePlugin asks Claude Code to copy the new plugin, and Codex only when it enables it; the hooks of the

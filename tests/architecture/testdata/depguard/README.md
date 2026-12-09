@@ -10,10 +10,10 @@ of the lists match. `TestImportas` runs importas alone on it.
 - `internal/app/order/features/place/place_logic.go`: a logic that imports `context` (GOARCH-41-logic).
 - `internal/app/order/features/place/place_logic_disk.go`: a sibling of the logic that imports `os` (GOARCH-41-logic),
   and its test `place_logic_disk_test.go`, which imports `os` too and no list reports.
-- `internal/platform/util/util.go`: a library that imports `internal/app/` (GOARCH-42).
-- `internal/platform/util/util_git.go`: a library that imports another library, `git` (GOARCH-48), and its test
+- `internal/pkg/util/util.go`: a library that imports `internal/app/` (GOARCH-42).
+- `internal/pkg/util/util_git.go`: a library that imports another library, `git` (GOARCH-48), and its test
   `util_git_test.go`, which imports `git` too and no list reports.
-- `cmd/order/main.go`: a file that is not a test and imports `internal/platform/testenv` (GOARCH-43).
+- `cmd/order/main.go`: a file that is not a test and imports `internal/pkg/testenv` (GOARCH-43).
 - `internal/app/order/order_test.go`: a test that imports `os` and `testenv`, which no list reports.
 
 - `internal/app/order/adapters/file.go`: an adapters package, imported by the two files below.

@@ -7,7 +7,7 @@ import (
 
 	"github.com/mlophez/polix-ai/internal/app/rule"
 	"github.com/mlophez/polix-ai/internal/app/workflow"
-	"github.com/mlophez/polix-ai/internal/platform/file"
+	"github.com/mlophez/polix-ai/internal/pkg/file"
 )
 
 // Adapter implements Port on the disk of a repository. The entry fills it and passes it as the port; there is no
@@ -41,7 +41,7 @@ func (a Adapter) ReadRuleFiles(ctx context.Context, dir string) (map[string]rule
 	return loaded.Files, nil
 }
 
-// WriteRuleFile writes the file name of the folder dir through internal/platform/file, keeping its mode and a
+// WriteRuleFile writes the file name of the folder dir through internal/pkg/file, keeping its mode and a
 // symlink to it.
 func (a Adapter) WriteRuleFile(_ context.Context, dir, name string, data []byte) error {
 	return file.Write(filepath.Join(a.folder(dir), name), data)

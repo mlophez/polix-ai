@@ -13,7 +13,7 @@ import (
 	"github.com/mlophez/polix-ai/internal/app/setup"
 	"github.com/mlophez/polix-ai/internal/app/version"
 	"github.com/mlophez/polix-ai/internal/app/workflow"
-	"github.com/mlophez/polix-ai/internal/platform/testenv"
+	"github.com/mlophez/polix-ai/internal/pkg/testenv"
 )
 
 // fakePort answers the port of DiagnoseSetup from memory and records the calls.

@@ -8,7 +8,7 @@ import (
 
 	"github.com/mlophez/polix-ai/internal/app/workflow"
 	workflowadapters "github.com/mlophez/polix-ai/internal/app/workflow/adapters"
-	"github.com/mlophez/polix-ai/internal/platform/testenv"
+	"github.com/mlophez/polix-ai/internal/pkg/testenv"
 )
 
 func TestAdapter(t *testing.T) {

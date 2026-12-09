@@ -14,7 +14,7 @@ import (
 	"gopkg.in/yaml.v3"
 
 	"github.com/mlophez/polix-ai/internal/app/rule"
-	"github.com/mlophez/polix-ai/internal/platform/file"
+	"github.com/mlophez/polix-ai/internal/pkg/file"
 )
 
 // Folder loads the rules of a folder of rules. Its zero value works: the first Load of a root and a folder reads
@@ -78,7 +78,7 @@ func (f *Folder) Load(_ context.Context, root, dir string) rule.Loaded {
 	return loaded
 }
 
-// readRules reads the yaml files of the folder dir of root through internal/platform/file, retired.yaml and the
+// readRules reads the yaml files of the folder dir of root through internal/pkg/file, retired.yaml and the
 // files that are not yaml left out, and decodes them in the order of their names, until the first that cannot be
 // decoded. It returns the data of every yaml file too, by name, nil when there is none. A missing folder has no rules
 // and no error.

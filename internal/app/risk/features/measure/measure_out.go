@@ -6,7 +6,7 @@ import (
 
 	"github.com/mlophez/polix-ai/internal/app/diff"
 	"github.com/mlophez/polix-ai/internal/app/workflow"
-	"github.com/mlophez/polix-ai/internal/platform/git"
+	"github.com/mlophez/polix-ai/internal/pkg/git"
 )
 
 // Adapter implements Port on the disk and the git of a repository. The entry fills it; there is no constructor.

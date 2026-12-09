@@ -12,7 +12,7 @@ import (
 
 	"github.com/mlophez/polix-ai/internal/app/state"
 	stateadapters "github.com/mlophez/polix-ai/internal/app/state/adapters"
-	"github.com/mlophez/polix-ai/internal/platform/git"
+	"github.com/mlophez/polix-ai/internal/pkg/git"
 )
 
 // decision is a record with one action of the session s that blocks.

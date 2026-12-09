@@ -8,7 +8,7 @@ import (
 )
 
 // Version of the binary. Releases set it at build time with
-// -ldflags "-X github.com/mlophez/polix-ai/internal/platform/build.Version=..."; any other build is "dev" (see
+// -ldflags "-X github.com/mlophez/polix-ai/internal/pkg/build.Version=..."; any other build is "dev" (see
 // Current).
 var Version = "dev"
 

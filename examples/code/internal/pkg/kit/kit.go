@@ -15,7 +15,7 @@ import (
 // RULE: the Kit holds the clock and the logger, as injectable fields, and nothing else: a need of one use case is its
 // RULE: Port, and a new field of the Kit needs a rule in ai/rules/ first.
 // RULE: the Kit is injected into In, never into the logic: Run asks the date and passes it to the domain.
-// RULE: platform/kit never imports a domain.
+// RULE: pkg/kit never imports a domain.
 type Kit struct {
 	Now func() time.Time // the clock: the current time
 	Log *slog.Logger     // the logger of the use case

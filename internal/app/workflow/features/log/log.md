@@ -93,7 +93,7 @@ Without sessions it prints nothing. It exits with 0.
 - `ReadLog`: lists `<git-dir>/polix/sessions/` (`state.DirName`, `state.SessionsDir`) and loads each file with the
   extension of a session (`state.FileExt`, `.jsonl`) through the field `State` of the adapter, the loader of
   `stateadapters.Log` (`internal/app/state/adapters`) that `cmd/polix` builds once and passes to `Command`, which reads it
-  through `internal/platform/jsonl` with the limit `state.MaxLine` and decodes its lines. The other files and the
+  through `internal/pkg/jsonl` with the limit `state.MaxLine` and decodes its lines. The other files and the
   folders of the sessions folder are left out, and so is the old `log.jsonl`, outside it; without the folder there
   are no sessions.
 

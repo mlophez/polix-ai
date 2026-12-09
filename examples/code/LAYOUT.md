@@ -3,9 +3,9 @@
 `examples/code/` is a small fictional library, with the domains `book` (the catalog), `loan` (the circulation of each
 book) and `author`. It shows the AI the target
 architecture of the document "Software Architecture for IA" (`docs/architecture.md`, "The reference module"). It is
-laid out as the root of the repository: `internal/app/` holds its domains, `internal/platform/` the bricks of its
+laid out as the root of the repository: `internal/app/` holds its domains, `internal/pkg/` the bricks of its
 technology (`store` and `kit`, which only it uses) and `cmd/` its composition root. It is a package of the same
-Go module, so it also imports the libraries of the root `internal/platform/` (`cli`, `file`) as the product
+Go module, so it also imports the libraries of the root `internal/pkg/` (`cli`, `file`) as the product
 does. Below, a path without a prefix is relative to `examples/code/`. This file gives its folders, what each file
 holds and who may import whom. The rules it cites live in `ai/rules/architecture.yaml`, and `tests/architecture`
 checks them.
@@ -13,7 +13,7 @@ checks them.
 ## The idea: share the bricks, isolate the assembly
 
 - **The bricks** are pure and shared. In the domain: the aggregate and its operations, the value objects and the
-  policies. In its `internal/platform/`: the contracts of the storage and the skeleton of a command (`store`) and the
+  policies. In its `internal/pkg/`: the contracts of the storage and the skeleton of a command (`store`) and the
   Kit (`kit`).
 - **A use case only assembles bricks.** Its logic is a composition of policies and operations of the domain, and
   GOARCH-56 checks that it writes no business rule of its own; its Run gives its steps to a skeleton.
@@ -72,7 +72,7 @@ examples/code/
       <noun>.go                      the aggregate, its value objects, its statuses and its domain errors
       policy.go                      the rules across aggregates that this domain owns, as pure functions
       filter.go                      the specification of the queries of what it holds (Filter and its Match)
-      repository.go                  Repository, an alias of store.Repository of internal/platform/store
+      repository.go                  Repository, an alias of store.Repository of internal/pkg/store
       adapters/<technology>/         one package per technology (yaml, sqlite): the storage of the noun
         <technology>.go              the schema it exports (Table and Row in yaml, Schema in SQL) and Repository
     <noun>/features/<verb>/          a use case, a vertical slice: a command (open), a query (list) or one that follows
@@ -82,7 +82,7 @@ examples/code/
       <verb>_out_<technology>.go     the outbound adapters of a query on another technology (list_out_sqlite.go)
       <verb>.md                      the document of the use case
       <verb>_<kind>_test.go          the tests of each kind, next to it
-  internal/platform/                 the bricks of the technology, one library per folder, without domain
+  internal/pkg/                 the bricks of the technology, one library per folder, without domain
     store/                           Repository, Getter, ErrConflict and Update, the skeleton of every command
     kit/                             Kit: the clock and the logger every use case receives
 ```
@@ -197,23 +197,23 @@ one place.
 The direction of every import follows the depth (GOARCH-9). Lower levels never know the ones above them:
 
 ```
-cmd/library ──> features/<verb>/ (in, logic, out), adapters/<technology>, internal/platform/kit
-features/<verb>/  in ─────> domains, internal/platform/ (store, kit), cli of the root
+cmd/library ──> features/<verb>/ (in, logic, out), adapters/<technology>, internal/pkg/kit
+features/<verb>/  in ─────> domains, internal/pkg/ (store, kit), cli of the root
                   logic ──> domains and the pure libraries that GOARCH-41 allows
-                  out ────> adapters/<technology> (only its schema) ──> domains, internal/platform/
-domains ────────> other domains, internal/platform/store
+                  out ────> adapters/<technology> (only its schema) ──> domains, internal/pkg/
+domains ────────> other domains, internal/pkg/store
 ```
 
 - **A domain** imports other domains, the standard library, `store` and the pure libraries of the root
-  `internal/platform/` (GOARCH-41). It never imports a use case nor an adapter. `book` imports `author` for
+  `internal/pkg/` (GOARCH-41). It never imports a use case nor an adapter. `book` imports `author` for
   `author.ID`: it references another aggregate by its ID, never by embedding it.
 - **A use case** is never imported by another use case: only the composition root imports one.
-- **An adapters package** imports the domains, the libraries of both `internal/platform/` and the driver-free
+- **An adapters package** imports the domains, the libraries of both `internal/pkg/` and the driver-free
   `database/sql`. It never imports a use case nor another adapters package. It declares only exported structs with
   their methods, and unexported helpers (GOARCH-46). It builds the aggregate only with `Rehydrate<T>`, and its value
   objects only with their `New<Type>` (GOARCH-51). A file adapter writes through `file.Write` (GOARCH-52).
 - **The driver** of a database (`modernc.org/sqlite`) is imported only by the composition root and the tests.
-- **Nothing outside `examples/code/`** imports it (GOARCH-50), and no library of either `internal/platform/`
+- **Nothing outside `examples/code/`** imports it (GOARCH-50), and no library of either `internal/pkg/`
   imports `internal/app/` nor another library (GOARCH-42, GOARCH-48).
 
 ## Names

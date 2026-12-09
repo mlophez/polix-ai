@@ -10,8 +10,8 @@ import (
 	"unicode/utf8"
 
 	"github.com/mlophez/polix-ai/internal/app/state"
-	"github.com/mlophez/polix-ai/internal/platform/cli"
-	"github.com/mlophez/polix-ai/internal/platform/text"
+	"github.com/mlophez/polix-ai/internal/pkg/cli"
+	"github.com/mlophez/polix-ai/internal/pkg/text"
 )
 
 // The table of polix log: a header row and one block per event, in the columns of tableHeader. The code of the

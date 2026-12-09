@@ -35,7 +35,7 @@
 - **cmd/**: the entry point of the binary.
 - **docs/**: design, reference and recipes; `docs/architecture.md` describes the code layout.
 - **examples/**: reference configuration for governed repositories and the reference module `examples/code/`.
-- **internal/**: the engine: domains and use cases in `internal/app/`, technical libraries in `internal/platform/`.
+- **internal/**: the engine: domains and use cases in `internal/app/`, technical libraries in `internal/pkg/`.
 - **plugins/**: the plugin `polix` and the Go package that embeds it in the binary.
 - **scripts/**: release scripts.
 - **templates/**: the templates embedded in the binary.

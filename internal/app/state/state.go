@@ -9,7 +9,7 @@
 //
 // Only polix writes it, from events it has seen; the agent never declares that something is done, and a command the
 // agent runs is never observed. A record without a session is never written (see Record.Valid). Reading and writing
-// the files, and the format of their lines, are the job of the adapters, through internal/platform/jsonl:
+// the files, and the format of their lines, are the job of the adapters, through internal/pkg/jsonl:
 // stateadapters.Log (internal/app/state/adapters) reads and decodes one for every use case that reads it, and
 // AnswerHook, its only writer, encodes its lines. The flat lines an earlier polix wrote (legacy records) are kept as
 // read, to be shown, and ignored by every query.

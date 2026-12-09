@@ -10,7 +10,7 @@ import (
 
 	"example.com/app/internal/app/order"
 	"example.com/app/internal/app/order/features/place/pricing"
-	"example.com/app/internal/platform/git"
+	"example.com/app/internal/pkg/git"
 )
 
 // Input is exported by the logic and is not a domain type (GOARCH-23), and it carries a tag of a transport

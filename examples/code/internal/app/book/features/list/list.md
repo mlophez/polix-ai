@@ -24,7 +24,7 @@ same as the repositories of the commands: `booklist.LoadBooksYAML(dir)` with the
 The inbound port `In` has injected the same kinds of dependency as a command, only those it uses, and nothing else:
 
 - No Store. A query lists through its Port, never through a repository, so no repository grows a `Find`.
-- The Kit of `examples/code/internal/platform/kit`: `kit.Kit`, of which it uses `Log`.
+- The Kit of `examples/code/internal/pkg/kit`: `kit.Kit`, of which it uses `Log`.
 - Its own Port: `Port`, with `LoadBooks`, named for what the business asks, which the out files give.
 
 ## Inbound port and adapter

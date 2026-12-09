@@ -10,8 +10,8 @@ import (
 
 // GOARCH-53: in the reference module the entry of a use case has injected only repositories, the Kit and its Port.
 // In, in the in files, declares only the fields Store (its type Store), Kit (kit.Kit of
-// examples/code/internal/platform/kit) and Port (its type Port). Store, in the in files, declares only fields of type
-// store.Repository or store.Getter of examples/code/internal/platform/store, through the alias of a domain or not,
+// examples/code/internal/pkg/kit) and Port (its type Port). Store, in the in files, declares only fields of type
+// store.Repository or store.Getter of examples/code/internal/pkg/store, through the alias of a domain or not,
 // and one Repository at most, of the aggregate of its own noun: it saves only one aggregate, of its domain, and reads
 // the others through a Getter (MODEL-3).
 func TestGOARCH53(t *testing.T) {
@@ -71,7 +71,7 @@ func (m *module) inFields(f *goFile, st *ast.StructType, info *types.Info) []str
 		key := m.namedKey(info.TypeOf(field.Type))
 		for _, name := range field.Names {
 			ok := (name.Name == "Store" && key == f.dir+".Store") || (name.Name == "Port" && key == f.dir+".Port") ||
-				(name.Name == "Kit" && key == examplesPlatform+"kit.Kit")
+				(name.Name == "Kit" && key == examplesPkg+"kit.Kit")
 			if !ok {
 				out = append(out, fmt.Sprintf("%s: the field %s of In is %s: In holds only its Store, the Kit (kit.Kit) "+
 					"and its Port", m.pos(f, field), name.Name, typeName(info.TypeOf(field.Type))))
@@ -117,11 +117,11 @@ func (m *module) storeFields(f *goFile, st *ast.StructType, info *types.Info) []
 }
 
 // storeContract tells whether t, through aliases, is a Repository or a Getter of
-// examples/code/internal/platform/store, and the folder of the package of the aggregate it stores; "" when it is
+// examples/code/internal/pkg/store, and the folder of the package of the aggregate it stores; "" when it is
 // neither.
 func (m *module) storeContract(t types.Type) (string, string) {
 	named, ok := types.Unalias(t).(*types.Named)
-	if !ok || named.Obj().Pkg() == nil || m.moduleDir(named.Obj().Pkg().Path()) != examplesPlatform+"store" {
+	if !ok || named.Obj().Pkg() == nil || m.moduleDir(named.Obj().Pkg().Path()) != examplesPkg+"store" {
 		return "", ""
 	}
 	name := named.Obj().Name()

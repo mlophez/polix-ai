@@ -2,6 +2,6 @@
 package adapters
 
 import (
-	_ "example.com/app/internal/app/stock/features/count"
 	_ "example.com/app/internal/app/stock/adapters"
+	_ "example.com/app/internal/app/stock/features/count"
 )

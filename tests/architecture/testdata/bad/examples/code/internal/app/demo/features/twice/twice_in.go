@@ -3,7 +3,7 @@ package twice
 
 import (
 	"example.com/app/examples/code/internal/app/demo"
-	"example.com/app/examples/code/internal/platform/store"
+	"example.com/app/examples/code/internal/pkg/store"
 )
 
 // Store holds the Repository of its own noun twice: the command would change two aggregates.

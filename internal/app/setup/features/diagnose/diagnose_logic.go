@@ -9,7 +9,7 @@ import (
 
 	"github.com/mlophez/polix-ai/internal/app/setup"
 	"github.com/mlophez/polix-ai/internal/app/workflow"
-	"github.com/mlophez/polix-ai/internal/platform/semver"
+	"github.com/mlophez/polix-ai/internal/pkg/semver"
 )
 
 // Output is the decision of the logic of DiagnoseSetup: the findings of the report, in order.

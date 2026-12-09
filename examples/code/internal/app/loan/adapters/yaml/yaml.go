@@ -18,8 +18,8 @@ import (
 
 	"github.com/mlophez/polix-ai/examples/code/internal/app/book"
 	"github.com/mlophez/polix-ai/examples/code/internal/app/loan"
-	"github.com/mlophez/polix-ai/examples/code/internal/platform/store"
-	"github.com/mlophez/polix-ai/internal/platform/file"
+	"github.com/mlophez/polix-ai/examples/code/internal/pkg/store"
+	"github.com/mlophez/polix-ai/internal/pkg/file"
 )
 
 // Table is loans.yaml of the folder Dir, the table of the loans. A query reads it with Rows, from its out file; only

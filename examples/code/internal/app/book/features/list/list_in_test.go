@@ -10,7 +10,7 @@ import (
 
 	"github.com/mlophez/polix-ai/examples/code/internal/app/book"
 	"github.com/mlophez/polix-ai/examples/code/internal/app/loan"
-	"github.com/mlophez/polix-ai/examples/code/internal/platform/kit"
+	"github.com/mlophez/polix-ai/examples/code/internal/pkg/kit"
 )
 
 // at is the time of the fixed Kit and of the loan of the library of the tests.

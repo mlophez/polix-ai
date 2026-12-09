@@ -8,11 +8,11 @@ import (
 )
 
 // GOARCH-7: the packages of internal/ have no import cycle (the compiler would catch it too, but only once the
-// module compiles). That internal/platform/ never imports internal/app/ is GOARCH-42, which depguard decides.
+// module compiles). That internal/pkg/ never imports internal/app/ is GOARCH-42, which depguard decides.
 func TestGOARCH7(t *testing.T) {
 	checkRule(t, checkDAG,
 		"import cycle: internal/app/order -> internal/app/stock -> internal/app/order",
-		"import cycle: internal/platform/text -> internal/platform/util -> internal/platform/text")
+		"import cycle: internal/pkg/text -> internal/pkg/util -> internal/pkg/text")
 }
 
 func checkDAG(m *module) []string {

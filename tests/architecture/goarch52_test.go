@@ -9,7 +9,7 @@ import (
 )
 
 // GOARCH-52: the adapters packages and the outputs of the reference module write a file through file.Write of
-// internal/platform/file, a temporary file and a rename, never with os.WriteFile, which leaves half a file when the
+// internal/pkg/file, a temporary file and a rename, never with os.WriteFile, which leaves half a file when the
 // run stops meanwhile. The tests are left out.
 func TestGOARCH52(t *testing.T) {
 	checkRule(t, checkAtomicWrites,
@@ -33,7 +33,7 @@ func checkAtomicWrites(m *module) []string {
 			if fn, ok := info.Uses[sel.Sel].(*types.Func); ok && fn.Pkg() != nil && fn.Pkg().Path() == "os" &&
 				fn.Name() == "WriteFile" {
 				out = append(out, fmt.Sprintf("%s: writes with os.WriteFile: write through file.Write of "+
-					"internal/platform/file, which never leaves half a file", m.pos(f, sel)))
+					"internal/pkg/file, which never leaves half a file", m.pos(f, sel)))
 			}
 			return true
 		})

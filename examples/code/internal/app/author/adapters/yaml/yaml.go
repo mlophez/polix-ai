@@ -16,8 +16,8 @@ import (
 	yamlv3 "gopkg.in/yaml.v3"
 
 	"github.com/mlophez/polix-ai/examples/code/internal/app/author"
-	"github.com/mlophez/polix-ai/examples/code/internal/platform/store"
-	"github.com/mlophez/polix-ai/internal/platform/file"
+	"github.com/mlophez/polix-ai/examples/code/internal/pkg/store"
+	"github.com/mlophez/polix-ai/internal/pkg/file"
 )
 
 // Table is authors.yaml of the folder Dir, the table of the authors. A query reads it with Rows, from its out file

@@ -15,8 +15,8 @@ import (
 	"github.com/charmbracelet/x/term"
 	"github.com/spf13/cobra"
 
-	"github.com/mlophez/polix-ai/internal/platform/build"
-	"github.com/mlophez/polix-ai/internal/platform/cli"
+	"github.com/mlophez/polix-ai/internal/pkg/build"
+	"github.com/mlophez/polix-ai/internal/pkg/cli"
 )
 
 // Request is what the caller asks of the use case InstallSetup, whatever the transport: the command

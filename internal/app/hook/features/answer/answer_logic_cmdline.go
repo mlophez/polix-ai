@@ -4,8 +4,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/mlophez/polix-ai/internal/platform/glob"
-	"github.com/mlophez/polix-ai/internal/platform/shell"
+	"github.com/mlophez/polix-ai/internal/pkg/glob"
+	"github.com/mlophez/polix-ai/internal/pkg/shell"
 )
 
 // fileWriters are the programs that create, change or remove the files they name.

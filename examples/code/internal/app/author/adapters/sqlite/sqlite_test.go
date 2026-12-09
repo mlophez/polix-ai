@@ -10,7 +10,7 @@ import (
 	_ "modernc.org/sqlite"
 
 	"github.com/mlophez/polix-ai/examples/code/internal/app/author"
-	"github.com/mlophez/polix-ai/examples/code/internal/platform/store"
+	"github.com/mlophez/polix-ai/examples/code/internal/pkg/store"
 )
 
 // The adapter is tested against the real technology: a SQLite database in a temporary folder.

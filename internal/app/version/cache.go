@@ -9,13 +9,13 @@ import (
 	"time"
 
 	"github.com/mlophez/polix-ai/internal/app/workflow"
-	"github.com/mlophez/polix-ai/internal/platform/semver"
+	"github.com/mlophez/polix-ai/internal/pkg/semver"
 )
 
 // Cache remembers the last check of the latest release, so the session start hook asks at most once an hour, and
 // the last update that failed, so a failure that repeats (a folder it cannot write, a proxy that cuts the
 // download) is retried after a while instead of at every session start. Its versions are text, compared with the
-// semantics of internal/platform/semver: a development build ("dev") is not a release, and a missing number counts
+// semantics of internal/pkg/semver: a development build ("dev") is not a release, and a missing number counts
 // as 0.
 type Cache struct {
 	CheckedAt time.Time // when this binary was last seen to be the latest release; zero when never

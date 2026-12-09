@@ -97,15 +97,15 @@ const badRoot = "testdata/bad"
 
 const (
 	levelOutside   level = iota // out of the layout
-	levelInternal               // internal/: only app/ and platform/
+	levelInternal               // internal/: only app/ and pkg/
 	levelApp                    // internal/app/ and examples/code/internal/app/: only domain folders
-	levelPlatform               // internal/platform/: only library folders
+	levelPkg                    // internal/pkg/: only library folders
 	levelDomain                 // internal/app/<noun>/
 	levelFeatures               // internal/app/<noun>/features/: only use case folders
 	levelAdapters               // internal/app/<noun>/adapters/: the shared code that reads files of its noun
 	levelUseCase                // internal/app/<noun>/features/<verb>/
 	levelHelper                 // internal/app/<noun>/features/<verb>/<helper>/
-	levelLibrary                // internal/platform/<lib>/
+	levelLibrary                // internal/pkg/<lib>/
 	levelCmd                    // cmd/ and its folders
 	levelReference              // examples/code/: the reference module, laid out as the root, internal/ and cmd/
 )
@@ -170,11 +170,11 @@ func checkRule(t *testing.T, check func(*module) []string, want ...string) {
 }
 
 // The reference module, which some rules leave out of their scope, laid out as the root: examplesApp holds its domains
-// and examplesPlatform its libraries.
+// and examplesPkg its libraries.
 const (
-	examplesRoot     = "examples/code/"
-	examplesApp      = examplesRoot + "internal/app/"
-	examplesPlatform = examplesRoot + "internal/platform/"
+	examplesRoot = "examples/code/"
+	examplesApp  = examplesRoot + "internal/app/"
+	examplesPkg  = examplesRoot + "internal/pkg/"
 )
 
 // inScope drops the violations of the reference module when the rule (GOARCH13 for GOARCH-13) leaves it out of its
@@ -393,17 +393,17 @@ func placeOf(dir string) place {
 	switch parts[base+1] {
 	case "app":
 		return placeOfApp(parts, base)
-	case "platform":
+	case "pkg":
 		switch len(parts) - base {
 		case 2:
-			return place{level: levelPlatform}
+			return place{level: levelPkg}
 		case 3:
 			return place{level: levelLibrary, lib: parts[base+2]}
 		}
 		return place{why: fmt.Sprintf("a folder below the library %s, which holds no folder but testdata/",
 			strings.Join(parts[:base+3], "/"))}
 	}
-	return place{why: "internal/ holds only app/ and platform/"}
+	return place{why: "internal/ holds only app/ and pkg/"}
 }
 
 // opaqueValues returns the opaque value objects of the reference module, by folder and name: the exported structs

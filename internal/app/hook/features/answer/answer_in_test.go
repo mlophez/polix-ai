@@ -18,8 +18,8 @@ import (
 	"github.com/mlophez/polix-ai/internal/app/rule"
 	"github.com/mlophez/polix-ai/internal/app/state"
 	"github.com/mlophez/polix-ai/internal/app/workflow"
-	"github.com/mlophez/polix-ai/internal/platform/glob"
-	"github.com/mlophez/polix-ai/internal/platform/testenv"
+	"github.com/mlophez/polix-ai/internal/pkg/glob"
+	"github.com/mlophez/polix-ai/internal/pkg/testenv"
 )
 
 // fakePort is a fake of Port: a repository at /repo with the workflow of its yaml, the errors

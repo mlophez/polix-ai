@@ -3,7 +3,7 @@ package util
 import (
 	"testing"
 
-	"github.com/mlophez/polix-ai/internal/platform/git"
+	"github.com/mlophez/polix-ai/internal/pkg/git"
 )
 
 func TestRoot(t *testing.T) {

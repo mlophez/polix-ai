@@ -12,9 +12,9 @@ import (
 
 	"github.com/mlophez/polix-ai/examples/code/internal/app/book"
 	"github.com/mlophez/polix-ai/examples/code/internal/app/loan"
-	"github.com/mlophez/polix-ai/examples/code/internal/platform/kit"
-	"github.com/mlophez/polix-ai/examples/code/internal/platform/store"
-	"github.com/mlophez/polix-ai/internal/platform/cli"
+	"github.com/mlophez/polix-ai/examples/code/internal/pkg/kit"
+	"github.com/mlophez/polix-ai/examples/code/internal/pkg/store"
+	"github.com/mlophez/polix-ai/internal/pkg/cli"
 )
 
 // Store is the storage CloseLoan uses: the Repository of loan, the aggregate it changes, and nothing else.

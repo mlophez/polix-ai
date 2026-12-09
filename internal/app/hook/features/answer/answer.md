@@ -128,7 +128,7 @@ inform; `always`, set by `session` on `start`, `skill` and `subagent_start` and 
 inject act every time; `every`, set by `command` on `post_commit`, makes every notify show every time; and `loop`, set
 by `stop`, sends every block through the loop guard.
 
-A command line is read by `shell.Parse` (`internal/platform/shell`), given whether the system is Windows: it parses
+A command line is read by `shell.Parse` (`internal/pkg/shell`), given whether the system is Windows: it parses
 the line as bash with `mvdan.cc/sh` into `shell.Command`s, each with its text as written, its words with quotes
 removed, the targets of its redirections that write and whether its failure propagates to the line. The commands
 nested in it come too, marked with their nesting (`shell.Nesting`): those of subshells, blocks and compound commands,
@@ -534,7 +534,7 @@ otherwise. The command writes them as they are and exits with `Code`.
 `//nolint` and its reason: the hook reads every fact through this one port, and the step shape needs one method per
 fact.
 
-- `Open`: opens the repository that contains the folder through `internal/platform/git` and starts the budget of
+- `Open`: opens the repository that contains the folder through `internal/pkg/git` and starts the budget of
   10 minutes of every run of the call together.
 - `LoadWorkflow`: loads polix.yaml of the root through the field `Workflow` of the adapter, the loader
   `workflowadapters.File.Load` (`internal/app/workflow/adapters`) that `cmd/polix` builds once and passes to `Command`: whether it
@@ -573,7 +573,7 @@ fact.
   it is when made only of `A-Z`, `a-z`, `0-9`, `.`, `_` and `-`, at most 128 characters and not only dots, else its
   lowercase hex sha256), read through the field `State` of the adapter, the loader `stateadapters.Log.Load`
   (`internal/app/state/adapters`) that `cmd/polix` builds once and passes to `Command`, which `polix log` shares: read
-  through `internal/platform/jsonl`, the lines over `state.MaxLine` skipped and counted, every line that decodes
+  through `internal/pkg/jsonl`, the lines over `state.MaxLine` skipped and counted, every line that decodes
   into an event line or a legacy record (`state.Record.Valid`) kept as a `state.Record`; a missing file is an empty log, a file that cannot be read is its error, and so is a session without an id,
   which names no file. The old `<git-dir>/polix/log.jsonl` is never read.
 - `Real`: the real path of each path.
@@ -594,7 +594,7 @@ fact.
   holds the text of its `contains`, searched in the same walk as `Exists`; one step per search and epoch, the contents
   never leave the adapter.
 - `Read`: the content of a file of the repository.
-- `Run`: runs a command from the root through `internal/platform/proc`, within the budget of the call.
+- `Run`: runs a command from the root through `internal/pkg/proc`, within the budget of the call.
 - `RunCheck`: runs one invocation from the root, which may decide several rules, with 5 minutes and within the budget:
   the argv of its runner or, when empty, the check of its only rule as a program (on Windows through its interpreter by
   extension). On Windows a runner whose program is `bash`, `sh`, `python`, `python3` or `py` runs the program of that

@@ -28,7 +28,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/mlophez/polix-ai/internal/platform/semver"
+	"github.com/mlophez/polix-ai/internal/pkg/semver"
 )
 
 // Workflow is polix.yaml.

@@ -1,7 +1,7 @@
 # Architecture rules of the Go code of polix, described in docs/architecture.md. The depth of a folder gives the kind of
 # its code: internal/app/<noun>/ is a domain, internal/app/<noun>/features/<verb>/ one of its use cases,
 # internal/app/<noun>/features/<verb>/<helper>/ a part of that use case, internal/app/<noun>/adapters/ the loaders of
-# the files of the noun, and internal/platform/<lib>/ a library without domain. The files of a use case start with its
+# the files of the noun, and internal/pkg/<lib>/ a library without domain. The files of a use case start with its
 # verb (<verb>_in.go, <verb>_logic.go, <verb>_out.go) and the files of a domain are named after their topic (<noun>.go,
 # <topic>.go); the width of a folder is the growth of the system. A deterministic rule is decided by its test in
 # tests/architecture/goarchNN_test.go (TestGOARCH<N>), on the Go AST of internal/ and cmd/, or, for a fixed list of
@@ -14,8 +14,8 @@ rules:
     subject: internal folders
     description: >-
       The depth of a folder gives the kind of its code, and growth is new sibling folders, never deeper ones.
-      internal/ holds app/ and platform/. examples/code/, the reference module the AI imitates, is laid out as the
-      root: its internal/app/ holds domain folders, its internal/platform/ library folders and its cmd/ its
+      internal/ holds app/ and pkg/. examples/code/, the reference module the AI imitates, is laid out as the
+      root: its internal/app/ holds domain folders, its internal/pkg/ library folders and its cmd/ its
       composition root, bound by the rules whose scope names it (GOARCH-50 keeps it out of the product). A domain folder
       internal/app/<noun>/ holds Go files, its document <noun>.md (GOARCH-57), the entity <noun>.go (GOARCH-2) and one <topic>.go per part of the
       domain, named after its topic without the noun (cache.go, not version_cache.go), their tests and the folders
@@ -28,12 +28,12 @@ rules:
       helper folder internal/app/<noun>/features/<verb>/<helper>/ holds <helper>.go, <helper>_*.go and their tests,
       and no folder. adapters/, optional, is the package adapters, imported as <noun>adapters, and holds
       <concept>.go, <concept>_*.go and their tests, where <concept> is the lower case name of an exported struct of
-      the package (GOARCH-46), and no folder. internal/platform/ holds
-      library folders, and a library folder internal/platform/<lib>/ holds Go files and their tests, and no
+      the package (GOARCH-46), and no folder. internal/pkg/ holds
+      library folders, and a library folder internal/pkg/<lib>/ holds Go files and their tests, and no
       folder. A folder named testdata is admitted at any level and left out. A file or a folder that fits none
       fails, and so does a Markdown file that is not the document of a use case (GOARCH-14) nor of a domain (GOARCH-57). That every package
       clause equals the name of its folder is GOARCH-49. The reference module examples/code/ is out of its scope: it follows the target architecture of the document "Software Architecture for IA" (docs/architecture.md, "The reference module").
-    scope: ["internal/*", "internal/app/**", "internal/platform/**"]
+    scope: ["internal/*", "internal/app/**", "internal/pkg/**"]
     deterministic: true
     check: tests/architecture/goarch01_test.go
 
@@ -108,7 +108,7 @@ rules:
     kind: dependency
     subject: internal packages
     description: >-
-      The packages of internal/ have no import cycles. That internal/platform/ never imports internal/app/ is
+      The packages of internal/ have no import cycles. That internal/pkg/ never imports internal/app/ is
       GOARCH-42.
     scope: ["internal/**/*.go", "examples/code/**/*.go"]
     deterministic: true
@@ -127,8 +127,8 @@ rules:
       GOARCH-46), the last so the tests that run a command on real files read them as
       polix does. In the reference module the out files of a use case (<verb>_out.go and its siblings) import an
       adapters package too, to read the schema it exports (Table and Row), never its Repository, which the entry
-      reaches through the Store. An adapters package imports the domains and internal/platform/, never a use case nor
-      another adapters package. The test files count as their package otherwise. That internal/platform/ never imports internal/app/ is
+      reaches through the Store. An adapters package imports the domains and internal/pkg/, never a use case nor
+      another adapters package. The test files count as their package otherwise. That internal/pkg/ never imports internal/app/ is
       GOARCH-42.
     scope: ["internal/app/**/*.go", "examples/code/**/*.go", "cmd/**/*.go"]
     deterministic: true
@@ -236,9 +236,9 @@ rules:
 
   - id: GOARCH-19
     kind: layout
-    subject: platform library
+    subject: pkg library
     description: >-
-      internal/platform/ holds the technology polix runs on, without domain: a technology shared by several use
+      internal/pkg/ holds the technology polix runs on, without domain: a technology shared by several use
       cases lives there as a library that the adapters wrap, instead of each adapter repeating it, and so does the
       support the tests share (testenv).
     scope: ["internal/**/*.go", "examples/code/**/*.go"]
@@ -305,7 +305,7 @@ rules:
       (fileYAML), with their methods; no other type, no function (no constructor: the entry fills the fields of the
       adapter and passes it as the port) and no variable. The exported methods of the adapter are the methods of the
       port and no other; what they need goes in unexported methods of the adapter, in a decoding type, in a helper of
-      the use case, or in internal/platform/ when it is shared (GOARCH-19). That an unexported type of the out files
+      the use case, or in internal/pkg/ when it is shared (GOARCH-19). That an unexported type of the out files
       decodes or encodes a format is left to the review. The reference module examples/code/ is out of its scope: it follows the target architecture of the document "Software Architecture for IA" (docs/architecture.md, "The reference module").
     scope: ["internal/app/*/features/*/*_out.go", "internal/app/*/features/*/*_out_*.go"]
     deterministic: true
@@ -487,10 +487,10 @@ rules:
       standard library but what touches the outside (os, os/exec, os/signal, net, net/http, io/fs, runtime, syscall),
       the randomness (math/rand, math/rand/v2, crypto/rand), the logs (log, log/slog) and the formats (encoding/json,
       encoding/xml); internal/app/ (GOARCH-9 decides which of its packages); the pure libraries glob, semver, shell,
-      text and yamlfmt of internal/platform/, and store of examples/code/internal/platform/ in the reference module;
+      text and yamlfmt of internal/pkg/, and store of examples/code/internal/pkg/ in the reference module;
       and templates. They know no format: never encoding/json, encoding/xml nor
       a yaml library, whose translation belongs to the in and out files of a use case or to an adapters package
-      (GOARCH-44). The logic never imports context either. An allowlist: a new library of internal/platform/ is
+      (GOARCH-44). The logic never imports context either. An allowlist: a new library of internal/pkg/ is
       forbidden to them until it is added on purpose. The lists GOARCH-41-domain and GOARCH-41-logic of depguard in
       .golangci.yml hold it, and the test files are left out. The logic files of the reference module examples/code/ are out of its scope: it follows the target architecture of the document "Software Architecture for IA" (docs/architecture.md, "The reference module").
     scope: ["internal/app/*/*.go", "examples/code/internal/app/*/*.go", "internal/app/*/features/*/*_logic.go", "internal/app/*/features/*/*_logic_*.go", ".golangci.yml"]
@@ -499,12 +499,12 @@ rules:
 
   - id: GOARCH-42
     kind: dependency
-    subject: platform library
+    subject: pkg library
     description: >-
-      internal/platform/ never imports internal/app/: the technology never depends on the product, so a library
+      internal/pkg/ never imports internal/app/: the technology never depends on the product, so a library
       takes the values it needs as parameters. The list GOARCH-42 of depguard in .golangci.yml holds it, tests
       included.
-    scope: ["internal/platform/**/*.go", ".golangci.yml"]
+    scope: ["internal/pkg/**/*.go", ".golangci.yml"]
     deterministic: true
     check: tests/architecture/goarch42_test.go
 
@@ -512,7 +512,7 @@ rules:
     kind: dependency
     subject: testenv
     description: >-
-      internal/platform/testenv, the support that the tests share, is imported only by _test.go files. The list
+      internal/pkg/testenv, the support that the tests share, is imported only by _test.go files. The list
       GOARCH-43 of depguard in .golangci.yml holds it.
     scope: ["*.go", ".golangci.yml"]
     deterministic: true
@@ -574,14 +574,14 @@ rules:
 
   - id: GOARCH-48
     kind: dependency
-    subject: platform library
+    subject: pkg library
     description: >-
-      A library internal/platform/<lib>/ never imports another library of internal/platform/: each one depends only
-      on the standard library and third parties, so the platform stays a flat set of independent pieces. What two
+      A library internal/pkg/<lib>/ never imports another library of internal/pkg/: each one depends only
+      on the standard library and third parties, so pkg stays a flat set of independent pieces. What two
       libraries share is composed by their caller (an adapters package or cmd/), which passes the value as a
       parameter, as GOARCH-42 asks (cmd/polix sets root.Version from build.Current before cli.Run). The test files
       are left out; GOARCH-43 decides testenv. The list GOARCH-48 of depguard in .golangci.yml holds it.
-    scope: ["internal/platform/**/*.go", ".golangci.yml"]
+    scope: ["internal/pkg/**/*.go", ".golangci.yml"]
     deterministic: true
     check: tests/architecture/goarch48_test.go
 
@@ -599,8 +599,8 @@ rules:
     subject: reference module
     description: >-
       examples/code/ is the reference module, a fictional domain laid out as the root (internal/app/,
-      internal/platform/ and cmd/) that shows how the code of polix is written; it is never part of the product. No
-      file outside examples/code/, of internal/app/, internal/platform/, cmd/ or tests/, imports a package of
+      internal/pkg/ and cmd/) that shows how the code of polix is written; it is never part of the product. No
+      file outside examples/code/, of internal/app/, internal/pkg/, cmd/ or tests/, imports a package of
       examples/code/; inside it the rules of internal/app/ decide its imports (GOARCH-9).
     scope: ["internal/**/*.go", "examples/code/**/*.go", "cmd/**/*.go"]
     deterministic: true
@@ -624,7 +624,7 @@ rules:
     subject: file write
     description: >-
       The adapters packages and the out files of the reference module write a file through file.Write of
-      internal/platform/file, a temporary file and a rename, so a run that stops meanwhile leaves the old file or the
+      internal/pkg/file, a temporary file and a rename, so a run that stops meanwhile leaves the old file or the
       new one; never with os.WriteFile, which leaves half of it. The tests are left out.
     scope: ["examples/code/internal/app/*/adapters/*/*.go", "examples/code/internal/app/*/features/*/*_out.go", "examples/code/internal/app/*/features/*/*_out_*.go"]
     deterministic: true
@@ -636,9 +636,9 @@ rules:
     description: >-
       In the reference module the inbound port of a use case, In, has injected only repositories, the Kit and its
       Port. In, in its in files, declares only the fields Store (its type Store), Kit (kit.Kit of
-      examples/code/internal/platform/kit) and Port (its type Port), each only when it uses it. Store, in its in
+      examples/code/internal/pkg/kit) and Port (its type Port), each only when it uses it. Store, in its in
       files, declares only fields of type store.Repository or store.Getter of
-      examples/code/internal/platform/store, through the alias of a domain (book.Repository) or not, and one
+      examples/code/internal/pkg/store, through the alias of a domain (book.Repository) or not, and one
       Repository at most, of the aggregate of its own noun: a use case saves only the aggregate of its domain and
       reads the others through a Getter, so neither a client nor another dependency enters through the Store.
     scope: ["examples/code/internal/app/*/features/*/*_in.go", "examples/code/internal/app/*/features/*/*_in_*.go"]
@@ -650,7 +650,7 @@ rules:
     subject: use case wiring
     description: >-
       In the reference module every field of the wiring of a use case is required: a composite literal of its In,
-      its Store or its Port (declared in its in files), or of kit.Kit of examples/code/internal/platform/kit, names
+      its Store or its Port (declared in its in files), or of kit.Kit of examples/code/internal/pkg/kit, names
       every field of its type and sets none to the identifier nil, wherever it is built (cmd/, the tests, the use case itself). A
       field added to a Port and never wired then fails the check instead of a call to a nil function at run time.
       Only the literals are checked: a value assigned field by field, or a variable that holds nil, is left to the

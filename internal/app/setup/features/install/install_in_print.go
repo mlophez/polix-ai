@@ -6,7 +6,7 @@ import (
 	"strings"
 
 	"github.com/mlophez/polix-ai/internal/app/setup"
-	"github.com/mlophez/polix-ai/internal/platform/cli"
+	"github.com/mlophez/polix-ai/internal/pkg/cli"
 )
 
 // printChanges writes what changed to stdout: a command to run by hand as a warning, the rest one per line.

@@ -5,8 +5,8 @@ import (
 	"io"
 
 	"example.com/app/examples/code/internal/app/demo"
-	"example.com/app/examples/code/internal/platform/kit"
-	"example.com/app/examples/code/internal/platform/store"
+	"example.com/app/examples/code/internal/pkg/kit"
+	"example.com/app/examples/code/internal/pkg/store"
 )
 
 // Store holds the Repository of its own noun, a Getter of any, the Repository of another aggregate and a writer.

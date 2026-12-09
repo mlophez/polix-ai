@@ -14,7 +14,7 @@ import (
 
 	"github.com/mlophez/polix-ai/examples/code/internal/app/author"
 	"github.com/mlophez/polix-ai/examples/code/internal/app/book"
-	"github.com/mlophez/polix-ai/examples/code/internal/platform/store"
+	"github.com/mlophez/polix-ai/examples/code/internal/pkg/store"
 )
 
 // Schema is the tables of book in the database DB. Its DDL is the schema of the storage of book, exported once:

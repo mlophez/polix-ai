@@ -20,8 +20,8 @@ import (
 	stateadapters "github.com/mlophez/polix-ai/internal/app/state/adapters"
 	"github.com/mlophez/polix-ai/internal/app/workflow"
 	workflowadapters "github.com/mlophez/polix-ai/internal/app/workflow/adapters"
-	"github.com/mlophez/polix-ai/internal/platform/build"
-	"github.com/mlophez/polix-ai/internal/platform/cli"
+	"github.com/mlophez/polix-ai/internal/pkg/build"
+	"github.com/mlophez/polix-ai/internal/pkg/cli"
 )
 
 // These tests run the command polix hook end to end, adapter included, against a temporary repository.
@@ -1584,24 +1584,24 @@ func TestCommandEditsWatched(t *testing.T) {
 func TestProtectedFileReasons(t *testing.T) {
 	r := newRepo(t, "main")
 	r.write("AGENTS.md", "reglas\n")
-	r.write("internal/platform/glob/glob.go", "package glob\n")
-	r.write("polix.yaml", "version: 1\nguardrails:\n  protected_files:\n    - internal/platform/README.md\n"+
-		"    - { path: \"internal/platform/**\", reason: \"Ask your human.\" }\n"+
+	r.write("internal/pkg/glob/glob.go", "package glob\n")
+	r.write("polix.yaml", "version: 1\nguardrails:\n  protected_files:\n    - internal/pkg/README.md\n"+
+		"    - { path: \"internal/pkg/**\", reason: \"Ask your human.\" }\n"+
 		"    - { path: [CLAUDE.md, AGENTS.md], reason: \"Only the team changes it.\" }\n")
 	r.git("add", "--all")
 	r.git("commit", "--quiet", "-m", "polix")
-	code, _, stderr := r.edit("internal/platform/glob/glob.go", "")
+	code, _, stderr := r.edit("internal/pkg/glob/glob.go", "")
 	if code != 2 ||
-		!strings.Contains(stderr, "internal/platform/glob/glob.go is protected in polix.yaml: Ask your human.") {
+		!strings.Contains(stderr, "internal/pkg/glob/glob.go is protected in polix.yaml: Ask your human.") {
 		t.Fatalf("edit: %d %q", code, stderr)
 	}
-	code, _, stderr = r.edit("internal/platform/README.md", "")
-	if code != 2 || !strings.Contains(stderr, "internal/platform/README.md is protected in polix.yaml: only a person "+
+	code, _, stderr = r.edit("internal/pkg/README.md", "")
+	if code != 2 || !strings.Contains(stderr, "internal/pkg/README.md is protected in polix.yaml: only a person "+
 		"changes it.") {
 		t.Fatalf("the first item gives the reason: %d %q", code, stderr)
 	}
 	code, _, stderr = r.bash("rm -rf internal", false)
-	if code != 2 || !strings.Contains(stderr, "internal holds internal/platform/README.md, protected in polix.yaml") {
+	if code != 2 || !strings.Contains(stderr, "internal holds internal/pkg/README.md, protected in polix.yaml") {
 		t.Fatalf("folder: %d %q", code, stderr)
 	}
 	code, _, stderr = r.bash("echo x > AGENTS.md", false)
@@ -1630,9 +1630,9 @@ func TestProtectedFileReasons(t *testing.T) {
 func TestProtectedReasonHeld(t *testing.T) {
 	r := newRepo(t, "main")
 	r.write("polix.yaml", "version: 1\nguardrails:\n  protected_files:\n"+
-		"    - { path: \"internal/platform/**\", reason: \"Ask your human.\" }\n")
+		"    - { path: \"internal/pkg/**\", reason: \"Ask your human.\" }\n")
 	code, _, stderr := r.bash("rm -rf internal", false)
-	if code != 2 || !strings.Contains(stderr, "internal holds internal/platform/**, protected in polix.yaml: Ask your "+
+	if code != 2 || !strings.Contains(stderr, "internal holds internal/pkg/**, protected in polix.yaml: Ask your "+
 		"human.") {
 		t.Fatalf("folder: %d %q", code, stderr)
 	}

@@ -9,7 +9,7 @@ import (
 	"encoding/json"
 
 	"github.com/mlophez/polix-ai/internal/app/state"
-	"github.com/mlophez/polix-ai/internal/platform/jsonl"
+	"github.com/mlophez/polix-ai/internal/pkg/jsonl"
 )
 
 // Log loads the log of a session. Its zero value works. It keeps nothing: the log is appended to by the process that
@@ -89,7 +89,7 @@ func (l *Log) Load(_ context.Context, path string) state.Loaded {
 	return state.State(read).Loaded(err)
 }
 
-// read reads the log at path through internal/platform/jsonl, skipping and counting the lines over state.MaxLine,
+// read reads the log at path through internal/pkg/jsonl, skipping and counting the lines over state.MaxLine,
 // and decodes each line with lineJSON: a line with the key kind is a legacy record, one without it an event line, each
 // with the line as it was read. A line that does not decode, or decodes as neither (state.Record.Valid), is left out.
 // A log that does not exist has no lines; one that cannot be read is the error.

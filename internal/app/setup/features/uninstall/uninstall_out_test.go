@@ -10,8 +10,8 @@ import (
 	"testing"
 
 	"github.com/mlophez/polix-ai/internal/app/setup"
-	"github.com/mlophez/polix-ai/internal/platform/agentconf"
-	"github.com/mlophez/polix-ai/internal/platform/testenv"
+	"github.com/mlophez/polix-ai/internal/pkg/agentconf"
+	"github.com/mlophez/polix-ai/internal/pkg/testenv"
 )
 
 // uninstall unregisters the plugin from Claude Code once, tolerating what is gone, and from Codex, removing its

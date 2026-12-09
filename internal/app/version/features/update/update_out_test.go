@@ -19,8 +19,8 @@ import (
 
 	"github.com/mlophez/polix-ai/internal/app/version"
 	workflowadapters "github.com/mlophez/polix-ai/internal/app/workflow/adapters"
-	"github.com/mlophez/polix-ai/internal/platform/github"
-	"github.com/mlophez/polix-ai/internal/platform/testenv"
+	"github.com/mlophez/polix-ai/internal/pkg/github"
+	"github.com/mlophez/polix-ai/internal/pkg/testenv"
 )
 
 // fakeEnv makes the test binary act as a fake polix that prints its arguments, so the adapter runs a real

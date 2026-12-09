@@ -11,7 +11,7 @@ import (
 
 	ruleadapters "github.com/mlophez/polix-ai/internal/app/rule/adapters"
 	workflowadapters "github.com/mlophez/polix-ai/internal/app/workflow/adapters"
-	"github.com/mlophez/polix-ai/internal/platform/testenv"
+	"github.com/mlophez/polix-ai/internal/pkg/testenv"
 )
 
 // The adapter of FormatRule is tested against a temporary folder: the real disk, as the port promises.

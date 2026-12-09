@@ -11,10 +11,10 @@ import (
 
 	"github.com/mlophez/polix-ai/internal/app/version"
 	"github.com/mlophez/polix-ai/internal/app/workflow"
-	"github.com/mlophez/polix-ai/internal/platform/file"
-	"github.com/mlophez/polix-ai/internal/platform/git"
-	"github.com/mlophez/polix-ai/internal/platform/github"
-	"github.com/mlophez/polix-ai/internal/platform/proc"
+	"github.com/mlophez/polix-ai/internal/pkg/file"
+	"github.com/mlophez/polix-ai/internal/pkg/git"
+	"github.com/mlophez/polix-ai/internal/pkg/github"
+	"github.com/mlophez/polix-ai/internal/pkg/proc"
 )
 
 // Adapter implements Port on the real disk, network and processes. The entry fills it

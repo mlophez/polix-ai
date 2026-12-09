@@ -12,7 +12,7 @@ import (
 
 	"github.com/mlophez/polix-ai/internal/app/version"
 	workflowadapters "github.com/mlophez/polix-ai/internal/app/workflow/adapters"
-	"github.com/mlophez/polix-ai/internal/platform/cli"
+	"github.com/mlophez/polix-ai/internal/pkg/cli"
 )
 
 // fakePort is the port of UpdateVersion in memory: a binary, a cache, a releases page whose latest

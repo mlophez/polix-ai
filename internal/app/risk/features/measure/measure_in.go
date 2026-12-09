@@ -14,9 +14,9 @@ import (
 	"github.com/mlophez/polix-ai/internal/app/diff"
 	"github.com/mlophez/polix-ai/internal/app/risk"
 	"github.com/mlophez/polix-ai/internal/app/workflow"
-	"github.com/mlophez/polix-ai/internal/platform/build"
-	"github.com/mlophez/polix-ai/internal/platform/cli"
-	"github.com/mlophez/polix-ai/internal/platform/git"
+	"github.com/mlophez/polix-ai/internal/pkg/build"
+	"github.com/mlophez/polix-ai/internal/pkg/cli"
+	"github.com/mlophez/polix-ai/internal/pkg/git"
 )
 
 // Request is what the caller asks of the use case MeasureRisk: the command fills it from its flags.

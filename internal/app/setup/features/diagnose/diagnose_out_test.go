@@ -17,8 +17,8 @@ import (
 	"github.com/mlophez/polix-ai/internal/app/setup"
 	"github.com/mlophez/polix-ai/internal/app/version"
 	"github.com/mlophez/polix-ai/internal/app/workflow"
-	"github.com/mlophez/polix-ai/internal/platform/git"
-	"github.com/mlophez/polix-ai/internal/platform/testenv"
+	"github.com/mlophez/polix-ai/internal/pkg/git"
+	"github.com/mlophez/polix-ai/internal/pkg/testenv"
 )
 
 func TestAdapter(t *testing.T) {

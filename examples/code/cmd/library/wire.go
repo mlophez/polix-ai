@@ -21,7 +21,7 @@ import (
 	loanclose "github.com/mlophez/polix-ai/examples/code/internal/app/loan/features/close"
 	loannotify "github.com/mlophez/polix-ai/examples/code/internal/app/loan/features/notify"
 	loanopen "github.com/mlophez/polix-ai/examples/code/internal/app/loan/features/open"
-	"github.com/mlophez/polix-ai/examples/code/internal/platform/kit"
+	"github.com/mlophez/polix-ai/examples/code/internal/pkg/kit"
 )
 
 // library is the storage of one technology, every adapter built once: the repositories the commands save through

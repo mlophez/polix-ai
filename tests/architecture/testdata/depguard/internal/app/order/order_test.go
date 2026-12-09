@@ -4,7 +4,7 @@ import (
 	"os"
 	"testing"
 
-	"github.com/mlophez/polix-ai/internal/platform/testenv"
+	"github.com/mlophez/polix-ai/internal/pkg/testenv"
 )
 
 // TestHome imports os and testenv, which a test may: no list of depguard reports a test file.

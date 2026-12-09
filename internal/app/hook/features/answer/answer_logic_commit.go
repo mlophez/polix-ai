@@ -5,7 +5,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/mlophez/polix-ai/internal/platform/shell"
+	"github.com/mlophez/polix-ai/internal/pkg/shell"
 )
 
 // unquoted are the characters commitDirs refuses outside quotes: expansions ($, backtick, globs, braces, ~), groups

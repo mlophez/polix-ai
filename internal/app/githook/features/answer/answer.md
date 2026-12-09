@@ -49,7 +49,7 @@ the outcomes of the runs carried out so far, `githook.Githook.Outcomes`):
    does:
    - `branch`: a regular expression the current branch matches; a detached HEAD has the branch "".
    - `changed`: a glob, or a list of them, of which one matches a file staged for the commit, the index against
-     HEAD (`internal/platform/glob`, as the `changed` of `on`).
+     HEAD (`internal/pkg/glob`, as the `changed` of `on`).
    - `message`, only on `commit_msg`: a regular expression, or a list of them, of which one matches the first line
      of the message, never its body. The first line is taken as git commits the message: the lines that start
      with the comment string (`#`, or `core.commentChar` / `core.commentString`) and everything from the scissors
@@ -85,7 +85,7 @@ reason, and exits with `Code`: 0 lets the commit go on, 1 makes git abort it.
 `Port`, declared in `answer_in.go` and implemented by `Adapter` in `answer_out.go`, with the loader of polix.yaml and
 the writers of the terminal of the commit:
 
-- `Open`: opens the repository that contains the folder through `internal/platform/git`.
+- `Open`: opens the repository that contains the folder through `internal/pkg/git`.
 - `LoadWorkflow`: loads polix.yaml through `workflowadapters.File.Load`, for the version of polix running: whether it
   exists, and the error of a file that cannot be used.
 - `Root`: the absolute path of the root of the repository as git gives it, once open; the shell cleans it into the native form (`filepath.Clean(filepath.FromSlash(...))`) for `{root}`.

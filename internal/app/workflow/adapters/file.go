@@ -14,8 +14,8 @@ import (
 	"gopkg.in/yaml.v3"
 
 	"github.com/mlophez/polix-ai/internal/app/workflow"
-	"github.com/mlophez/polix-ai/internal/platform/file"
-	"github.com/mlophez/polix-ai/internal/platform/semver"
+	"github.com/mlophez/polix-ai/internal/pkg/file"
+	"github.com/mlophez/polix-ai/internal/pkg/semver"
 )
 
 // File loads polix.yaml, or another workflow file. Its zero value works: the first Load of a file and a version
@@ -50,7 +50,7 @@ func (f *File) Load(_ context.Context, path, running string) workflow.Loaded {
 	return loaded
 }
 
-// read reads the workflow file at path through internal/platform/file and decodes it for the polix of version
+// read reads the workflow file at path through internal/pkg/file and decodes it for the polix of version
 // running: the workflow, with the protections and the entries its shortcuts expand into, and the section guardrails
 // as written, and whether the file exists. A missing file has no workflow and no error; one that cannot be read, or
 // that decode rejects, is the error.

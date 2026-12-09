@@ -10,7 +10,7 @@ import (
 
 	"github.com/mlophez/polix-ai/internal/app/agent"
 	"github.com/mlophez/polix-ai/internal/app/workflow"
-	"github.com/mlophez/polix-ai/internal/platform/shell"
+	"github.com/mlophez/polix-ai/internal/pkg/shell"
 )
 
 // hookInput is the part of the input of a hook both agents share.

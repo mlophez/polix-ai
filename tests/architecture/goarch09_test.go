@@ -13,7 +13,7 @@ import (
 // helper is imported only by the files of its use case package, tests included. Only cmd/ and tests/ import a use case.
 // Only cmd/, tests/ and the test files of internal/app/ import an adapters package, which imports neither a use case
 // nor another adapters package; in the reference module the out files of a use case import one too, to read the
-// schema it exports, never its Repository. The files of the tests count as their package; internal/platform/ is
+// schema it exports, never its Repository. The files of the tests count as their package; internal/pkg/ is
 // GOARCH-42.
 func TestGOARCH9(t *testing.T) {
 	checkRule(t, checkDirection,
@@ -38,9 +38,9 @@ func TestGOARCH9(t *testing.T) {
 			"examples/code/internal/app/demo/adapters/yaml: an out file reads the schema of an adapter, never its Repository",
 		"internal/app/order/features/ship/ship_out_files.go:4: the use case internal/app/order/features/ship imports the adapters "+
 			"package internal/app/order/adapters",
-		"internal/app/order/adapters/file_imports.go:5: the adapters package internal/app/order/adapters imports the use case "+
+		"internal/app/order/adapters/file_imports.go:6: the adapters package internal/app/order/adapters imports the use case "+
 			"internal/app/stock/features/count",
-		"internal/app/order/adapters/file_imports.go:6: the adapters package internal/app/order/adapters imports the adapters package "+
+		"internal/app/order/adapters/file_imports.go:5: the adapters package internal/app/order/adapters imports the adapters package "+
 			"internal/app/stock/adapters: an adapters package imports neither a use case nor another adapters package")
 	checkAccepts(t, checkDirection, "internal/app/order/features/cancel/cancel_out_receipt_test.go:7:", "cmd/app/files.go",
 		"internal/app/stock/features/count/count_out_files_test.go", "internal/app/stock/io_test.go",
@@ -50,7 +50,7 @@ func TestGOARCH9(t *testing.T) {
 func checkDirection(m *module) []string {
 	var out []string
 	for _, f := range m.files {
-		if f.place.level == levelLibrary || f.place.level == levelPlatform {
+		if f.place.level == levelLibrary || f.place.level == levelPkg {
 			continue // GOARCH-42
 		}
 		for _, s := range f.ast.Imports {

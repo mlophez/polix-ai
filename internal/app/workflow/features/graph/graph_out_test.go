@@ -12,8 +12,8 @@ import (
 
 	"github.com/mlophez/polix-ai/internal/app/workflow"
 	workflowadapters "github.com/mlophez/polix-ai/internal/app/workflow/adapters"
-	"github.com/mlophez/polix-ai/internal/platform/cli"
-	"github.com/mlophez/polix-ai/internal/platform/git"
+	"github.com/mlophez/polix-ai/internal/pkg/cli"
+	"github.com/mlophez/polix-ai/internal/pkg/git"
 )
 
 // The adapter of GraphWorkflow is tested against a temporary repository.
@@ -43,7 +43,7 @@ func newRepo(t *testing.T, files map[string]string) *git.Repo {
 	return repo
 }
 
-// runCommand runs the command of GraphWorkflow on the repository through internal/platform/cli, as polix does.
+// runCommand runs the command of GraphWorkflow on the repository through internal/pkg/cli, as polix does.
 func runCommand(t *testing.T, repo *git.Repo, args ...string) (code int, stdout, stderr string) {
 	t.Helper()
 	root := cli.Root("polix", "", "", "")

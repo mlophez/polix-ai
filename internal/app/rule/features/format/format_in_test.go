@@ -14,8 +14,8 @@ import (
 	ruleadapters "github.com/mlophez/polix-ai/internal/app/rule/adapters"
 	"github.com/mlophez/polix-ai/internal/app/workflow"
 	workflowadapters "github.com/mlophez/polix-ai/internal/app/workflow/adapters"
-	"github.com/mlophez/polix-ai/internal/platform/cli"
-	"github.com/mlophez/polix-ai/internal/platform/testenv"
+	"github.com/mlophez/polix-ai/internal/pkg/cli"
+	"github.com/mlophez/polix-ai/internal/pkg/testenv"
 )
 
 // fakePort answers the port of FormatRule from memory, and records the folders read and the files written.

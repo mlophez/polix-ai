@@ -16,7 +16,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/mlophez/polix-ai/internal/platform/testenv"
+	"github.com/mlophez/polix-ai/internal/pkg/testenv"
 )
 
 // TestMain runs the tests without the variables git exports to its hooks about the repository being committed, such as

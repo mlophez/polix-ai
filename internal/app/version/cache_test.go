@@ -6,12 +6,12 @@ import (
 	"time"
 
 	"github.com/mlophez/polix-ai/internal/app/workflow"
-	"github.com/mlophez/polix-ai/internal/platform/semver"
+	"github.com/mlophez/polix-ai/internal/pkg/semver"
 )
 
 var cacheNow = time.Date(2026, 11, 5, 12, 0, 0, 0, time.UTC)
 
-// The versions of the cache are text with the semantics of internal/platform/semver: a development build, an empty
+// The versions of the cache are text with the semantics of internal/pkg/semver: a development build, an empty
 // text and 0.0.0 are no release.
 func TestReleased(t *testing.T) {
 	for v, want := range map[string]bool{"0.2.0": true, "1.0.0-rc1": true, "dev": false, "": false, "0.0.0": false} {

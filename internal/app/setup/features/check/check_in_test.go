@@ -11,8 +11,8 @@ import (
 
 	"github.com/mlophez/polix-ai/internal/app/workflow"
 	workflowadapters "github.com/mlophez/polix-ai/internal/app/workflow/adapters"
-	"github.com/mlophez/polix-ai/internal/platform/cli"
-	"github.com/mlophez/polix-ai/internal/platform/testenv"
+	"github.com/mlophez/polix-ai/internal/pkg/cli"
+	"github.com/mlophez/polix-ai/internal/pkg/testenv"
 )
 
 // fakePort answers the port of CheckSetup from memory.
@@ -48,8 +48,8 @@ func TestShellWithoutVersion(t *testing.T) {
 	}
 }
 
-// runCommand runs the command of polix config check on dir through a root of internal/platform/cli, so the exit
-// codes are those of internal/platform/cli.Run; the command sits at the root here, not below config as in
+// runCommand runs the command of polix config check on dir through a root of internal/pkg/cli, so the exit
+// codes are those of internal/pkg/cli.Run; the command sits at the root here, not below config as in
 // cmd/polix. It builds the loader of polix.yaml as cmd/polix does, once per run.
 func runCommand(dir string, args ...string) (int, string, string) {
 	root := cli.Root("polix", "short", "long", "")

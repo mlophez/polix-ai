@@ -10,7 +10,7 @@ import (
 	"time"
 
 	"github.com/mlophez/polix-ai/internal/app/version"
-	"github.com/mlophez/polix-ai/internal/platform/file"
+	"github.com/mlophez/polix-ai/internal/pkg/file"
 )
 
 // CacheFile loads the file of the cache. Its zero value works: the first Load of a file reads it, and every later
@@ -46,7 +46,7 @@ func (c *CacheFile) Load(_ context.Context, path string) version.Loaded {
 	return loaded
 }
 
-// read reads the file of the cache through internal/platform/file and decodes it. A missing file is an empty cache;
+// read reads the file of the cache through internal/pkg/file and decodes it. A missing file is an empty cache;
 // one that cannot be read or decoded is the error.
 func (c *CacheFile) read(path string) (version.Cache, bool, error) {
 	data, exists, err := file.Read(path)

@@ -12,8 +12,8 @@ import (
 
 	"github.com/mlophez/polix-ai/internal/app/state"
 	stateadapters "github.com/mlophez/polix-ai/internal/app/state/adapters"
-	"github.com/mlophez/polix-ai/internal/platform/git"
-	"github.com/mlophez/polix-ai/internal/platform/testenv"
+	"github.com/mlophez/polix-ai/internal/pkg/git"
+	"github.com/mlophez/polix-ai/internal/pkg/testenv"
 )
 
 // fakePort answers the port of LogWorkflow from memory: the state of each file of a session.

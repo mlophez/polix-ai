@@ -12,7 +12,7 @@ import (
 
 	"github.com/mlophez/polix-ai/internal/app/diff"
 	"github.com/mlophez/polix-ai/internal/app/workflow"
-	"github.com/mlophez/polix-ai/internal/platform/glob"
+	"github.com/mlophez/polix-ai/internal/pkg/glob"
 )
 
 // Risk is how a workflow weighs a change: the weights of risk.weights, the first whose glob matches a file giving

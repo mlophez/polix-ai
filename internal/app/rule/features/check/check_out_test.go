@@ -15,8 +15,8 @@ import (
 	"github.com/mlophez/polix-ai/internal/app/rule"
 	ruleadapters "github.com/mlophez/polix-ai/internal/app/rule/adapters"
 	workflowadapters "github.com/mlophez/polix-ai/internal/app/workflow/adapters"
-	"github.com/mlophez/polix-ai/internal/platform/git"
-	"github.com/mlophez/polix-ai/internal/platform/proc"
+	"github.com/mlophez/polix-ai/internal/pkg/git"
+	"github.com/mlophez/polix-ai/internal/pkg/proc"
 )
 
 // The adapter is tested against a temporary repository: real disk, git and processes, as the port promises.

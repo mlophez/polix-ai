@@ -9,7 +9,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/mlophez/polix-ai/internal/platform/yamlfmt"
+	"github.com/mlophez/polix-ai/internal/pkg/yamlfmt"
 )
 
 // Source is the data of a rules file of the folder of rules, as read from the disk.

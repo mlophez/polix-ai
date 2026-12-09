@@ -3,7 +3,7 @@ package format
 import (
 	"context"
 
-	"github.com/mlophez/polix-ai/internal/platform/file"
+	"github.com/mlophez/polix-ai/internal/pkg/file"
 )
 
 // Adapter implements Port on the disk. The entry fills it; there is no constructor.

@@ -2,7 +2,7 @@ package format
 
 import (
 	"github.com/mlophez/polix-ai/internal/app/workflow"
-	"github.com/mlophez/polix-ai/internal/platform/yamlfmt"
+	"github.com/mlophez/polix-ai/internal/pkg/yamlfmt"
 )
 
 // topKeys is the order of the top level keys of a formatted polix.yaml: version and path, the folder of the AI,

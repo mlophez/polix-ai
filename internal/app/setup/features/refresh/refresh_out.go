@@ -9,10 +9,10 @@ import (
 	"time"
 
 	"github.com/mlophez/polix-ai/internal/app/setup"
-	"github.com/mlophez/polix-ai/internal/platform/agentconf"
-	"github.com/mlophez/polix-ai/internal/platform/file"
-	"github.com/mlophez/polix-ai/internal/platform/git"
-	"github.com/mlophez/polix-ai/internal/platform/proc"
+	"github.com/mlophez/polix-ai/internal/pkg/agentconf"
+	"github.com/mlophez/polix-ai/internal/pkg/file"
+	"github.com/mlophez/polix-ai/internal/pkg/git"
+	"github.com/mlophez/polix-ai/internal/pkg/proc"
 	"github.com/mlophez/polix-ai/plugins"
 )
 

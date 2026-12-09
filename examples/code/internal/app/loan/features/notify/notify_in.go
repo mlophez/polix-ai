@@ -8,7 +8,7 @@ import (
 	"context"
 
 	"github.com/mlophez/polix-ai/examples/code/internal/app/loan"
-	"github.com/mlophez/polix-ai/examples/code/internal/platform/kit"
+	"github.com/mlophez/polix-ai/examples/code/internal/pkg/kit"
 )
 
 // Port is what NotifyLoan needs from outside its slice, as injectable functions: one field per capability, named

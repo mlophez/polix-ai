@@ -12,7 +12,7 @@ composition root knows that the one follows the other.
 ## Injected
 
 - No Store: the open loan brings what it needs.
-- The Kit of `examples/code/internal/platform/kit`, of which it uses `Log`.
+- The Kit of `examples/code/internal/pkg/kit`, of which it uses `Log`.
 - Its own Port: `Port`, with `TellLoan`, which the out files give.
 
 ## Inbound port and adapter

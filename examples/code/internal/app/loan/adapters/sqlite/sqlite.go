@@ -13,7 +13,7 @@ import (
 
 	"github.com/mlophez/polix-ai/examples/code/internal/app/book"
 	"github.com/mlophez/polix-ai/examples/code/internal/app/loan"
-	"github.com/mlophez/polix-ai/examples/code/internal/platform/store"
+	"github.com/mlophez/polix-ai/examples/code/internal/pkg/store"
 )
 
 // Schema is the table of loan in the database DB. Its DDL is the schema of the storage of loan, exported once: a

@@ -13,10 +13,10 @@ import (
 
 	"charm.land/huh/v2"
 
-	"github.com/mlophez/polix-ai/internal/platform/agentconf"
-	"github.com/mlophez/polix-ai/internal/platform/file"
-	"github.com/mlophez/polix-ai/internal/platform/git"
-	"github.com/mlophez/polix-ai/internal/platform/proc"
+	"github.com/mlophez/polix-ai/internal/pkg/agentconf"
+	"github.com/mlophez/polix-ai/internal/pkg/file"
+	"github.com/mlophez/polix-ai/internal/pkg/git"
+	"github.com/mlophez/polix-ai/internal/pkg/proc"
 )
 
 // Adapter implements Port on the real disk, git, terminal and CLIs of the agents. The

@@ -5,7 +5,7 @@ import (
 	"fmt"
 
 	"github.com/mlophez/polix-ai/internal/app/version"
-	"github.com/mlophez/polix-ai/internal/platform/semver"
+	"github.com/mlophez/polix-ai/internal/pkg/semver"
 )
 
 // Output is the decision of the logic of UpdateVersion, which the shell carries out through the
@@ -48,7 +48,7 @@ func (o Output) RefreshAfter(err error) bool {
 }
 
 // decision is the decision of Decide but for its policy on failures. The versions are text, compared with the
-// semantics of internal/platform/semver: a development build ("dev") is not a release, and a missing number counts
+// semantics of internal/pkg/semver: a development build ("dev") is not a release, and a missing number counts
 // as 0.
 func decision(u version.Update, due bool, latest string, failed error) Output {
 	switch {

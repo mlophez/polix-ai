@@ -12,13 +12,13 @@ import (
 // reason is no reason.
 func TestProtectedFilesForms(t *testing.T) {
 	src := "version: 1\nguardrails:\n  protected_files:\n    - AGENTS.md\n" +
-		"    - { path: \"internal/platform/**\", reason: \" Ask your human. \" }\n" +
+		"    - { path: \"internal/pkg/**\", reason: \" Ask your human. \" }\n" +
 		"    - path: /CLAUDE.md\n      reason: \"\"\n"
 	wf, err := parse(t, src, "dev")
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := []workflow.ProtectedFile{{Glob: "AGENTS.md"}, {Glob: "internal/platform/**", Reason: "Ask your human."},
+	want := []workflow.ProtectedFile{{Glob: "AGENTS.md"}, {Glob: "internal/pkg/**", Reason: "Ask your human."},
 		{Glob: "/CLAUDE.md"}}
 	if !slices.Equal(wf.ProtectedFiles, want) {
 		t.Fatalf("protected files: %+v", wf.ProtectedFiles)
@@ -28,13 +28,13 @@ func TestProtectedFilesForms(t *testing.T) {
 // A map whose path is a list protects each of its globs, in order, each with the reason of the map.
 func TestProtectedFilesPathList(t *testing.T) {
 	src := "version: 1\nguardrails:\n  protected_files:\n    - .env\n" +
-		"    - path: [\"internal/platform/**\", AGENTS.md]\n      reason: Ask your human.\n" +
+		"    - path: [\"internal/pkg/**\", AGENTS.md]\n      reason: Ask your human.\n" +
 		"    - { path: [CLAUDE.md] }\n"
 	wf, err := parse(t, src, "dev")
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := []workflow.ProtectedFile{{Glob: ".env"}, {Glob: "internal/platform/**", Reason: "Ask your human."},
+	want := []workflow.ProtectedFile{{Glob: ".env"}, {Glob: "internal/pkg/**", Reason: "Ask your human."},
 		{Glob: "AGENTS.md", Reason: "Ask your human."}, {Glob: "CLAUDE.md"}}
 	if !slices.Equal(wf.ProtectedFiles, want) {
 		t.Fatalf("protected files: %+v", wf.ProtectedFiles)

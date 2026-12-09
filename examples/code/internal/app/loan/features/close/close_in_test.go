@@ -11,7 +11,7 @@ import (
 	"github.com/mlophez/polix-ai/examples/code/internal/app/book"
 	"github.com/mlophez/polix-ai/examples/code/internal/app/loan"
 	loanyaml "github.com/mlophez/polix-ai/examples/code/internal/app/loan/adapters/yaml"
-	"github.com/mlophez/polix-ai/examples/code/internal/platform/kit"
+	"github.com/mlophez/polix-ai/examples/code/internal/pkg/kit"
 )
 
 var at = time.Date(2026, 11, 28, 10, 0, 0, 0, time.UTC)

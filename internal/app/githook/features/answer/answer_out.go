@@ -8,8 +8,8 @@ import (
 	"path/filepath"
 
 	"github.com/mlophez/polix-ai/internal/app/workflow"
-	"github.com/mlophez/polix-ai/internal/platform/git"
-	"github.com/mlophez/polix-ai/internal/platform/proc"
+	"github.com/mlophez/polix-ai/internal/pkg/git"
+	"github.com/mlophez/polix-ai/internal/pkg/proc"
 )
 
 // Adapter implements Port on the real git and processes of a repository. The entry passes one with the loader of

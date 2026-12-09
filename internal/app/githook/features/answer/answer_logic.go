@@ -10,7 +10,7 @@ import (
 
 	"github.com/mlophez/polix-ai/internal/app/githook"
 	"github.com/mlophez/polix-ai/internal/app/workflow"
-	"github.com/mlophez/polix-ai/internal/platform/glob"
+	"github.com/mlophez/polix-ai/internal/pkg/glob"
 )
 
 // Output is the decision of the logic of AnswerGithook for one call of git: the next run the shell carries out or,

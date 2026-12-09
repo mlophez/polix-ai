@@ -54,7 +54,7 @@ order of the rules. The rules it follows:
 3. With `--changed`, a rule runs when its scope matches at least one changed file; a rule without scope applies to
    the whole project and runs whenever something changed.
 4. A check goes to the first runner of `rules.run` whose glob matches it: without `/` its base name, with `/` its
-   path relative to the root (`internal/platform/glob`). When no runner matches, the check runs alone as a
+   path relative to the root (`internal/pkg/glob`). When no runner matches, the check runs alone as a
    program.
 5. The checks of one runner whose argv with `{file}`, `{dir}`, `{id}` and `{name}` expanded is the same share one
    run, where `{names}` (the names joined with `|`), `{files}` and `{dirs}` cover them all
@@ -143,7 +143,7 @@ The use case stops, without running any check, when:
 - A `rule.Outcome` or a `rule.Result` is not `Valid`.
 - With `--changed`, none of the base branches exists, or git fails to list the changed files.
 
-The command returns the error, which `internal/platform/cli.Run` prints in one line, `polix: <error>`, and exits
+The command returns the error, which `internal/pkg/cli.Run` prints in one line, `polix: <error>`, and exits
 with 1.
 
 ## Flow

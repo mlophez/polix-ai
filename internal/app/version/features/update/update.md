@@ -46,7 +46,7 @@ now, the latest release and the error of asking it. In order:
 6. Else (`installing`) `Install` the target, telling `polix updated from <running> to <target> (<exe>)`, or with
    `--hook` `polix updated from <running> to <target>.`; with the latest release, `Remember` it as checked.
 
-The versions are text, compared with `semver.Compare` and `semver.IsRelease` of `internal/platform/semver`: versions
+The versions are text, compared with `semver.Compare` and `semver.IsRelease` of `internal/pkg/semver`: versions
 like `1.2.3`, `v1.2.3` or `1.2.3-rc1`, where a missing number counts as 0, a pre-release is lower than its release
 and a development build (`dev`) is no release.
 
@@ -67,7 +67,7 @@ The domain decides the rest:
   one, so a check that leaves it behind (`--check`, a failed download) is repeated.
 - `version.Cache.Fail`: the time of a failed update of the hook.
 
-The cache compares its versions with the same semantics of `internal/platform/semver`.
+The cache compares its versions with the same semantics of `internal/pkg/semver`.
 
 ## Response
 

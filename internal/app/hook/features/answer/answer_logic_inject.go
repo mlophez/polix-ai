@@ -8,7 +8,7 @@ import (
 	"github.com/mlophez/polix-ai/internal/app/rule"
 	"github.com/mlophez/polix-ai/internal/app/state"
 	"github.com/mlophez/polix-ai/internal/app/workflow"
-	"github.com/mlophez/polix-ai/internal/platform/text"
+	"github.com/mlophez/polix-ai/internal/pkg/text"
 )
 
 // inject carries out the verb inject of the entry e: the text, the file or the rules that apply to a path (see

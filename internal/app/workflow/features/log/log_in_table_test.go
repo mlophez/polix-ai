@@ -11,7 +11,7 @@ import (
 	"time"
 
 	"github.com/mlophez/polix-ai/internal/app/state"
-	"github.com/mlophez/polix-ai/internal/platform/git"
+	"github.com/mlophez/polix-ai/internal/pkg/git"
 )
 
 // madrid sets the local time zone to the one of Europe/Madrid in November (UTC+1) for the test, so TIME shows the

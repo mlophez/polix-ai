@@ -7,8 +7,8 @@ import (
 
 	"github.com/mlophez/polix-ai/internal/app/agent"
 	"github.com/mlophez/polix-ai/internal/app/workflow"
-	"github.com/mlophez/polix-ai/internal/platform/glob"
-	"github.com/mlophez/polix-ai/internal/platform/shell"
+	"github.com/mlophez/polix-ai/internal/pkg/glob"
+	"github.com/mlophez/polix-ai/internal/pkg/shell"
 )
 
 // The reasons of the protection of the state of polix, which comes before the workflow.

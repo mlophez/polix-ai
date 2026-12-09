@@ -12,8 +12,8 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/mlophez/polix-ai/internal/platform/build"
-	"github.com/mlophez/polix-ai/internal/platform/cli"
+	"github.com/mlophez/polix-ai/internal/pkg/build"
+	"github.com/mlophez/polix-ai/internal/pkg/cli"
 )
 
 // Request is what the caller asks of the use case RefreshSetup, whatever the transport: the command

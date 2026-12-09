@@ -11,7 +11,7 @@ import (
 	"errors"
 
 	"github.com/mlophez/polix-ai/examples/code/internal/app/author"
-	"github.com/mlophez/polix-ai/examples/code/internal/platform/store"
+	"github.com/mlophez/polix-ai/examples/code/internal/pkg/store"
 )
 
 // Schema is the table of author in the database DB. Its DDL is the schema of the storage of author, exported once:

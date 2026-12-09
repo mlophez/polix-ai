@@ -10,7 +10,7 @@ import (
 )
 
 // GOARCH-1: the depth of a folder gives the kind of its code, and each level admits a closed set of children:
-// internal/ holds app/ and platform/; internal/app/ holds domain folders, and so does examples/code/,
+// internal/ holds app/ and pkg/; internal/app/ holds domain folders, and so does examples/code/,
 // the reference module, laid out as internal/app/; a domain folder internal/app/<noun>/ holds
 // its document <noun>.md, Go files (the entity <noun>.go and a <topic>.go per part of the domain), their tests and the folders features/
 // and adapters/, and no other folder; features/ holds use case folders, at least one, and no Go file; a use case
@@ -18,7 +18,7 @@ import (
 // <verb>_in_<topic>.go, <verb>_logic_<topic>.go and <verb>_out_<topic>.go, <verb>.md, their tests and helper
 // folders; a helper folder holds <helper>.go, <helper>_*.go and their tests, and no folder; adapters/ holds
 // <concept>.go, <concept>_*.go and their tests, where <concept> is the lower case name of an exported struct of the
-// package, and no folder; internal/platform/ holds library folders; a library folder holds Go files and their tests,
+// package, and no folder; internal/pkg/ holds library folders; a library folder holds Go files and their tests,
 // and no folder. testdata/ is admitted at any level. The package clause is GOARCH-49.
 func TestGOARCH1(t *testing.T) {
 	checkRule(t, checkLayout,
@@ -38,7 +38,7 @@ func TestGOARCH1(t *testing.T) {
 		"internal/app/order/features/ship/in.go: a use case folder holds only ship_in.go",
 		"internal/app/order/features/ship/ship_input.go: a use case folder holds only ship_in.go",
 		"internal/app/order/features/place/pricing/rates: a folder below the helper internal/app/order/features/place/pricing",
-		"internal/platform/text/unicode: a folder below the library internal/platform/text")
+		"internal/pkg/text/unicode: a folder below the library internal/pkg/text")
 	checkAccepts(t, checkLayout, "internal/app/stock/features/take/", "internal/app/stock/features/count/count_in_scan.go",
 		"internal/app/stock/features/count/count_logic_audit.go", "internal/app/order/features/cancel/cancel_out_receipt.go",
 		"internal/app/order/adapters/file.go", "internal/app/order/adapters/file_faults.go", "internal/app/stock/adapters/log.go",
@@ -180,11 +180,11 @@ func checkFeaturesNotEmpty(m *module) []string {
 func admits(at place, dir string) string {
 	switch at.level {
 	case levelInternal:
-		return "internal/ holds only the folders app/ and platform/"
+		return "internal/ holds only the folders app/ and pkg/"
 	case levelApp:
 		return dir + " holds only domain folders"
-	case levelPlatform:
-		return "internal/platform/ holds only library folders"
+	case levelPkg:
+		return "internal/pkg/ holds only library folders"
 	case levelReference:
 		return "examples/code/ holds only internal/, cmd/ and its documents"
 	case levelDomain:

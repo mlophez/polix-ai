@@ -14,10 +14,10 @@ import (
 	"github.com/mlophez/polix-ai/internal/app/rule"
 	"github.com/mlophez/polix-ai/internal/app/state"
 	"github.com/mlophez/polix-ai/internal/app/workflow"
-	"github.com/mlophez/polix-ai/internal/platform/file"
-	"github.com/mlophez/polix-ai/internal/platform/git"
-	"github.com/mlophez/polix-ai/internal/platform/glob"
-	"github.com/mlophez/polix-ai/internal/platform/proc"
+	"github.com/mlophez/polix-ai/internal/pkg/file"
+	"github.com/mlophez/polix-ai/internal/pkg/git"
+	"github.com/mlophez/polix-ai/internal/pkg/glob"
+	"github.com/mlophez/polix-ai/internal/pkg/proc"
 )
 
 // Adapter implements Port on the real disk, git and processes of a repository. The entry
@@ -80,7 +80,7 @@ func (a *Adapter) TreeDiff(ctx context.Context, from, to string) (paths, removed
 }
 
 // Changed returns the files not committed yet; a failure of git reads as no files. It swallows the error, so it
-// runs detached from the cancellation of ctx, bounded by the timeout of internal/platform/git.
+// runs detached from the cancellation of ctx, bounded by the timeout of internal/pkg/git.
 func (a *Adapter) Changed(ctx context.Context) []string {
 	files, _ := a.Repo.Changed(context.WithoutCancel(ctx), "")
 	return files

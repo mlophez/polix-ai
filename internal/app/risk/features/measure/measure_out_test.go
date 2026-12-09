@@ -11,7 +11,7 @@ import (
 
 	"github.com/mlophez/polix-ai/internal/app/diff"
 	workflowadapters "github.com/mlophez/polix-ai/internal/app/workflow/adapters"
-	"github.com/mlophez/polix-ai/internal/platform/git"
+	"github.com/mlophez/polix-ai/internal/pkg/git"
 )
 
 // adapterOf creates a repository with polix.yaml and one more commit, and returns the adapter on it.

@@ -13,7 +13,7 @@
 // with /hooks.
 //
 // Everything here is pure and speaks in domain values: reading, decoding and writing the files, and running the
-// CLIs of the agents, is the job of the adapters (with internal/platform/agentconf for the formats of the agents).
+// CLIs of the agents, is the job of the adapters (with internal/pkg/agentconf for the formats of the agents).
 package setup
 
 import (

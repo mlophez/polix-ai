@@ -490,7 +490,7 @@ guardrails:
 ### protected_files
 
 - Type: a list of path globs, each a string (`- AGENTS.md`) or a map of `path` and an optional `reason`
-  (`- { path: "internal/platform/**", reason: "Ask your human." }`). The `path` of a map may also be a list of
+  (`- { path: "internal/pkg/**", reason: "Ask your human." }`). The `path` of a map may also be a list of
   globs that share its `reason` (`- { path: ["/polix.yaml", "ai/rules/**"], reason: "Ask your human." }`); an
   empty list is an error. An empty `reason` is none. A polix older than it rejects a map item, or a list in its
   `path`, so a file that uses one sets `requires` to a release that knows it.

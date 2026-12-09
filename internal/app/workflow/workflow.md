@@ -105,5 +105,5 @@ None. The workflow reads no value of another domain; the domains `state` and `ve
 
 ## References
 
-None. It refers to no other domain: it imports only `internal/platform/semver`, `internal/platform/glob` and the
+None. It refers to no other domain: it imports only `internal/pkg/semver`, `internal/pkg/glob` and the
 embedded templates.

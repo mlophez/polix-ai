@@ -3,7 +3,7 @@ package rule
 import (
 	"fmt"
 
-	"github.com/mlophez/polix-ai/internal/platform/text"
+	"github.com/mlophez/polix-ai/internal/pkg/text"
 )
 
 // Result is the outcome of running the check of one rule. It is domain, not of a use case: the use case CheckRule

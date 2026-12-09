@@ -9,7 +9,7 @@ import (
 
 	"github.com/mlophez/polix-ai/examples/code/internal/app/author"
 	"github.com/mlophez/polix-ai/examples/code/internal/app/book"
-	"github.com/mlophez/polix-ai/examples/code/internal/platform/store"
+	"github.com/mlophez/polix-ai/examples/code/internal/pkg/store"
 )
 
 // The adapter is tested against the real technology: a file in a temporary folder.

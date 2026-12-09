@@ -53,7 +53,7 @@ func (m *module) wiredStructs() map[string][]string {
 	for _, f := range m.files {
 		var names []string
 		switch {
-		case f.dir == examplesPlatform+"kit" && f.kind != kindTest:
+		case f.dir == examplesPkg+"kit" && f.kind != kindTest:
 			names = []string{"Kit"}
 		case strings.HasPrefix(f.dir+"/", examplesRoot) && f.kind == kindIn:
 			names = []string{"In", "Store", "Port"}

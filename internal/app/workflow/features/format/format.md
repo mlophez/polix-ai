@@ -37,7 +37,7 @@ from the request. `File` of the output is `file`, or polix.yaml when it is empty
    file: `polix config fmt`, followed by the file of the request when there is one (even one named polix.yaml), between
    single quotes when it holds a blank or a character of the shell.
 
-`formatData` lays polix.yaml out with `internal/platform/yamlfmt`, in the order of the keys that `order` gives from the
+`formatData` lays polix.yaml out with `internal/pkg/yamlfmt`, in the order of the keys that `order` gives from the
 vocabulary of the domain:
 
 - Two spaces of indentation, sequences indented below their key, flow collections on one line (`{ a: b }`,

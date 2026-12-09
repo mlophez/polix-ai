@@ -8,7 +8,7 @@ import (
 	"path/filepath"
 
 	"github.com/mlophez/polix-ai/internal/app/state"
-	"github.com/mlophez/polix-ai/internal/platform/git"
+	"github.com/mlophez/polix-ai/internal/pkg/git"
 )
 
 // Adapter implements Port on the log of a repository, in its git directory. The entry fills it; there is no

@@ -350,7 +350,7 @@ entries of `pre_edit`, placed before the others:
   the protected glob a folder or a wildcard holds, `ai holds ai/rules/**, protected in polix.yaml: only a person
   changes it.` for `rm -rf ai`, and the log records a `deny` decision of the action `guardrails.protected_files`.
   When several items match a path, the first in file order gives the reason; the `reason` of an item replaces
-  `only a person changes it.` after the path or the glob: `internal/platform/x.go is protected in polix.yaml: Ask
+  `only a person changes it.` after the path or the glob: `internal/pkg/x.go is protected in polix.yaml: Ask
   your human.`
   A glob without `/` matches the name in any folder, so `polix.yaml` also keeps `examples/polix.yaml`; write
   `/polix.yaml` to protect only the file of the root. It covers the files git ignores, so `.env` is covered too,
@@ -682,7 +682,7 @@ files git ignores, to every actor and without exceptions (see [Protections](#pro
 expands into the first entries of `pre_edit`, so its edits are denied as any `block` of `pre_edit`:
 
 - `protected_files`, a list of path globs, each written as a string (`- AGENTS.md`) or as a map of `path` and an
-  optional `reason` (`- { path: "internal/platform/**", reason: "Ask your human." }`): no actor edits a matching
+  optional `reason` (`- { path: "internal/pkg/**", reason: "Ask your human." }`): no actor edits a matching
   path nor runs a command that writes one. The reason of the denial names the path and then the `reason` of the
   first matching item, or `only a person changes it.`; an empty `reason` is none. A map needs a `path`
   (`guardrails.protected_files: an item needs a path`), takes no other key and only text values.

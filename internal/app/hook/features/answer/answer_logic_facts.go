@@ -9,7 +9,7 @@ import (
 	"github.com/mlophez/polix-ai/internal/app/rule"
 	"github.com/mlophez/polix-ai/internal/app/state"
 	"github.com/mlophez/polix-ai/internal/app/workflow"
-	"github.com/mlophez/polix-ai/internal/platform/glob"
+	"github.com/mlophez/polix-ai/internal/pkg/glob"
 )
 
 // waiting reports whether the pass waits for a step.

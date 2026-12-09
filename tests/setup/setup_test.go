@@ -1,5 +1,5 @@
 // Package setup tests the commands of setup end to end, composed as cmd/polix composes them: install, uninstall,
-// doctor and the hidden __refresh, on a machine of their own (internal/platform/testenv) with the fake CLIs of the
+// doctor and the hidden __refresh, on a machine of their own (internal/pkg/testenv) with the fake CLIs of the
 // agents. The tests of each use case stay in its package, which never imports another use case but the load use
 // cases, to build their loaders.
 package setup
@@ -20,9 +20,9 @@ import (
 	setupuninstall "github.com/mlophez/polix-ai/internal/app/setup/features/uninstall"
 	versionadapters "github.com/mlophez/polix-ai/internal/app/version/adapters"
 	workflowadapters "github.com/mlophez/polix-ai/internal/app/workflow/adapters"
-	"github.com/mlophez/polix-ai/internal/platform/agentconf"
-	"github.com/mlophez/polix-ai/internal/platform/cli"
-	"github.com/mlophez/polix-ai/internal/platform/testenv"
+	"github.com/mlophez/polix-ai/internal/pkg/agentconf"
+	"github.com/mlophez/polix-ai/internal/pkg/cli"
+	"github.com/mlophez/polix-ai/internal/pkg/testenv"
 )
 
 // TestMain runs the tests without the variables git exports to its hooks (see testenv.ClearGitHookEnv): the githooks

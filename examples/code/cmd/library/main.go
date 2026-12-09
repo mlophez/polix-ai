@@ -12,7 +12,7 @@ import (
 	"io"
 	"os"
 
-	"github.com/mlophez/polix-ai/examples/code/internal/platform/kit"
+	"github.com/mlophez/polix-ai/examples/code/internal/pkg/kit"
 )
 
 func main() {

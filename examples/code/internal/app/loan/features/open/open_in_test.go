@@ -21,8 +21,8 @@ import (
 	"github.com/mlophez/polix-ai/examples/code/internal/app/loan"
 	loansqlite "github.com/mlophez/polix-ai/examples/code/internal/app/loan/adapters/sqlite"
 	loanyaml "github.com/mlophez/polix-ai/examples/code/internal/app/loan/adapters/yaml"
-	"github.com/mlophez/polix-ai/examples/code/internal/platform/kit"
-	"github.com/mlophez/polix-ai/examples/code/internal/platform/store"
+	"github.com/mlophez/polix-ai/examples/code/internal/pkg/kit"
+	"github.com/mlophez/polix-ai/examples/code/internal/pkg/store"
 )
 
 // RULE: the inbound port is tested with a double of each thing it has injected: its Store with doubles of the

@@ -3,7 +3,7 @@ package answer
 import (
 	"testing"
 
-	"github.com/mlophez/polix-ai/internal/platform/shell"
+	"github.com/mlophez/polix-ai/internal/pkg/shell"
 )
 
 // program finds the program a command runs past assignments and wrappers, and git rm and git mv.

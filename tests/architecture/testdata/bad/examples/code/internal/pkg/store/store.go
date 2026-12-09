@@ -1,4 +1,4 @@
-// Package store: the generic contract of a repository, as internal/platform/store declares it.
+// Package store: the generic contract of a repository, as internal/pkg/store declares it.
 package store
 
 import "context"

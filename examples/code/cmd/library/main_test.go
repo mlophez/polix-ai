@@ -12,7 +12,7 @@ import (
 	"github.com/mlophez/polix-ai/examples/code/internal/app/author"
 	"github.com/mlophez/polix-ai/examples/code/internal/app/book"
 	"github.com/mlophez/polix-ai/examples/code/internal/app/loan"
-	"github.com/mlophez/polix-ai/examples/code/internal/platform/kit"
+	"github.com/mlophez/polix-ai/examples/code/internal/pkg/kit"
 )
 
 // The composition root is tested end to end: the whole process, a command and the use case that follows it, on the

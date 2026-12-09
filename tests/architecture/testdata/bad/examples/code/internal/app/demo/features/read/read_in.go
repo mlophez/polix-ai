@@ -3,7 +3,7 @@ package read
 
 import (
 	"example.com/app/examples/code/internal/app/other"
-	"example.com/app/examples/code/internal/platform/store"
+	"example.com/app/examples/code/internal/pkg/store"
 )
 
 // Store reads other.

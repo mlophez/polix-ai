@@ -8,7 +8,7 @@ It follows the layout by depth of the repository: the domains `cart`, `order` an
 cases `order/features/place`, `order/features/cancel`, `order/features/ship`, `stock/features/count`,
 `stock/features/drop` and `stock/features/take` below them, the helpers `pricing` and `tax` of `order/features/place`,
 the adapters packages `order/adapters` and `stock/adapters`, and the libraries `text` and `util` in
-`internal/platform/`. `order/refund` is a use case folder placed directly under its noun instead of `features/`
+`internal/pkg/`. `order/refund` is a use case folder placed directly under its noun instead of `features/`
 (GOARCH-1), `order/features/shared.go` a Go file directly in `features/`, `cart/features` a `features/` whose only
 content is a folder without Go files, and `order/features/ship/in.go` and `order/features/ship/ship_input.go` two files
 of a use case without its verb and a kind. `order/helpers.go` is the good case of a domain file named after its topic.

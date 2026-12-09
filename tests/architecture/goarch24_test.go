@@ -12,7 +12,7 @@ import (
 // case: the public struct Adapter, its methods in any out file, unexported constants, and unexported types that decode
 // or encode a format, with their methods; no function, not even a constructor, and no variable. The exported methods of
 // the adapter are the methods of the port and no other; what they need goes in unexported methods of the adapter, in a
-// decoding type, in a helper of the use case, or in internal/platform/ when it is shared. That an unexported type of
+// decoding type, in a helper of the use case, or in internal/pkg/ when it is shared. That an unexported type of
 // the out files decodes or encodes a format is left to the review.
 func TestGOARCH24(t *testing.T) {
 	checkRule(t, checkOutHoldsAdapter,

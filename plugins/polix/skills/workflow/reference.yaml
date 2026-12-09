@@ -260,7 +260,7 @@ guardrails:
     - "*.pem"    # every certificate or key in PEM, in any folder
     - /AGENTS.md # only the one of the root
     - /CLAUDE.md
-    - path: ["internal/platform/**", "scripts/**"]
+    - path: ["internal/pkg/**", "scripts/**"]
       reason: "Only an engineer edits these folders: if you need a change in them, tell your human."
     # - /polix.yaml       # the workflow itself: then only a person changes it
     # - ai/rules/**       # the rules: then the skill rule cannot write them

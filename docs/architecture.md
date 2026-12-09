@@ -6,7 +6,7 @@ the `features/` of its noun, named as a verb, the code that reads the files seve
 `adapters/` of its noun, and a use case that grows too big splits into helper folders of its own, one level and no
 more. The files of a use case start with its verb and say their kind (`check_in.go`, `check_logic.go`,
 `check_out.go`), so a file is found by its name alone, and the files of a domain are named after their topic
-(`rule.go`, `run.go`). `internal/platform/` holds the technology polix runs on (git, processes, files, the console),
+(`rule.go`, `run.go`). `internal/pkg/` holds the technology polix runs on (git, processes, files, the console),
 which never depends on the product. Growing is adding sibling folders, never deeper ones, and everything lives under the
 `internal/` of Go, so no other project imports polix by accident.
 
@@ -79,7 +79,7 @@ inbound adapter and the outbound ports it declares), `<verb>_out.go` the outboun
   struct{ v string }`, built only by `NewID`, so `book.ID("x y")` does not compile); the policies, rules across
   aggregates that return an error (`book.WrittenBy`); and the specifications, the filters of the queries
   (`book.Filter`, `loan.Filter`, each with its `Match`).
-- **The bricks of the technology** (`internal/platform/`): `store` (the generic `Repository` and `Getter`,
+- **The bricks of the technology** (`internal/pkg/`): `store` (the generic `Repository` and `Getter`,
   `ErrConflict`, and `Update`, the skeleton load, decide, save of every command, which retries a conflict) and `kit`
   (the clock and the logger).
 - **The slices** only assemble. A command changes one aggregate (MODEL-3): `open` (`lend` on the CLI) and `close`
@@ -147,14 +147,14 @@ Each is a decision, with its cost; none is an accident to fix.
   `book.Book`); there are no request nor response models, as Clean asks. Gain: no mapping code. Cost: an inbound
   adapter knows the domain, and a second channel would see its types.
 - **The domain imports a technical library.** `book.Repository` is an alias of `store.Repository[ID, Book]`, so the
-  domain imports `platform/store`, a pure package of generic interfaces. Gain: no domain declares its own interface,
+  domain imports `pkg/store`, a pure package of generic interfaces. Gain: no domain declares its own interface,
   where a `Find` could grow. Cost: the domain is not free of dependencies, as the entities of Clean are.
 
 ### How it is checked
 
 The architecture checks walk `examples/code/` as they walk the root: the AST tests of `tests/architecture`, depguard
-and importas; `examples/code/internal/app/` is checked as `internal/app/`, `examples/code/internal/platform/` as
-`internal/platform/` and `examples/code/cmd/` as `cmd/`. A rule whose scope is `internal/**` names `examples/code/**`
+and importas; `examples/code/internal/app/` is checked as `internal/app/`, `examples/code/internal/pkg/` as
+`internal/pkg/` and `examples/code/cmd/` as `cmd/`. A rule whose scope is `internal/**` names `examples/code/**`
 too, since the module lives outside the `internal/` of the root. The rules the target architecture contradicts leave
 it out of their scope in `ai/rules/architecture.yaml`, and their tests drop its violations; each says so in its
 description ("The reference module examples/code/ is out of its scope"), so `rg 'out of its scope'
@@ -171,7 +171,7 @@ it reads) and GOARCH-56 (the logic only composes the domain).
 ```
 cmd/polix/
   main.go                    declares only main: builds the structs of the adapters packages once, builds the root
-                             command with internal/platform/cli, adds the entry of every use case, imported as
+                             command with internal/pkg/cli, adds the entry of every use case, imported as
                              <noun><verb>, with the loaders it reads (the method Load of those structs, and the
                              parent commands config and rules), and exits with the code of cli.Run
 internal/app/                what polix does: only domain folders
@@ -193,9 +193,9 @@ internal/app/                what polix does: only domain folders
                              adapters, imported as <noun>adapters; <concept>.go and <concept>_*.go, one exported
                              struct per concept, and their tests; no folder below
 examples/code/           the reference module the AI imitates: the target architecture, laid out as the root
-                             (internal/app/, internal/platform/, cmd/), bound by the rules that do not contradict
+                             (internal/app/, internal/pkg/, cmd/), bound by the rules that do not contradict
                              it; nothing outside it imports it (GOARCH-50)
-internal/platform/           the technology polix runs on, without domain: only library folders, no folder below
+internal/pkg/           the technology polix runs on, without domain: only library folders, no folder below
                              them; never imports internal/app/
   agentconf/                 the files and CLI answers of Claude Code and Codex: hooks files rewritten in place,
                              the Codex config table, the marketplace manifests
@@ -258,11 +258,11 @@ The direction of every import follows from the depth (GOARCH-9, unless another r
   domain nor `cmd/` imports it.
 - Only `cmd/` and `tests/` (the end-to-end tests that compose several commands) import a use case.
 - Only `cmd/`, `tests/` and the test files of `internal/app/` import an adapters package, the last to build its structs
-  as `main` does; an adapters package imports the domains and `internal/platform/`, never a use case nor another
+  as `main` does; an adapters package imports the domains and `internal/pkg/`, never a use case nor another
   adapters package.
-- `internal/platform/` never imports `internal/app/` (GOARCH-42); the domain and the logic import only the pure
-  libraries of `internal/platform/` (GOARCH-41), and only test files import `internal/platform/testenv`
-  (GOARCH-43). A library of `internal/platform/` never imports another one: its caller passes the value it needs
+- `internal/pkg/` never imports `internal/app/` (GOARCH-42); the domain and the logic import only the pure
+  libraries of `internal/pkg/` (GOARCH-41), and only test files import `internal/pkg/testenv`
+  (GOARCH-43). A library of `internal/pkg/` never imports another one: its caller passes the value it needs
   (GOARCH-48).
 - No import cycle anywhere (GOARCH-7).
 - Nothing outside `examples/code/` imports it (GOARCH-50); inside it, the imports follow these same rules.
@@ -322,12 +322,12 @@ The flow of `polix rules check`:
 
 - **Depth**: the folder of a file says its kind: `internal/app/<noun>/` a domain, `internal/app/<noun>/features/<verb>/`
   a use case, `internal/app/<noun>/features/<verb>/<helper>/` a part of one use case, `internal/app/<noun>/adapters/`
-  the adapters package of a noun, `internal/platform/<lib>/` a library; nothing deeper, `testdata/` aside (GOARCH-1). A
+  the adapters package of a noun, `internal/pkg/<lib>/` a library; nothing deeper, `testdata/` aside (GOARCH-1). A
   domain is named after its entity, a use case after what it does to its noun, a helper after its role in its use case,
   a library after its technology (GOARCH-17).
 - **Domain**: `<noun>.go`, the entity, and one `<topic>.go` per part of the domain, named after its topic without the
   noun (`rule/run.go`, `version/cache.go`), in `internal/app/<noun>/`; shared by the whole app. It imports only other
-  domains, the pure libraries of `internal/platform/`, the templates and the standard library without what touches the
+  domains, the pure libraries of `internal/pkg/`, the templates and the standard library without what touches the
   outside nor the formats (`encoding/json`, `encoding/xml`; no yaml library either) (GOARCH-41). Its methods live in its
   package, as Go requires. Its package variables are tables, built once and never written, or sentinel errors.
 - **Domain without free functions**: a domain declares types, interfaces, constants, variables that are not
@@ -336,7 +336,7 @@ The flow of `polix rules check`:
   its values (`Valid`, `Workflow.Problems`), never the decoding of a format. Each function goes where it belongs:
   the translation of a format to the in or out files of the use case that reads or writes it (the input of each
   agent in the entry of `AnswerHook`, the settings of the agents in the out files of the setup use cases, which wrap
-  the library `internal/platform/agentconf`), or to an adapters package when several use cases read the file; logic
+  the library `internal/pkg/agentconf`), or to an adapters package when several use cases read the file; logic
   that several use cases share, or that a shell asks (GOARCH-20, GOARCH-37), to a method of the domain type it works
   on (`rule.Results.Failed`,
   `Workflow.Bases`); logic of one use case to its `<verb>_logic.go` or a `<verb>_logic_<topic>.go`.
@@ -359,7 +359,7 @@ The flow of `polix rules check`:
 - **Helper**: a part of one use case that grows, in `internal/app/<noun>/features/<verb>/<helper>/`: logic, input or
   output, imported only by its use case package. A helper that the logic imports is as pure as the logic
   (GOARCH-4). Logic shared by several use cases goes in the domain instead (GOARCH-10).
-- **Library**: technology without domain in `internal/platform/<lib>/`, which the adapters wrap instead of each
+- **Library**: technology without domain in `internal/pkg/<lib>/`, which the adapters wrap instead of each
   repeating it, and the support that the tests share (`testenv`); it takes the values it needs as parameters and
   never imports `internal/app/`.
 - **Pure core, imperative shell**: the shell, in the in files, is the only one that holds the port. Every use case
@@ -390,7 +390,7 @@ The flow of `polix rules check`:
   the adapter reads or writes (`fileYAML`), with their methods; no constructor: the entry fills its fields and
   passes it as the port, where the compiler checks that it implements it. Its exported methods are those of the
   port; its helpers are unexported methods or decoding types, live in a helper of the use case, or in
-  `internal/platform/` when shared. Concurrency and deadlines live here.
+  `internal/pkg/` when shared. Concurrency and deadlines live here.
 - **Adapters packages**: the code that reads the files several use cases share and knows their domain lives in
   `internal/app/<noun>/adapters/` (`workflow/adapters` for polix.yaml, `rule/adapters` for the rule files,
   `version/adapters` for the update cache, `state/adapters` for the log), package `adapters`, imported as
@@ -420,7 +420,7 @@ The flow of `polix rules check`:
   as polix does; a test that rewrites a file takes a new struct, since one reads each file once, and `tests/` builds
   them as `main` does too.
 - **Vertical slices**: a use case never imports another; it uses its own files and helpers, the domain of any
-  noun, `internal/platform/` and packages outside the module.
+  noun, `internal/pkg/` and packages outside the module.
 - **Names**: the names of a use case are fixed and the same in every use case package: the entry `Command`, the only
   exported function of the in files, in `<verb>_in.go`; `Request`, `Response`, `Port`; the shell `run(ctx, port, req)
   (Response, error)`, the only one that calls the logic, from one call site; `Decide` and `Output` in `<verb>_logic.go`;
@@ -443,9 +443,9 @@ The flow of `polix rules check`:
   with a fake of the port) and, when the adapter does more than call a library, `<verb>_out_test.go` (the adapter
   against a temporary repository). The tests of a use case never import another use case: the end-to-end tests that
   compose several live in `tests/<noun>/` (`tests/setup/`), and the support the tests share in
-  `internal/platform/testenv`.
+  `internal/pkg/testenv`.
 - **Errors**: each port method returns an error wrapped with what failed (the file, the command, the branch); the
-  shell returns it unchanged; the entry prints it through the ui of `internal/platform/cli` and exits with 1,
+  shell returns it unchanged; the entry prints it through the ui of `internal/pkg/cli` and exits with 1,
   unless the command has its own policy.
 
 ## Limits of size and complexity
@@ -490,7 +490,7 @@ The other linters of design of `.golangci.yml` follow the same policy, enabled w
 - **depguard**: the fixed lists of imports are lists of depguard in `.golangci.yml`, named after the rule they
   decide, so golangci-lint shows them while the code is edited and every finding names its rule: GOARCH-41
   (`GOARCH-41-domain` for the domain files, `GOARCH-41-logic` for every logic file), GOARCH-42 and GOARCH-43. The
-  purity of the domain and the logic is an allowlist: a new library of `internal/platform/` is denied to them until
+  purity of the domain and the logic is an allowlist: a new library of `internal/pkg/` is denied to them until
   it is added on purpose. `TestGOARCH41`, `TestGOARCH42` and `TestGOARCH43` run golangci-lint with only depguard
   and the `.golangci.yml` of the repository, once per root, linters and test binary, and keep the findings of
   their lists:
@@ -509,11 +509,11 @@ The other linters of design of `.golangci.yml` follow the same policy, enabled w
 
 ## Resolved decisions
 
-- The ui, the exit codes and the flag `--dir` live in `internal/platform/cli`, shared by the entries of every use
+- The ui, the exit codes and the flag `--dir` live in `internal/pkg/cli`, shared by the entries of every use
   case.
-- `glob` and `Cut` are technology without domain: `internal/platform/glob` and `internal/platform/text`. Git lives
-  in `internal/platform/git`, and the process part (timeout, interpreter on Windows and its helpers on paths) in
-  `internal/platform/proc`, which each adapter wraps.
+- `glob` and `Cut` are technology without domain: `internal/pkg/glob` and `internal/pkg/text`. Git lives
+  in `internal/pkg/git`, and the process part (timeout, interpreter on Windows and its helpers on paths) in
+  `internal/pkg/proc`, which each adapter wraps.
 - The methods `Workflow.Bases` (the base asked, else those of polix.yaml) and `Workflow.BaseBranches` are domain of
   workflow: the shell of `CheckRule` needs the bases before calling the logic.
 - The format of polix.yaml, of ai/rules/, of the update cache and of the log is a translation, not domain: it lives in
@@ -522,12 +522,12 @@ The other linters of design of `.golangci.yml` follow the same policy, enabled w
   (`UpdateVersion`, `DiagnoseSetup`) and the log (`AnswerHook`) encode them in their own out files.
 - `config` and `rules`, the parent commands of `config check`, `config fmt` and `rules check`, are built in
   `cmd/polix/main.go`.
-- The version set by the linker lives in `internal/platform/build.Version`; the entries take it from
-  `internal/platform/build.Current` and pass it to their use cases in the request, so the domain never reads it.
+- The version set by the linker lives in `internal/pkg/build.Version`; the entries take it from
+  `internal/pkg/build.Current` and pass it to their use cases in the request, so the domain never reads it.
 - One package per use case, with fixed short names, instead of names prefixed with `<Verb><Noun>` (`Command`, not
   the name of the use case followed by `Command`): revive reports the prefix as stutter inside a package `check`,
   and the alias `<noun><verb>` shows the full name wherever a use case is used.
-- Every library lives in `internal/platform/`, never in a public folder of the module: polix is a binary, and a
+- Every library lives in `internal/pkg/`, never in a public folder of the module: polix is a binary, and a
   facade for other projects would be a package outside `internal/`.
 - `templates/` and `plugins/` stay at the root of the module: they embed the assets next to them, and `go:embed`
   reads only files below its package.

@@ -27,8 +27,8 @@ import (
 	workflowformat "github.com/mlophez/polix-ai/internal/app/workflow/features/format"
 	workflowgraph "github.com/mlophez/polix-ai/internal/app/workflow/features/graph"
 	workflowlog "github.com/mlophez/polix-ai/internal/app/workflow/features/log"
-	"github.com/mlophez/polix-ai/internal/platform/build"
-	"github.com/mlophez/polix-ai/internal/platform/cli"
+	"github.com/mlophez/polix-ai/internal/pkg/build"
+	"github.com/mlophez/polix-ai/internal/pkg/cli"
 )
 
 func main() {

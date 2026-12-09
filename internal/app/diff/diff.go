@@ -8,7 +8,7 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/mlophez/polix-ai/internal/platform/glob"
+	"github.com/mlophez/polix-ai/internal/pkg/glob"
 )
 
 // Diff is a change of the repository, one Change per file.

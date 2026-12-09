@@ -1,5 +1,5 @@
 // Package list is the use case ListBook of the reference module, a query in the sense of CQRS: it lists the books of
-// the library with the name of their author. Its inbound port has injected the Kit of platform/kit and its Port, and no
+// the library with the name of their author. Its inbound port has injected the Kit of pkg/kit and its Port, and no
 // Store, since it uses no repository; it parses the flags into a Filter, made of the specifications of the domains
 // book and loan, loads the books through the Port and prints them. It has no logic: it decides nothing, the
 // specifications of the domains do.
@@ -13,8 +13,8 @@ import (
 
 	"github.com/mlophez/polix-ai/examples/code/internal/app/book"
 	"github.com/mlophez/polix-ai/examples/code/internal/app/loan"
-	"github.com/mlophez/polix-ai/examples/code/internal/platform/kit"
-	"github.com/mlophez/polix-ai/internal/platform/cli"
+	"github.com/mlophez/polix-ai/examples/code/internal/pkg/kit"
+	"github.com/mlophez/polix-ai/internal/pkg/cli"
 )
 
 // Port is what ListBook needs from outside its slice, as injectable functions: one field per capability. It is

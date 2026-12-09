@@ -14,8 +14,8 @@ import (
 	ruleadapters "github.com/mlophez/polix-ai/internal/app/rule/adapters"
 	"github.com/mlophez/polix-ai/internal/app/workflow"
 	workflowadapters "github.com/mlophez/polix-ai/internal/app/workflow/adapters"
-	"github.com/mlophez/polix-ai/internal/platform/cli"
-	"github.com/mlophez/polix-ai/internal/platform/testenv"
+	"github.com/mlophez/polix-ai/internal/pkg/cli"
+	"github.com/mlophez/polix-ai/internal/pkg/testenv"
 )
 
 // The shell is tested with a fake of the port: no disk, git nor processes.
@@ -380,7 +380,7 @@ func TestCommandBaseNeedsChanged(t *testing.T) {
 
 func TestCommandOutsideARepository(t *testing.T) {
 	code, _, stderr := runCommand(t, "--dir", t.TempDir())
-	// The error goes to the error handler of internal/platform/cli.Run, which names the program: polix: <error>
+	// The error goes to the error handler of internal/pkg/cli.Run, which names the program: polix: <error>
 	// under polix.
 	if code != 1 || !strings.HasPrefix(stderr, "check: not inside a git repository") {
 		t.Fatalf("got %d %q", code, stderr)

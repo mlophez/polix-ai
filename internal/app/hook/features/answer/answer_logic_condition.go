@@ -11,7 +11,7 @@ import (
 	"github.com/mlophez/polix-ai/internal/app/risk"
 	"github.com/mlophez/polix-ai/internal/app/state"
 	"github.com/mlophez/polix-ai/internal/app/workflow"
-	"github.com/mlophez/polix-ai/internal/platform/glob"
+	"github.com/mlophez/polix-ai/internal/pkg/glob"
 )
 
 // matches reports whether every condition of c holds for the event, cheapest first, then in the order of their

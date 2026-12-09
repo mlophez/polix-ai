@@ -4,7 +4,7 @@ import (
 	"os"
 	"testing"
 
-	"github.com/mlophez/polix-ai/internal/platform/testenv"
+	"github.com/mlophez/polix-ai/internal/pkg/testenv"
 )
 
 // TestMain gives the tests a home of their own: the installed binaries run polix install, update and doctor,

@@ -10,7 +10,7 @@ import (
 	"github.com/mlophez/polix-ai/internal/app/rule"
 	"github.com/mlophez/polix-ai/internal/app/state"
 	"github.com/mlophez/polix-ai/internal/app/workflow"
-	"github.com/mlophez/polix-ai/internal/platform/text"
+	"github.com/mlophez/polix-ai/internal/pkg/text"
 )
 
 // outputLines is how many lines of the output of a failing command its reason keeps, the last ones.

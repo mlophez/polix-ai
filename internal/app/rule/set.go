@@ -6,7 +6,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/mlophez/polix-ai/internal/platform/glob"
+	"github.com/mlophez/polix-ai/internal/pkg/glob"
 )
 
 // Rules are several rules, such as those of a folder of rules, in their order. It is domain, not of a use case:

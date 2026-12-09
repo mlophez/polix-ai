@@ -3,8 +3,8 @@ package wire
 
 import (
 	"example.com/app/examples/code/internal/app/demo"
-	"example.com/app/examples/code/internal/platform/kit"
-	"example.com/app/examples/code/internal/platform/store"
+	"example.com/app/examples/code/internal/pkg/kit"
+	"example.com/app/examples/code/internal/pkg/store"
 )
 
 // Store holds the repositories of the use case.

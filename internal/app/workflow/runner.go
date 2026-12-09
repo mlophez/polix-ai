@@ -8,7 +8,7 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/mlophez/polix-ai/internal/platform/glob"
+	"github.com/mlophez/polix-ai/internal/pkg/glob"
 )
 
 // Rules is the key `rules` of polix.yaml: how the checks of the rules run. Their folder is rules below path
@@ -20,7 +20,7 @@ type Rules struct {
 }
 
 // Runner runs the checks that match Glob with Argv. The glob matches as those of scope and protected do
-// (internal/platform/glob): without `/` against the base name of the check, with `/` against its path relative
+// (internal/pkg/glob): without `/` against the base name of the check, with `/` against its path relative
 // to the root.
 // The singular placeholders stand for one check: {file} (the check, relative to the root, with slashes), {dir}
 // (its folder as ./<folder>), {id} (GOARCH-4) and {name} (the id with only its letters and digits, GOARCH4). The

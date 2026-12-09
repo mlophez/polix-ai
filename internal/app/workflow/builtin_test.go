@@ -5,7 +5,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/mlophez/polix-ai/internal/platform/glob"
+	"github.com/mlophez/polix-ai/internal/pkg/glob"
 )
 
 // builtinOn is guardrails.builtin with the four built-in good practices on, at line 3.

@@ -3,7 +3,7 @@ package wire
 import (
 	"testing"
 
-	"example.com/app/examples/code/internal/platform/kit"
+	"example.com/app/examples/code/internal/pkg/kit"
 )
 
 // TestWire builds the wiring, whole and with gaps.

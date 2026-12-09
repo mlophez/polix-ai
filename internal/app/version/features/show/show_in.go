@@ -9,7 +9,7 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/mlophez/polix-ai/internal/platform/build"
+	"github.com/mlophez/polix-ai/internal/pkg/build"
 )
 
 // Request is what the caller asks of the use case ShowVersion: the command fills it.
