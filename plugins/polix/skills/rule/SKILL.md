@@ -6,7 +6,7 @@ description: >
   It runs only when the user or the workflow of the project asks for it.
   It never changes the code nor the configuration of the tools that enforce the rules.
 user-invocable: true
-disable-model-invocation: true
+disable-model-invocation: false
 paths: "**/rules/*.yaml"
 argument-hint: "[the rules to add or remove, or the document to migrate, e.g. docs/conventions.md; empty to only audit]"
 ---

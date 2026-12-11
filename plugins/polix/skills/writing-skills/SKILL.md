@@ -5,7 +5,7 @@ description: >
   It runs only when the user or the workflow of the project asks for it.
   It never writes a subagent.
 user-invocable: true
-disable-model-invocation: true
+disable-model-invocation: false
 paths: "**/skills/**"
 argument-hint: "[the skill to write or rewrite, e.g. .claude/skills/commit/SKILL.md; empty for the conversation]"
 ---
@@ -96,7 +96,8 @@ Never write `effort` nor `model`: they hold only for turn that invokes skill, so
   Only part always in context: says what and when, never how.
   Needs more: skill does more than one task: split it.
 - `user-invocable`: `true` unless only model may use skill.
-- `disable-model-invocation`: always `true`: only user decides to launch skill.
+- `disable-model-invocation`: `true`: only user decides to launch skill.
+  `false` only with `paths`: model sees it only while on those files.
 - `paths`: glob of files skill works on, only when model should see it only while on them.
 - `argument-hint`: for every user-invocable skill that takes arguments, and only then.
   Hint shown after `/<name>`: arguments in brackets, example, and what empty argument means.

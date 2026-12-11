@@ -1778,7 +1778,9 @@ also prints that Codex support is not implemented in this release and the setup 
     `rule` audits the rules and asks about each finding alone, then checks what it writes by parsing it and running each new `check` as `AGENTS.md` runs the checks.
     Every skill carries `disable-model-invocation: true`: only the user runs it, typing the command; when a message
     of polix asks for one, as the session start does for `/polix:doctor` or a gate without a plan for
-    `/polix:spec`, the model tells the user to run it. Every
+    `/polix:spec`, the model tells the user to run it. Only the skills with `paths` stay open to the model:
+    `workflow` and `rule` (`polix.yaml`, `**/rules/*.yaml`), `writing-skills` (`**/skills/**`) and
+    `writing-agents` (`**/agents/*.md`); the model sees them only while it works on those files. Every
     skill and agent names the invariants of its whole task `## Limits`, never `## Rules`, which in polix are the
     rules of the folder of rules. The agents stay
     open to the model, so a rule that asks for `polix:reviewer` still works.
