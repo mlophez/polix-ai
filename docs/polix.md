@@ -1776,15 +1776,9 @@ also prints that Codex support is not implemented in this release and the setup 
     the code against it, `reviewer` and `auditor`; `critic` gets only the plan, and `builder` finds the
     folder as `AGENTS.md` or `CLAUDE.md` names it, else `ai/rules/`.
     `rule` audits the rules and asks about each finding alone, then checks what it writes by parsing it and running each new `check` as `AGENTS.md` runs the checks.
-    `initialize`, `doctor`, `risk`, `review`, `audit` and `synthesize` carry `disable-model-invocation: true`: only
-    the user runs them, typing the command; when a message of polix asks for one, as the session start does for
-    `/polix:doctor`, the model tells the user to run it. `task`, `spec`, `build` and `build-with-agents` stay open
-    to the model, so it invokes them itself when the workflow asks, as a gate without a plan does for `/polix:spec`.
-    `workflow` and `rule`
-    stay open to the model but carry `paths` (`polix.yaml`, `**/rules/*.yaml`): the model sees them only while it
-    works on those files, whatever the `path` of the folder of rules.
-    `writing-skills` and `writing-agents` stay open too, with `paths` on `**/skills/**` and `**/agents/*.md`, and so
-    does `grill-me`, without `paths`, since `spec` invokes it. Every
+    Every skill carries `disable-model-invocation: true`: only the user runs it, typing the command; when a message
+    of polix asks for one, as the session start does for `/polix:doctor` or a gate without a plan for
+    `/polix:spec`, the model tells the user to run it. Every
     skill and agent names the invariants of its whole task `## Limits`, never `## Rules`, which in polix are the
     rules of the folder of rules. The agents stay
     open to the model, so a rule that asks for `polix:reviewer` still works.
