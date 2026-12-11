@@ -5,7 +5,7 @@ description: >
   It runs only when the user or the workflow of the project asks for it.
   It never writes the rules (the folder rules/ below path).
 user-invocable: true
-disable-model-invocation: false
+disable-model-invocation: true
 paths: polix.yaml
 argument-hint: "[what to enforce, e.g. no commit without tests; empty to review the current workflow]"
 ---

@@ -2,7 +2,7 @@
 name: build
 description: Builds a whole plan, or one task of it, in this session, from a plan, a brief or the conversation, until it is correct.
 user-invocable: true
-disable-model-invocation: false
+disable-model-invocation: true
 argument-hint: "[plan or task, e.g. add-retries.md or add-retries.md T2; empty to take it from the conversation]"
 ---
 

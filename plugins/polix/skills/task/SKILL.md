@@ -5,7 +5,7 @@ description: >
   It asks only what the request leaves open, never plans the task nor writes code.
   It runs only when the user or the workflow of the project asks for it.
 user-invocable: true
-disable-model-invocation: false
+disable-model-invocation: true
 argument-hint: "[the task to add, e.g. the export times out with 10,000 rows; empty to take it from the conversation]"
 ---
 

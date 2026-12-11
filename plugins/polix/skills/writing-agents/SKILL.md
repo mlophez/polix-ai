@@ -5,7 +5,7 @@ description: >
   It runs only when the user or the workflow of the project asks for it.
   It never writes a skill.
 user-invocable: true
-disable-model-invocation: false
+disable-model-invocation: true
 paths: "**/agents/*.md"
 argument-hint: "[the subagent to write or rewrite, e.g. .claude/agents/reviewer.md; empty for the conversation]"
 ---

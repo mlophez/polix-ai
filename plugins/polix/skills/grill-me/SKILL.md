@@ -2,7 +2,7 @@
 name: grill-me
 description: Interviews the user one decision at a time about a change and saves the decisions as a brief.
 user-invocable: true
-disable-model-invocation: false
+disable-model-invocation: true
 argument-hint: "[the change to grill, or the path of a brief to resume; empty for the conversation]"
 ---
 

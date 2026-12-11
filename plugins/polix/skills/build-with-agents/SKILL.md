@@ -5,7 +5,7 @@ description: >
   iterating, build commits it. Then verifier checks whole plan, and build asks user to triage findings until they
   close plan. Never pushes. Runs only when user or project workflow asks for it.
 user-invocable: true
-disable-model-invocation: false
+disable-model-invocation: true
 argument-hint: "[plan and optional first task, e.g. add-retries.md T3; empty to take it from the conversation]"
 ---
 

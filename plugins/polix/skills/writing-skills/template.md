@@ -5,7 +5,7 @@ description: >
   <When it runs: its trigger, or who alone runs it, in the sentence the tests of the location require if any.>
   <What it never does, only when easy to confuse.>
 user-invocable: true
-disable-model-invocation: <false by default; true only when the user alone launches it>
+disable-model-invocation: true
 paths: "<glob of the files it works on, only when the model should see it only while on them>"
 argument-hint: "<[arguments, e.g. example; what empty means], only when it takes arguments>"
 allowed-tools: <exact commands to pre-approve, only when needed>

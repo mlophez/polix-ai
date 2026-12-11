@@ -2,7 +2,7 @@
 name: spec
 description: Writes an outcome-driven plan.
 user-invocable: true
-disable-model-invocation: false
+disable-model-invocation: true
 argument-hint: "[what to plan, e.g. add retries to the webhook sender, and where to save it; empty: the conversation]"
 ---
 
